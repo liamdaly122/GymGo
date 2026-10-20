@@ -907,6 +907,33 @@ because a sheet is already a tap away. The set in hand's RIR row and the rest
 screen's technique row stay Pro, which keeps Beginner's logging screen as plain
 as it promises; `test:pro` checks exactly that screen.
 
+**The Pro tour shows what those two rows are for** (`ProTour` in
+`src/features/onboarding/`), because a new lifter switching Pro on met an RIR
+row and five technique buttons with nothing to say what they do. Four cards
+and a last one, each playing a few seconds of the logging screen on a loop:
+the RIR row arriving, a 2 tapped before Done, an AMRAP rolling past the
+range, a drop loaded from the rest screen.
+- **Built from the logging screen's own parts.** The `rir` row, the set
+  chips, `rb-attach`, the real `PlateDiagram`, so what is learned there is
+  what is seen under the bar. The stage is `inert` and `aria-hidden`; the
+  words carry everything for a screen reader.
+- **Every animated part's resting style is its last frame.** That is what
+  Reduce Motion shows, since the rule at the foot of `index.css` switches the
+  animations off.
+- **The copy states the engine's rules, so it moves with them.**
+  - RIR counts only when every working set is rated (`loggedRir`).
+  - 3 left at the top of the range, or an AMRAP 3 past it, doubles the jump.
+  - 0 left holds the weight.
+  - Drops and back-offs count toward volume, never records.
+- **It opens by itself once,** the first time Pro is switched on on this
+  phone, and any time from **How Pro works** under the Mode switch. Never
+  mid-session: nothing stands between the lifter and logging a set. The flag
+  is `gymgo.once.pro-tour`, so the app mirrors it into UserDefaults
+  (`durable.ts`).
+- From Beginner, the last card offers **Turn on Pro**. The tour sits outside
+  `#root` and makes the app beneath `inert` while it is up. `test:tour`
+  holds all of this at 375 × 667.
+
 Each lift's screen has a **weight step** (`exercise.increment_kg`, which
 `incrementFor` always read and nothing set) and the brief's **percentage
 table**: from the best estimated max or one you type, each row rounded down
@@ -1210,9 +1237,9 @@ Four layers, each earning its place:
 The browser suites are split by feature: `test:e2e` (smoke, backup round trip),
 `test:plans`, `test:swap`, `test:gyms`, `test:pro`, `test:block`,
 `test:programme`, `test:toolkit`, `test:smart`, `test:session`,
-`test:rollover`, `test:planswap`, `test:report`, `test:body`, `test:companion` and
-`test:rewards`, which runs at 375 × 667 to prove a record fits the rest screen
-of the smallest phone. They expect a dev server on `127.0.0.1:5185`
+`test:rollover`, `test:planswap`, `test:report`, `test:body`, `test:companion`,
+`test:tour` and `test:rewards`, which runs at 375 × 667 to prove a record fits
+the rest screen of the smallest phone. They expect a dev server on `127.0.0.1:5185`
 (`npx vite --port 5185 --strictPort --host 127.0.0.1`), and each takes a
 `BASE_URL` override. `test:offline` expects a preview server on
 `127.0.0.1:5190` (`npm run build`, then `npm run preview -- --port 5190`),
@@ -1221,14 +1248,14 @@ the same preview server and `PREVIEW_URL`: in development Vite's own client
 reloads the page when the storage process dies, which would hide the bug it
 is for. `test:backup` is self-contained: it starts the stand-in Supabase on
 54329, builds a copy of the app pointed at it, and serves that on 5191. That
-makes 19 suites. Every suite launches through `e2e/browser.mjs`: Playwright's
+makes 20 suites. Every suite launches through `e2e/browser.mjs`: Playwright's
 own Chromium (`npx playwright install chromium`, once per machine), unless
 `CHROMIUM_PATH` points at another build. `test:resume` alone runs in
 Playwright's WebKit (`npx playwright install webkit`, once per machine). Between 21:00 and 07:00 local time `test:rewards`
 fails, because the session it finishes earns Night owl or Early bird; run it
 with `TZ=Pacific/Honolulu` then (`docs/backlog.md`).
 
-**Accessible names are this app's test API.** The 19 suites, about 4,500
+**Accessible names are this app's test API.** The 20 suites, about 4,700
 lines of Playwright, key on them, so renaming one is a breaking change to the
 suites even when the screen looks identical. These in particular are
 load-bearing:
@@ -1278,6 +1305,9 @@ load-bearing:
   the `This session` dialog: one row per station, a superset's members inside
   it, each row named by its exercises, kit and work, ending `, done` when
   finished
+- `How Pro works`: the button under the Mode switch, and the dialog it opens,
+  which holds `Next`, `Back`, `Skip`, `Got it`, and from Beginner `Turn on
+  Pro` and `Not now`
 - `Add exercise`, `Add set`, `Finish`, `Finish and save`, `Start empty workout`
 - `Finished on your watch`, Today's region after a Finish on the wrist, with
   its link `See how it went`

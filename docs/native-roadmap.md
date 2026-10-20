@@ -68,21 +68,37 @@ TestFlight builds expire 90 days after upload: build 8 around 13 January
 
 ### What is next
 
-1. **Liam's device results for build 8** (guide 9.9). Several things could
+1. **Build 9**, for two changes made on 20 October and not on the phone yet.
+   Both are web code only, so the build is `npm run ios` and the build
+   number raised in all eight configurations, nothing more.
+   - **The black screen after unlocking mid-session is fixed.** Liam saw
+     the app go black after the phone was locked for a few minutes during a
+     workout, and only closing it brought it back. iOS had ended the web
+     view's storage process; `CLAUDE.md` has the rule, "A locked phone can
+     take the database away mid-session". On the phone: start a session
+     with music playing, lock it for ten minutes, unlock, and log a set. A
+     brief blink is the app reloading itself. If the "Something broke"
+     screen ever shows, the line under its button is what to send back.
+   - **The Pro tour**: the first switch to Pro shows what it adds, and
+     "How Pro works" in Settings replays it (`CLAUDE.md`, "The Pro tour").
+2. **Liam's device results for build 8** (guide 9.9). Several things could
    only be proved on the Ultra 2 and the iPhone: the Action button's next
    action, Pause with Action + side, the Live Activity updating from the
    background and starting through HealthKit mirroring with the phone
    locked, complications on a real face, haptics wrist-down while paused.
    Fix whatever they show first.
-2. Xcode Cloud (Phase 2, guide 7.4), before build 8 expires.
-3. Candidates Liam has seen and chosen to wait on: the **smart coaching**
-   ideas (`docs/backlog.md`, 14 October), the rest of `docs/feature-ideas.md`
-   (iPhone widgets, the session's heart rate on the phone, notes, the weekly
-   recap and others), Phase 3's phone-only rest alerts, Phase 6's body
-   weight from Health.
-4. Two review findings deliberately deferred, and the older gym notes:
+3. Xcode Cloud (Phase 2, guide 7.4), before build 8 expires.
+4. Candidates Liam has seen. On 20 October Liam picked four they love
+   (`docs/backlog.md`): readiness on the watch before Start, effort after a
+   workout on the wrist with an effort score in Health, spotting a stalled
+   lift, and training-day reminders. Still waiting: the rest of the smart
+   coaching ideas (`docs/backlog.md`, 14 October), the rest of
+   `docs/feature-ideas.md` (iPhone widgets, the session's heart rate on the
+   phone, notes, the weekly recap and others), Phase 3's phone-only rest
+   alerts, Phase 6's body weight from Health.
+5. Two review findings deliberately deferred, and the older gym notes:
    `docs/backlog.md`.
-5. A small test fix offered to Liam as a separate task: `test:rewards`
+6. A small test fix offered to Liam as a separate task: `test:rewards`
    fails between 21:00 and 07:00 (the Night owl / Early bird badge changes
    the XP it expects). `docs/backlog.md` has it, with the workaround.
 

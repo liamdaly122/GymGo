@@ -115,3 +115,23 @@ changes. The app is fine. Until it is fixed, run it at night as
 `TZ=Pacific/Honolulu npm run test:rewards`. The fix gives the suite's browser
 a fixed clock or time zone in `e2e/rewards.mjs`. A separate task to fix it
 was offered to Liam.
+
+## 20 October 2026: Liam's picks for what comes next
+
+Liam picked these from `docs/feature-ideas.md` as the ones they love. Each is
+written up there with how it would be built; none is started.
+
+- **Readiness on the watch before Start** (Rough / OK / Good), optionally with
+  last night's sleep and heart-rate figures beside it as evidence, never
+  chosen for them. Coach brain 2.
+- **Effort after a workout, on the wrist** (Easy / Solid / Max), with an effort
+  score saved to Apple Health. Coach brain 4 and nice to have 11. Liam said
+  after a workout rather than after each set: a rating for the whole session
+  does not feed `sets.rir` (`loggedRir` reads every working set), so where it
+  is kept has to be decided, and a new column is a migration Liam runs by hand.
+- **Spot a lift stuck for three sessions and suggest a way out.** Coach brain 5.
+  Rotating a main lift's variant to get out of a stall changes the block rule,
+  so that part is Liam's call.
+- **Training-day reminders.** Nice to have 13: local notifications that know
+  about roll-forward and the streak, off by default. Needs a notifications
+  plugin, which means a new build.

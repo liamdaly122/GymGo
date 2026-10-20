@@ -227,6 +227,8 @@ await step('a change made later is backed up too', async () => {
   await page.goto(BASE + '#/settings', { waitUntil: 'networkidle' });
   // Pro mode, through the interface: a settings change the restore must keep.
   await page.getByRole('group', { name: /mode/i }).getByRole('button', { name: /Pro/ }).click();
+  // The first switch to Pro opens its tour over the screen (test:tour).
+  await page.getByRole('dialog', { name: 'How Pro works' }).getByRole('button', { name: 'Skip' }).click();
   await page.getByRole('region', { name: 'Backup' }).getByRole('button', { name: 'Back up now' }).click();
   await waitUntilBackedUp(page);
   const [settings] = await server('/__test/rows?table=settings');
