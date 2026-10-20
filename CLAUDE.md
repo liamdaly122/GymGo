@@ -346,6 +346,28 @@ hand. The Supabase session lives in UserDefaults inside the app, so a
 reclaimed web view does not sign the backup out. The running rest
 (`gymgo.rest`) stays where it is: it is throwaway by design.
 
+**A locked phone can take the database away mid-session.** WebKit keeps
+IndexedDB in a helper process, and iOS may end it while the app is
+suspended. On unlock Dexie reconnects by itself, but its live queries do not
+come through: a read in flight never answers, which left the workout screen
+on "Loading…" over black, and the reads that had answered stop following
+writes, so Done saved the set and nothing on screen moved. The owner had to
+close the app to get back in. Now:
+- `onConnectionLost` (`src/db/connection.ts`) hears the browser end the
+  connection: IndexedDB's `close` event, which an app closing its own never
+  fires, so a wipe, an import or a version change cannot set it off.
+- `reloadToRecover` (`src/lib/recover.ts`) then reloads the page, which is
+  WebKit's own advice and loses nothing: the sets are in the database, the
+  screen is in the hash, and a running rest comes back from localStorage.
+- Never twice within ten seconds, or failing storage would reload on a loop.
+  `Recovery` (`src/components/Recovery.tsx`) shows a Reload button instead,
+  and catches any error a screen throws, because the app has no address bar
+  to reload from and a thrown error used to leave a dead black page.
+- `test:resume` ends the storage process of Playwright's WebKit, the
+  iPhone's engine, mid-session, and expects the app back working by itself.
+- A killed page process is Capacitor's to handle, and it reloads the web
+  view (`webViewWebContentProcessDidTerminate`).
+
 ## The Apple Watch runs the session; the phone is the companion
 
 The watch app is native SwiftUI. Its logic and screens live in a Swift
@@ -1194,16 +1216,19 @@ of the smallest phone. They expect a dev server on `127.0.0.1:5185`
 (`npx vite --port 5185 --strictPort --host 127.0.0.1`), and each takes a
 `BASE_URL` override. `test:offline` expects a preview server on
 `127.0.0.1:5190` (`npm run build`, then `npm run preview -- --port 5190`),
-starts none of its own, and takes `PREVIEW_URL` instead. `test:backup` is
-self-contained: it starts the stand-in Supabase on 54329, builds a copy of the
-app pointed at it, and serves that on 5191. That makes 18 suites. Every suite
-launches through `e2e/browser.mjs`: Playwright's own Chromium (`npx
-playwright install chromium`, once per machine), unless `CHROMIUM_PATH`
-points at another build. Between 21:00 and 07:00 local time `test:rewards`
+starts none of its own, and takes `PREVIEW_URL` instead. `test:resume` uses
+the same preview server and `PREVIEW_URL`: in development Vite's own client
+reloads the page when the storage process dies, which would hide the bug it
+is for. `test:backup` is self-contained: it starts the stand-in Supabase on
+54329, builds a copy of the app pointed at it, and serves that on 5191. That
+makes 19 suites. Every suite launches through `e2e/browser.mjs`: Playwright's
+own Chromium (`npx playwright install chromium`, once per machine), unless
+`CHROMIUM_PATH` points at another build. `test:resume` alone runs in
+Playwright's WebKit (`npx playwright install webkit`, once per machine). Between 21:00 and 07:00 local time `test:rewards`
 fails, because the session it finishes earns Night owl or Early bird; run it
 with `TZ=Pacific/Honolulu` then (`docs/backlog.md`).
 
-**Accessible names are this app's test API.** The 18 suites, about 4,400
+**Accessible names are this app's test API.** The 19 suites, about 4,500
 lines of Playwright, key on them, so renaming one is a breaking change to the
 suites even when the screen looks identical. These in particular are
 load-bearing:

@@ -14,12 +14,20 @@ import '@fontsource/barlow/latin-500';
 import '@fontsource/barlow/latin-600';
 import '@fontsource/barlow/latin-700';
 import './index.css';
+import { Recovery } from './components/Recovery';
+import { onConnectionLost } from './db/connection';
+import { reloadToRecover } from './lib/recover';
 import { startSync } from './sync/engine';
 import { restoreDurableKeys } from './platform/durable';
 import { startWatchLink } from './platform/watch';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element missing from index.html');
+
+// iOS can end the browser's storage process while the phone is locked, and
+// the screens never hear from the database again. A fresh page is the way
+// back (src/db/connection.ts), set up before anything opens the database.
+onConnectionLost(reloadToRecover);
 
 // Inside the iPhone app, the flags iOS may have cleared come back first
 // (src/platform/durable.ts). On the website that is nothing, and immediate.
@@ -31,7 +39,9 @@ void restoreDurableKeys().then(() => {
 
   createRoot(root).render(
     <StrictMode>
-      <App />
+      <Recovery>
+        <App />
+      </Recovery>
     </StrictMode>,
   );
 });
