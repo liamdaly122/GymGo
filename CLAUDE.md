@@ -624,11 +624,21 @@ block could not break. One still climbing, whose last movement was up (a new
 best at its weight, or a heavier weight), rotates too unless its `Keep
 <Exercise>` switch is on; the list then shows it staying, and starting leaves
 its row untouched and unqueued. `rotateAccessories` ignores `keep` for
-anything not climbing, so a stalled lift can never be kept. The main lifts
-stay whether or not they stalled: a stalled main lift's way out is the reset,
-or a swap by hand. Rotating a main lift's variant to break a stall would
-change the brief's rule, so whether to is the owner's call, and it is not
-built.
+anything not climbing, so a stalled lift can never be kept.
+
+**A main lift that stalled is offered another version of itself, off until the
+lifter turns it on.** The owner's choice: the main lifts are what a block
+measures, and a new version starts its history again, so one never changes on
+its own. Any row the plan wrote that is not an accessory (a primary or a
+secondary; never one added by hand) whose `liftTrend` stalled is listed under
+`Main lifts that stalled`, saying why and that it stays ("Barbell Squat
+stays"), with a `Rotate <Exercise>` switch naming what it would become and
+that its first weights are estimated from this lift. The version is the same
+family only, never a different lift (none to offer, no switch), on the same
+kit where the gym has one, so a barbell lift stays as fine to load, and
+nothing the plan already holds. It is worked out before the accessories, from
+the plan as it stands, so it is the same whether they rotate or stay; turning
+it on applies it even with `Rotate accessories` off.
 
 **The block report** (`/progress/blocks/:planId`, `buildBlockReport` in
 `src/domain/blockReport.ts`) is what a block did: sessions trained of planned,
@@ -636,15 +646,18 @@ each main lift's estimated max from its first session to its last, the records
 it set, and the weekly sets each muscle got against the goal's target
 (`WEEKLY_SET_TARGET`). Every number comes from the workout tables through the
 usual gates. The routines only say which lifts are main: rows prescribed as
-primaries, which rotation never touches. The deload week is left out of the
-lift changes, the sparkline and the weekly average — it is lighter on purpose,
-and counting it made every lift look as if it dropped at the end. A record has
-to beat every earlier session, this block's included. A lift's first session
-ever is a first, not a record, and a freestyle session mid-block is history
-but not the block's record. Today's finished hero opens the report, Plan's
-finished card and the report both carry the next-block panel, and Progress
-lists past blocks that had something trained in them, and the running block
-"so far".
+primaries. Rotation changes one only when the lifter rotates a stalled main
+lift, and then to a version of the same lift, and the routines are shared from
+block to block, so a block that has ended reports the version it trained: a
+named lift it never trained is matched by family (`mainLiftsOf`), same kit
+first. The deload week is left out of the lift changes, the sparkline and the
+weekly average — it is lighter on purpose, and counting it made every lift
+look as if it dropped at the end. A record has to beat every earlier session,
+this block's included. A lift's first session ever is a first, not a record,
+and a freestyle session mid-block is history but not the block's record.
+Today's finished hero opens the report, Plan's finished card and the report
+both carry the next-block panel, and Progress lists past blocks that had
+something trained in them, and the running block "so far".
 
 ## The logging screen shows one station, and one set
 
@@ -1340,8 +1353,10 @@ load-bearing:
 - `See the block report` on Today's finished hero and Plan's finished card;
   the report's `Main lifts`, `Records` and `Next block` regions; `Rotate
   accessories` (a switch), `See what changes`, the `Accessories that change`
-  list with a `Keep <Exercise>` switch on each one still climbing, and `Start
-  the next block`; and `Past blocks` and `See the block so far` on Progress
+  list with a `Keep <Exercise>` switch on each one still climbing, the `Main
+  lifts that stalled` list with a `Rotate <Exercise>` switch on each, and
+  `Start the next block`; and `Past blocks` and `See the block so far` on
+  Progress
 - the `Backup` region in Settings: `Email address`, `Password`, `Sign in`,
   `Back up now`, and its `status`, which reads `Backed up` once nothing is
   waiting

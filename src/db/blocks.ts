@@ -46,12 +46,17 @@ export async function nextBlockNumber(plan: Plan): Promise<number> {
 }
 
 /**
- * The accessories the next block would rotate, worked out from the plan's
- * routines as they stand and the default gym's equipment, with how each lift
- * has been going (`liftTrend`, over every finished session of it). `keep`
- * names the rows the lifter wants to keep; only one still climbing stays.
+ * The accessories the next block would rotate, and the versions offered to
+ * main lifts that stalled, worked out from the plan's routines as they stand
+ * and the default gym's equipment, with how each lift has been going
+ * (`liftTrend`, over every finished session of it). `keep` names the
+ * accessories the lifter wants to keep, and `rotateMain` the stalled main
+ * lifts they turned on.
  */
-export async function nextBlockRotation(plan: Plan, options: { keep?: ReadonlySet<string> } = {}): Promise<Rotation[]> {
+export async function nextBlockRotation(
+  plan: Plan,
+  options: { keep?: ReadonlySet<string>; rotateMain?: ReadonlySet<string> } = {},
+): Promise<Rotation[]> {
   const routineIds = [...new Set(plan.routine_ids)];
   const rows = (await db.routine_exercises.where('routine_id').anyOf(routineIds).toArray()).filter(
     (row) => row.deleted_at === null,
@@ -72,7 +77,8 @@ export async function nextBlockRotation(plan: Plan, options: { keep?: ReadonlySe
   const gym = await defaultGym();
   const trends = new Map<string, LiftTrend | null>();
   for (const row of sessions.flat()) {
-    if (trends.has(row.exercise.id) || roleForPrescription(plan.goal, row) !== 'accessory') continue;
+    // Every lift the plan wrote; one added by hand is the lifter's, and never rotates.
+    if (trends.has(row.exercise.id) || roleForPrescription(plan.goal, row) === null) continue;
     const history = await exerciseSessions(row.exercise.id);
     const range = { low: row.rep_range_low, high: row.rep_range_high };
     trends.set(row.exercise.id, liftTrend(history, range, loadingProfileFor(row.exercise.equipment, gym ?? {})));
@@ -84,5 +90,6 @@ export async function nextBlockRotation(plan: Plan, options: { keep?: ReadonlySe
     avoidFamilies: loadBuilderPrefs().avoidFamilies,
     trends,
     keep: options.keep,
+    rotateMain: options.rotateMain,
   });
 }

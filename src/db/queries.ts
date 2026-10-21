@@ -871,6 +871,9 @@ export function useBlockReport(planId: string | undefined): BlockReportView | nu
       .filter((row) => roleForPrescription(plan.goal, row) === 'primary')
       .sort((a, b) => order(a.routine_id) - order(b.routine_id) || a.position - b.position)
       .map((row) => row.exercise_id);
+    const mainLifts = (await db.exercises.bulkGet(mainLiftIds)).filter(
+      (exercise): exercise is Exercise => Boolean(exercise),
+    );
 
     return {
       plan,
@@ -879,7 +882,7 @@ export function useBlockReport(planId: string | undefined): BlockReportView | nu
         sessionsPlanned: progress.total,
         sessionsDone: progress.done,
         history,
-        mainLiftIds,
+        mainLifts,
       }),
       ...describePlanName(plan),
       running: runningPlan(await db.plans.toArray())?.id === plan.id,
@@ -899,27 +902,32 @@ export interface NextBlockChange {
   stalled: string | null;
   /** Still climbing, so the lifter may keep it. */
   climbing: boolean;
-  /** Kept for another block. */
+  /** Nothing changes: an accessory kept, or a stalled main lift left off. */
   kept: boolean;
+  /** A main lift that stalled, offered another version of itself. */
+  main: boolean;
 }
 
-const KEEP_NONE: ReadonlySet<string> = new Set();
+const NONE: ReadonlySet<string> = new Set();
 
 /**
- * What starting the next block would rotate, session by session, with the
- * accessories still climbing that the lifter is keeping (`keep`).
+ * What starting the next block would rotate, session by session: the
+ * accessories, with those still climbing that the lifter keeps (`keep`), and
+ * the main lifts that stalled, with those they turned on (`rotateMain`).
  */
 export function useNextBlockRotation(
   planId: string | undefined,
-  keep: ReadonlySet<string> = KEEP_NONE,
+  keep: ReadonlySet<string> = NONE,
+  rotateMain: ReadonlySet<string> = NONE,
 ): NextBlockChange[] | undefined {
   const keepKey = [...keep].sort().join(',');
+  const mainKey = [...rotateMain].sort().join(',');
   return useLiveQuery(async () => {
     const plan = planId ? await db.plans.get(planId) : undefined;
     if (!plan) return [];
     const routineIds = [...new Set(plan.routine_ids)];
     const routines = await db.routines.bulkGet(routineIds);
-    return (await nextBlockRotation(plan, { keep })).map((rotation) => {
+    return (await nextBlockRotation(plan, { keep, rotateMain })).map((rotation) => {
       const routine = routines[rotation.sessionIndex];
       return {
         rowId: rotation.rowId,
@@ -929,9 +937,10 @@ export function useNextBlockRotation(
         stalled: rotation.trend?.stalled ? describeStall(rotation.trend) : null,
         climbing: rotation.trend?.climbing ?? false,
         kept: rotation.kept,
+        main: rotation.main,
       };
     });
-  }, [planId, keepKey]);
+  }, [planId, keepKey, mainKey]);
 }
 
 export interface PastBlock {

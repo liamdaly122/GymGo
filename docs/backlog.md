@@ -69,6 +69,12 @@ movement stays; or a per-week rotation for accessories only, which would need
 the progression engine to compare across the variant family rather than the
 exercise id.
 
+**Decided on 21 October, in part:** a main lift that stalled is offered
+another version of itself at a block's end, off until Liam turns it on
+(`CLAUDE.md`, "A main lift that stalled is offered another version"). A
+climbing accessory can now be kept. Rotating main lifts that have not
+stalled, or more accessories, is still open.
+
 ## 14 October 2026: smart coaching, saved for later
 
 Liam liked these from the build 6 brainstorm but does not want them yet. Each

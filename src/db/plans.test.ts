@@ -421,4 +421,35 @@ describe('rotating the accessories into the next block', () => {
     expect(queued).toContain(stalled!.id);
     expect(queued, 'a kept row is not touched').not.toContain(climbing!.id);
   });
+
+  it('offers a stalled main lift another version, and rotates it only when turned on', async () => {
+    const { result } = await generate(4, 'upper_lower');
+    const rows = await liveRows(result.routineIds);
+    const main = rows.find((row) => roleForPrescription('hypertrophy', row) === 'primary')!;
+    for (const day of [1, 8, 15]) await trained(main.exercise_id, day, [[100, 8], [100, 8], [100, 8]]);
+
+    const offer = (await nextBlockRotation((await db.plans.get(result.planId))!)).find(
+      (rotation) => rotation.rowId === main.id,
+    );
+    expect(offer).toMatchObject({ main: true, kept: true, trend: { stalled: true, sessions: 3 } });
+
+    // Off by default: block two keeps it.
+    const second = await startNextBlock(result.planId);
+    expect((await db.routine_exercises.get(main.id))!.exercise_id).toBe(main.exercise_id);
+
+    // Turned on, it changes even with the accessories left as they are.
+    const accessoriesBefore = (await liveRows(result.routineIds))
+      .filter((row) => roleForPrescription('hypertrophy', row) === 'accessory')
+      .map((row) => [row.id, row.exercise_id]);
+    await db.outbox.clear();
+    await startNextBlock(second, { rotate: false, rotateMain: new Set([main.id]) });
+
+    expect((await db.routine_exercises.get(main.id))!.exercise_id).toBe(offer!.to.id);
+    const accessoriesAfter = (await liveRows(result.routineIds))
+      .filter((row) => roleForPrescription('hypertrophy', row) === 'accessory')
+      .map((row) => [row.id, row.exercise_id]);
+    expect(accessoriesAfter).toEqual(accessoriesBefore);
+    const queued = (await db.outbox.where({ table_name: 'routine_exercises' }).toArray()).map((entry) => entry.row_id);
+    expect(queued).toEqual([main.id]);
+  });
 });
