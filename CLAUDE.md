@@ -616,6 +616,20 @@ runs the same function over the same rows (`nextBlockRotation` in
 `src/db/blocks.ts`), so it lists exactly what starting will do. The switch
 beside it keeps the accessories as they are.
 
+**A stalled accessory rotates, and one still climbing can stay.** The rotation
+reads each accessory's `liftTrend` over every finished session of it, deload
+week left out. One stalled rotates, and its row in the list says why ("Stuck
+at 20kg × 12 for 4 sessions."): a new lift is the way out of a stall a whole
+block could not break. One still climbing, whose last movement was up (a new
+best at its weight, or a heavier weight), rotates too unless its `Keep
+<Exercise>` switch is on; the list then shows it staying, and starting leaves
+its row untouched and unqueued. `rotateAccessories` ignores `keep` for
+anything not climbing, so a stalled lift can never be kept. The main lifts
+stay whether or not they stalled: a stalled main lift's way out is the reset,
+or a swap by hand. Rotating a main lift's variant to break a stall would
+change the brief's rule, so whether to is the owner's call, and it is not
+built.
+
 **The block report** (`/progress/blocks/:planId`, `buildBlockReport` in
 `src/domain/blockReport.ts`) is what a block did: sessions trained of planned,
 each main lift's estimated max from its first session to its last, the records
@@ -1182,6 +1196,48 @@ the lighter sets missed still counts towards the deload. Without this, the
 step-down's in-range sets ended every failure streak and the lifter was asked
 for one more rep at the weight just missed, forever.
 
+**The deload week is not judged, as a bad day is not.** `exerciseSessions`
+(`src/db/history.ts`) marks a session trained in a block's deload week
+(`isDeloadWeek` in `src/domain/programmes/block.ts`, which the block report
+reads too), and `judgeableSessions` skips it as it skips a low-readiness one:
+it counts toward neither the failure counter nor a stall, and ends neither.
+The next block builds on the week before the deload. Read as history, the
+deload had every block open on its numbers, 10% light, and climb back to
+where the last one had already been. With nothing judgeable at all, a lift
+first done in a deload week or only on bad days, the newest of those
+sessions is still built on.
+
+**A lift stuck for three sessions says so, and offers a way out.** It used to
+say "Match 100kg × 8" forever: never short of the range twice, so no deload,
+and never the top of it on every set, so no jump. `liftTrend` in
+`src/domain/progression.ts` is the rule. It reads the judgeable sessions in a
+row at the weight the newest one builds on (after a step-down, the weight that
+worked), oldest first, and a session moves the lift when it beats the best
+before it there: more reps, totalled over as many of the best sets as both
+sessions have, since a block's weeks add sets and the extra ones come out
+shorter. Three sessions without moving is a stall.
+- One rep more on any set is movement, so a slow climber (8, 8, 7, then 8, 8,
+  8, then 9, 8, 8) is never stuck. A heavier weight is movement by itself; a
+  lighter one starts the count again, since a reset has already happened.
+- The reason leads with it, "Stuck at 100kg × 8 for 3 sessions."
+  (`describeStall`), naming the best set since anything moved. The numbers
+  are the way out, so taking it is the one tap that logs it.
+- Where the next weight up is more than 10% heavier (a light stack, the light
+  dumbbells), nothing lighter can be loaded, or the work is unloaded, it is two
+  reps past that set at the same weight, past the top of the range if need
+  be, under "More reps": "35kg is a big jump from 30kg, so chase 14 first, or
+  swap it." It comes before the jump, so three sessions at the top of the range
+  without taking a coarse jump is a stall too, and so is a jump that failed
+  and stepped back down to the same weight.
+- Anywhere else it is a reset, the kind `reset` with the verb "Reset" in
+  amber: 10% lighter and at least one real step, rounded down, at the reps it
+  stalled at, kept inside the range. "Reset to 90kg × 8 and build back up, or
+  swap it." Not on fine kit that hit the top of the range on every set: there
+  the jump is the way on.
+- It gives way to the deload when two sessions fell short, and says nothing on
+  a day lighter on purpose (low readiness, a deload week), which will not be
+  judged either. The watch shows the same reason and verb, sent in the list.
+
 **A cold start reasons from a lift you have done, never from a table.**
 `estimateOpeningWeight` ranks references with `swapSuggestions`, where the same
 movement on the same muscle comes first, prefers a reference on the same equipment, takes a
@@ -1236,7 +1292,7 @@ Four layers, each earning its place:
 
 The browser suites are split by feature: `test:e2e` (smoke, backup round trip),
 `test:plans`, `test:swap`, `test:gyms`, `test:pro`, `test:block`,
-`test:programme`, `test:toolkit`, `test:smart`, `test:session`,
+`test:programme`, `test:toolkit`, `test:smart`, `test:stall`, `test:session`,
 `test:rollover`, `test:planswap`, `test:report`, `test:body`, `test:companion`,
 `test:tour` and `test:rewards`, which runs at 375 × 667 to prove a record fits
 the rest screen of the smallest phone. They expect a dev server on `127.0.0.1:5185`
@@ -1248,14 +1304,14 @@ the same preview server and `PREVIEW_URL`: in development Vite's own client
 reloads the page when the storage process dies, which would hide the bug it
 is for. `test:backup` is self-contained: it starts the stand-in Supabase on
 54329, builds a copy of the app pointed at it, and serves that on 5191. That
-makes 20 suites. Every suite launches through `e2e/browser.mjs`: Playwright's
+makes 21 suites. Every suite launches through `e2e/browser.mjs`: Playwright's
 own Chromium (`npx playwright install chromium`, once per machine), unless
 `CHROMIUM_PATH` points at another build. `test:resume` alone runs in
 Playwright's WebKit (`npx playwright install webkit`, once per machine). Between 21:00 and 07:00 local time `test:rewards`
 fails, because the session it finishes earns Night owl or Early bird; run it
 with `TZ=Pacific/Honolulu` then (`docs/backlog.md`).
 
-**Accessible names are this app's test API.** The 20 suites, about 4,700
+**Accessible names are this app's test API.** The 21 suites, about 4,900
 lines of Playwright, key on them, so renaming one is a breaking change to the
 suites even when the screen looks identical. These in particular are
 load-bearing:
@@ -1283,8 +1339,9 @@ load-bearing:
   and `Previous week` / `Next week`
 - `See the block report` on Today's finished hero and Plan's finished card;
   the report's `Main lifts`, `Records` and `Next block` regions; `Rotate
-  accessories` (a switch), `See what changes` and `Start the next block`; and
-  `Past blocks` and `See the block so far` on Progress
+  accessories` (a switch), `See what changes`, the `Accessories that change`
+  list with a `Keep <Exercise>` switch on each one still climbing, and `Start
+  the next block`; and `Past blocks` and `See the block so far` on Progress
 - the `Backup` region in Settings: `Email address`, `Password`, `Sign in`,
   `Back up now`, and its `status`, which reads `Backed up` once nothing is
   waiting

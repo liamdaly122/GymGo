@@ -1119,5 +1119,330 @@
         }
       }
     }
+  },
+  {
+    "name": "a stalled lift on the bar and on a stack",
+    "snapshot": {
+      "version": 1,
+      "workoutId": "w-1",
+      "title": "Push A",
+      "startedAt": "2026-10-14T17:00:00.000Z",
+      "sentAt": "2026-10-14T17:05:00.000Z",
+      "stations": [
+        {
+          "name": "Lift a",
+          "outline": "Barbell · 3 × 6–10",
+          "exerciseIds": [
+            "ex-a"
+          ]
+        },
+        {
+          "name": "Cable Pushdown",
+          "outline": "Cable · 3 × 10–15",
+          "exerciseIds": [
+            "ex-b"
+          ]
+        }
+      ],
+      "sets": [
+        {
+          "id": "a-s0",
+          "exerciseId": "ex-a",
+          "workoutExerciseId": "a",
+          "station": 0,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 1 of 3",
+          "weight": 90,
+          "reps": 8,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 150,
+          "upNext": {
+            "name": "Lift a",
+            "detail": "Set 2 of 3 · 90 × 8"
+          }
+        },
+        {
+          "id": "a-s1",
+          "exerciseId": "ex-a",
+          "workoutExerciseId": "a",
+          "station": 0,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 2 of 3",
+          "weight": 90,
+          "reps": 8,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 150,
+          "upNext": {
+            "name": "Lift a",
+            "detail": "Set 3 of 3 · 90 × 8"
+          }
+        },
+        {
+          "id": "a-s2",
+          "exerciseId": "ex-a",
+          "workoutExerciseId": "a",
+          "station": 0,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 3 of 3",
+          "weight": 90,
+          "reps": 8,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 150,
+          "upNext": {
+            "name": "Cable Pushdown",
+            "detail": "Cable · 3 × 10–15"
+          }
+        },
+        {
+          "id": "b-s0",
+          "exerciseId": "ex-b",
+          "workoutExerciseId": "b",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 1 of 3",
+          "weight": 30,
+          "reps": 14,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 90,
+          "upNext": {
+            "name": "Cable Pushdown",
+            "detail": "Set 2 of 3 · 30 × 14"
+          }
+        },
+        {
+          "id": "b-s1",
+          "exerciseId": "ex-b",
+          "workoutExerciseId": "b",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 2 of 3",
+          "weight": 30,
+          "reps": 14,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 90,
+          "upNext": {
+            "name": "Cable Pushdown",
+            "detail": "Set 3 of 3 · 30 × 14"
+          }
+        },
+        {
+          "id": "b-s2",
+          "exerciseId": "ex-b",
+          "workoutExerciseId": "b",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 3 of 3",
+          "weight": 30,
+          "reps": 14,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 90,
+          "upNext": {
+            "name": "Finish",
+            "detail": "Last set done"
+          }
+        }
+      ],
+      "lifts": {
+        "ex-a": {
+          "name": "Lift a",
+          "unit": "kg",
+          "ladder": [
+            20,
+            22.5,
+            25,
+            27.5,
+            30,
+            32.5,
+            35,
+            37.5,
+            40,
+            42.5,
+            45,
+            47.5,
+            50,
+            52.5,
+            55,
+            57.5,
+            60,
+            62.5,
+            65,
+            67.5,
+            70,
+            72.5,
+            75,
+            77.5,
+            80,
+            82.5,
+            85,
+            87.5,
+            90,
+            92.5,
+            95,
+            97.5,
+            100,
+            102.5,
+            105,
+            107.5,
+            110,
+            112.5,
+            115,
+            117.5,
+            120,
+            122.5,
+            125,
+            127.5,
+            130,
+            132.5,
+            135,
+            137.5,
+            140,
+            142.5,
+            145,
+            147.5,
+            150
+          ],
+          "setupNote": null,
+          "priorMarks": {
+            "weight": 100,
+            "e1rm": 116.7,
+            "unloadedReps": 0
+          },
+          "doneToday": [],
+          "loading": {
+            "mode": "barbell",
+            "barWeight": 20,
+            "plates": [
+              25,
+              20,
+              15,
+              10,
+              5,
+              2.5,
+              1.25
+            ]
+          },
+          "plan": {
+            "kind": "reset",
+            "verb": "Reset",
+            "reason": "Stuck at 100kg × 8 for 3 sessions. Reset to 90kg × 8 and build back up, or swap it."
+          },
+          "lastTime": {
+            "day": "2026-10-09",
+            "top": {
+              "weight": 100,
+              "reps": 8
+            },
+            "sets": [
+              {
+                "weight": 100,
+                "reps": 8
+              },
+              {
+                "weight": 100,
+                "reps": 8
+              },
+              {
+                "weight": 100,
+                "reps": 8
+              }
+            ]
+          },
+          "repLow": 6
+        },
+        "ex-b": {
+          "name": "Cable Pushdown",
+          "unit": "kg",
+          "ladder": [
+            0,
+            5,
+            10,
+            15,
+            20,
+            25,
+            30,
+            35,
+            40,
+            45,
+            50,
+            55,
+            60,
+            65,
+            70,
+            75,
+            80,
+            85,
+            90,
+            95,
+            100,
+            105,
+            110,
+            115,
+            120,
+            125,
+            130,
+            135,
+            140,
+            145,
+            150
+          ],
+          "setupNote": null,
+          "priorMarks": {
+            "weight": 100,
+            "e1rm": 116.7,
+            "unloadedReps": 0
+          },
+          "doneToday": [],
+          "loading": {
+            "mode": "fixed_step",
+            "step": 5
+          },
+          "plan": {
+            "kind": "add_reps",
+            "verb": "More reps",
+            "reason": "Stuck at 30kg × 12 for 3 sessions. 35kg is a big jump from 30kg, so chase 14 first, or swap it."
+          },
+          "lastTime": {
+            "day": "2026-10-09",
+            "top": {
+              "weight": 30,
+              "reps": 12
+            },
+            "sets": [
+              {
+                "weight": 30,
+                "reps": 12
+              },
+              {
+                "weight": 30,
+                "reps": 12
+              },
+              {
+                "weight": 30,
+                "reps": 12
+              }
+            ]
+          },
+          "repLow": 10
+        }
+      }
+    }
   }
 ]

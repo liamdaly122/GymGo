@@ -25,6 +25,7 @@
     "test:programme": "node e2e/programme.mjs",
     "test:toolkit": "node e2e/toolkit.mjs",
     "test:smart": "node e2e/smart.mjs",
+    "test:stall": "node e2e/stall.mjs",
     "test:session": "node e2e/session.mjs",
     "test:rollover": "node e2e/rollover.mjs",
     "test:planswap": "node e2e/planswap.mjs",

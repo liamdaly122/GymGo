@@ -20,6 +20,11 @@ export interface ExerciseSession {
    * from the progression engine's failure counter, per the brief.
    */
   readiness?: Readiness | null;
+  /**
+   * Trained in a block's deload week (`isDeloadWeek`): lighter on purpose, so
+   * the progression engine does not judge it, as it does not judge a bad day.
+   */
+  deload?: boolean;
 }
 
 export interface PreviousPerformance {

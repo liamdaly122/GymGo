@@ -98,7 +98,7 @@ export interface WatchUpNext {
 /** The engine's plan for a lift, as the watch shows it: the phone's own word, and why. */
 export interface WatchPlan {
   kind: SuggestionKind;
-  /** `SUGGESTION_VERB[kind]`: "Go up", "More reps", "Hold", "Back off", "Estimate". */
+  /** `SUGGESTION_VERB[kind]`: "Go up", "More reps", "Hold", "Back off", "Reset", "Estimate". */
   verb: string;
   /** Plain English, clamped to `WATCH_REASON_MAX` characters. */
   reason: string;

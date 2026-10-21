@@ -18,7 +18,8 @@ import { defaultGym, nextBlockRotation } from './blocks';
 import { buildPlan } from '@/domain/programmes/plan';
 import { roleForPrescription } from '@/domain/programmes/prescribe';
 import type { Equipment } from '@/domain/types';
-import { makeWorkout } from '@/domain/testFactories';
+import { makeSet, makeWorkout } from '@/domain/testFactories';
+import { newId } from '@/lib/ids';
 
 const COMMERCIAL: Equipment[] = [
   'barbell', 'dumbbell', 'kettlebell', 'cable', 'machine', 'bands',
@@ -369,5 +370,55 @@ describe('rotating the accessories into the next block', () => {
     const rotations = await nextBlockRotation((await db.plans.get(result.planId))!);
 
     for (const { to } of rotations) expect(['dumbbell', 'bodyweight']).toContain(to.equipment);
+  });
+
+  /** A finished session of one lift, on the September day given. */
+  async function trained(exerciseId: string, day: number, sets: Array<[number, number]>) {
+    const at = new Date(Date.UTC(2026, 8, day, 18)).toISOString();
+    const workout = makeWorkout({ id: newId(), started_at: at, finished_at: at });
+    await db.workouts.add(workout);
+    const workoutExerciseId = newId();
+    await db.workout_exercises.add({
+      id: workoutExerciseId, workout_id: workout.id, exercise_id: exerciseId, position: 0, superset_group: null,
+      technique: 'straight', notes: null, rest_seconds: null, tempo: null,
+      user_id: null, created_at: at, updated_at: at, deleted_at: null,
+    });
+    await db.sets.bulkAdd(
+      sets.map(([weight, reps], index) =>
+        makeSet({ id: newId(), workout_exercise_id: workoutExerciseId, set_index: index, weight_kg: weight, reps, completed_at: at }),
+      ),
+    );
+  }
+
+  it('rotates a stalled accessory, and keeps one still climbing only when asked', async () => {
+    const { result } = await generate(4, 'upper_lower');
+    const accessories = (await liveRows(result.routineIds)).filter(
+      (row) => roleForPrescription('hypertrophy', row) === 'accessory',
+    );
+    const [stalled, climbing] = accessories;
+    for (const day of [1, 8, 15]) await trained(stalled!.exercise_id, day, [[20, 12], [20, 12], [20, 11]]);
+    await trained(climbing!.exercise_id, 1, [[20, 12], [20, 12], [20, 11]]);
+    await trained(climbing!.exercise_id, 8, [[20, 13], [20, 12], [20, 12]]);
+    const plan = (await db.plans.get(result.planId))!;
+
+    const preview = new Map((await nextBlockRotation(plan)).map((rotation) => [rotation.rowId, rotation]));
+    expect(preview.get(stalled!.id)?.trend).toMatchObject({ stalled: true, sessions: 3 });
+    expect(preview.get(climbing!.id)?.trend).toMatchObject({ climbing: true });
+    expect([...preview.values()].every((rotation) => !rotation.kept)).toBe(true);
+
+    // Keep both: only the one still climbing stays.
+    const keep = new Set([stalled!.id, climbing!.id]);
+    const kept = new Map((await nextBlockRotation(plan, { keep })).map((rotation) => [rotation.rowId, rotation]));
+    expect(kept.get(stalled!.id)?.kept).toBe(false);
+    expect(kept.get(climbing!.id)?.kept).toBe(true);
+    await db.outbox.clear();
+
+    await startNextBlock(result.planId, { keep });
+
+    expect((await db.routine_exercises.get(stalled!.id))!.exercise_id).not.toBe(stalled!.exercise_id);
+    expect((await db.routine_exercises.get(climbing!.id))!.exercise_id).toBe(climbing!.exercise_id);
+    const queued = (await db.outbox.where({ table_name: 'routine_exercises' }).toArray()).map((entry) => entry.row_id);
+    expect(queued).toContain(stalled!.id);
+    expect(queued, 'a kept row is not touched').not.toContain(climbing!.id);
   });
 });

@@ -95,7 +95,7 @@ private func log(_ session: inout WatchSession, _ weight: Double, _ reps: Int, a
     }
     // The screen less its margins, the heart rate badge and the spacing.
     let room = (176.0 - 2 * 8 - 34 - 6) / 0.8
-    for verb in ["Go up", "More reps", "Hold", "Back off", "Estimate", "Lighter"] {
+    for verb in ["Go up", "More reps", "Hold", "Back off", "Reset", "Estimate", "Lighter"] {
         #expect(width("Set 10 of 10 · \(verb)") <= room, "\(verb)")
     }
     #expect(width("Set 10 of 10 · More reps · 10/10") > room)

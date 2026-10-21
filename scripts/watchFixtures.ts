@@ -17,7 +17,7 @@ import { carryForward } from '../src/domain/carry';
 import { staleAfter } from '../src/domain/companion';
 import { loadableWeight, nextLoadableBelow, type LoadingProfile } from '../src/domain/plates';
 import { weekModifier } from '../src/domain/programmes/block';
-import type { SuggestionKind } from '../src/domain/progression';
+import { suggestNextSet, type RepRange, type SuggestionKind } from '../src/domain/progression';
 import { setBreaksRecord, type RecordMarks } from '../src/domain/prs';
 import { schemeTarget } from '../src/domain/schemes';
 import { estimateDurationMinutes } from '../src/domain/sessionSummary';
@@ -41,7 +41,8 @@ import {
   type WatchStateReport,
   type WatchWeekDay,
 } from '../src/domain/watchProtocol';
-import { makeSet } from '../src/domain/testFactories';
+import { makeExercise, makeSet } from '../src/domain/testFactories';
+import type { Equipment } from '../src/domain/types';
 
 const BAR: LoadingProfile = { mode: 'barbell', barWeight: 20, plates: [25, 20, 15, 10, 5, 2.5, 1.25] };
 const EZ: LoadingProfile = { mode: 'barbell', barWeight: 10, plates: [20, 10, 5, 2.5, 1.25] };
@@ -271,6 +272,21 @@ function suggest(weight_kg: number, reps: number, kind: SuggestionKind, reason: 
   return { weight_kg, reps, kind, reason };
 }
 
+/**
+ * What the engine suggests after three sessions of the same sets at one
+ * weight: a stall, in the engine's own words, so the fixture follows them.
+ */
+function stalled(equipment: Equipment, loading: LoadingProfile, repRange: RepRange, weight: number, reps: number) {
+  const history = [3, 6, 9].map((day) => ({
+    workout_id: `stalled-${day}`,
+    performed_at: `2026-10-0${day}T12:00:00.000Z`,
+    sets: [0, 1, 2].map((index) => makeSet({ id: `stalled-${day}-${index}`, set_index: index, weight_kg: weight, reps })),
+  }));
+  const exercise = makeExercise({ id: `ex-${equipment}`, equipment, movement_pattern: 'horizontal_push' });
+  const { weight_kg, reps: target, kind, reason } = suggestNextSet({ exercise, repRange, loading, history })!;
+  return { weight_kg, reps: target, kind, reason };
+}
+
 /** The last session of a lift: finished at midday UTC, so its local day is the same in every time zone the tests run in. */
 function lastSession(day: string, sets: Array<[number, number]>): NonNullable<WatchEntryInput['previous']> {
   const working = sets.map(([weight, reps], index) => makeSet({
@@ -333,6 +349,27 @@ function snapshotCases() {
         { members: [0], name: 'Lift a', outline: 'Barbell · 3 × 8–10' },
         { members: [1], name: 'Incline Dumbbell Press', outline: 'Dumbbell · 3 × 8–12' },
         { members: [2], name: 'Pull-up', outline: 'Bodyweight · 2 × 6–10' },
+      ] },
+    },
+    {
+      // Three sessions at one weight with nothing gained. The plan carries the
+      // stall in the engine's words: a reset on the bar, two more reps on the
+      // stack, where the next plate is a big jump.
+      name: 'a stalled lift on the bar and on a stack',
+      input: { ...base, entries: [
+        entry('a', {
+          repRange: { low: 6, high: 10 },
+          previous: lastSession('2026-10-09', [[100, 8], [100, 8], [100, 8]]),
+          suggestion: stalled('barbell', BAR, { low: 6, high: 10 }, 100, 8),
+        }),
+        entry('b', {
+          name: 'Cable Pushdown', equipment: 'cable', loading: STACK, restSeconds: 90, repRange: { low: 10, high: 15 },
+          previous: lastSession('2026-10-09', [[30, 12], [30, 12], [30, 12]]),
+          suggestion: stalled('cable', STACK, { low: 10, high: 15 }, 30, 12),
+        }),
+      ], stations: [
+        { members: [0], name: 'Lift a', outline: 'Barbell · 3 × 6–10' },
+        { members: [1], name: 'Cable Pushdown', outline: 'Cable · 3 × 10–15' },
       ] },
     },
   ];

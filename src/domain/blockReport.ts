@@ -18,7 +18,7 @@
  */
 import type { Exercise, Plan, Workout, WorkoutSet } from '@/db/schema';
 import type { Muscle } from './types';
-import { weekModifier } from './programmes/block';
+import { isDeloadWeek } from './programmes/block';
 import { WEEKLY_SET_TARGET } from './programmes/prescribe';
 import { marksBroken, mergeMarks, personalRecords, recordMarks, type RecordMarks } from './prs';
 import { countsTowardVolume } from './sets';
@@ -102,8 +102,7 @@ export function buildBlockReport(input: BlockReportInput): BlockReport {
   const inBlock = (session: ReportSession) => session.workout.plan_id === plan.id;
   const block = input.history.filter(inBlock);
 
-  const isDeload = (session: ReportSession) =>
-    session.workout.plan_week !== null && weekModifier(session.workout.plan_week, plan.block_weeks).isDeload;
+  const isDeload = (session: ReportSession) => isDeloadWeek(session.workout.plan_week, plan.block_weeks);
   const training = block.filter((session) => !isDeload(session));
   // A block ended in its deload week still has to say something.
   const compared = training.length > 0 ? training : block;

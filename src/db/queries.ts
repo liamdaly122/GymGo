@@ -8,9 +8,10 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { scheduleDay, useToday } from '@/hooks/useToday';
 import { db } from './db';
 import { baseBlockName, blockNumber, defaultGym, nextBlockRotation } from './blocks';
+import { exerciseSessions } from './history';
 import { loadRewards } from './rewards';
 import { SETTINGS_ID, type BodyMetric, type Exercise, type Gym, type Plan, type Routine, type RoutineExercise, type Settings, type Workout, type WorkoutExercise, type WorkoutSet } from './schema';
-import { previousPerformance, type ExerciseSession, type PreviousPerformance } from '@/domain/previousPerformance';
+import { previousPerformance, type PreviousPerformance } from '@/domain/previousPerformance';
 import { planSwapTargets } from '@/domain/search';
 import { personalRecords, recordMarks, recordsBrokenPerSession, type RecordMarks } from '@/domain/prs';
 import { estimateDurationMinutes, summariseSession } from '@/domain/sessionSummary';
@@ -26,7 +27,7 @@ import {
   type WeekSummary,
 } from '@/domain/schedule';
 import { setsForWeek, weekModifier, type WeekModifier } from '@/domain/programmes/block';
-import { suggestNextSet, LOW_READINESS_MULTIPLIER, type Suggestion } from '@/domain/progression';
+import { describeStall, suggestNextSet, LOW_READINESS_MULTIPLIER, type Suggestion } from '@/domain/progression';
 import { estimateOpeningWeight } from '@/domain/coldStart';
 import { loadableWeight, loadingProfileFor, type LoadingProfile } from '@/domain/plates';
 import { bestEstimated1RM, setsPerMuscle, totalTonnage, totalWorkingSets } from '@/domain/volume';
@@ -41,6 +42,8 @@ import { EQUIPMENT_LABELS } from '@/features/exercises/labels';
 
 const live = <T extends { deleted_at: string | null }>(rows: T[]) =>
   rows.filter((row) => row.deleted_at === null);
+
+export { exerciseSessions };
 
 /** One exercise, with its sets, as shown in the active workout and history. */
 export interface WorkoutExerciseView {
@@ -332,12 +335,6 @@ export function useRoutine(routineId: string | undefined): RoutineView | undefin
 }
 
 /**
- * Every past session in which an exercise was performed, newest first.
- *
- * Only finished workouts count: a session still in progress is not yet history,
- * and including it would let the current session report itself as "last time".
- */
-/**
  * Whether this phone holds anything of the lifter's own: a session, a routine,
  * a plan or a weigh-in. The seed adds none of these, so a fresh install says
  * no, and so does a database iOS has reclaimed.
@@ -350,33 +347,6 @@ export async function hasUserData(): Promise<boolean> {
     db.body_metrics.count(),
   ]);
   return counts.some((count) => count > 0);
-}
-
-export async function exerciseSessions(exerciseId: string): Promise<ExerciseSession[]> {
-  const workoutExercises = live(await db.workout_exercises.where({ exercise_id: exerciseId }).toArray());
-  if (workoutExercises.length === 0) return [];
-
-  const workouts = await db.workouts.bulkGet([...new Set(workoutExercises.map((we) => we.workout_id))]);
-  const workoutById = new Map(
-    workouts
-      .filter((w): w is Workout => Boolean(w) && w!.deleted_at === null && w!.finished_at !== null)
-      .map((w) => [w.id, w]),
-  );
-
-  const sets = live(await db.sets.where('workout_exercise_id').anyOf(workoutExercises.map((we) => we.id)).toArray());
-
-  const sessions: ExerciseSession[] = [];
-  for (const we of workoutExercises) {
-    const workout = workoutById.get(we.workout_id);
-    if (!workout) continue;
-    sessions.push({
-      workout_id: workout.id,
-      performed_at: workout.finished_at ?? workout.started_at,
-      sets: sets.filter((set) => set.workout_exercise_id === we.id),
-      readiness: workout.readiness,
-    });
-  }
-  return sessions;
 }
 
 /** Every set ever performed on an exercise, across finished sessions. */
@@ -923,26 +893,45 @@ export interface NextBlockChange {
   /** The session it is in: "Upper A". */
   session: string;
   from: string;
+  /** What it becomes; for one the lifter keeps, the same lift. */
   to: string;
+  /** Why it changes when the lift stalled: "Stuck at 20kg × 12 for 3 sessions." */
+  stalled: string | null;
+  /** Still climbing, so the lifter may keep it. */
+  climbing: boolean;
+  /** Kept for another block. */
+  kept: boolean;
 }
 
-/** What starting the next block would rotate, session by session. */
-export function useNextBlockRotation(planId: string | undefined): NextBlockChange[] | undefined {
+const KEEP_NONE: ReadonlySet<string> = new Set();
+
+/**
+ * What starting the next block would rotate, session by session, with the
+ * accessories still climbing that the lifter is keeping (`keep`).
+ */
+export function useNextBlockRotation(
+  planId: string | undefined,
+  keep: ReadonlySet<string> = KEEP_NONE,
+): NextBlockChange[] | undefined {
+  const keepKey = [...keep].sort().join(',');
   return useLiveQuery(async () => {
     const plan = planId ? await db.plans.get(planId) : undefined;
     if (!plan) return [];
     const routineIds = [...new Set(plan.routine_ids)];
     const routines = await db.routines.bulkGet(routineIds);
-    return (await nextBlockRotation(plan)).map((rotation) => {
+    return (await nextBlockRotation(plan, { keep })).map((rotation) => {
       const routine = routines[rotation.sessionIndex];
       return {
         rowId: rotation.rowId,
         session: routine ? sessionLabel(routine) : `Day ${rotation.sessionIndex + 1}`,
         from: rotation.from.name,
         to: rotation.to.name,
+        stalled: rotation.trend?.stalled ? describeStall(rotation.trend) : null,
+        climbing: rotation.trend?.climbing ?? false,
+        kept: rotation.kept,
       };
     });
-  }, [planId]);
+  }, [planId, keepKey]);
 }
 
 export interface PastBlock {

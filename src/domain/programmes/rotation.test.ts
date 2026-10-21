@@ -7,6 +7,7 @@ import { buildPlan, type GeneratedPlan } from './plan';
 import { prescribe, roleForPrescription } from './prescribe';
 import { liftFamily } from '../search';
 import { rotateAccessories, type Rotation, type RotationRow } from './rotation';
+import type { LiftTrend } from '../progression';
 
 /** The real seeded library, with the sync fields the app stamps on insert. */
 const EXERCISES: Exercise[] = (seedData as unknown as Array<Record<string, unknown>>).map(
@@ -230,5 +231,68 @@ describe('rotating the accessories for the next block', () => {
     // A library with one calf raise in it.
     const rotations = rotateAccessories('hypertrophy', rows, [squat, calf]);
     expect(rotations).toEqual([]);
+  });
+});
+
+/**
+ * How each accessory has been going decides whether it may stay. A stalled
+ * one rotates, since a new lift is the way out of a stall a whole block could
+ * not break; one still climbing rotates too unless the lifter keeps it.
+ */
+describe('stalled and climbing accessories at the end of a block', () => {
+  const upperLower = buildPlan(
+    { goalId: 'build_muscle', splitId: 'upper_lower', days: 4 },
+    EXERCISES,
+    { equipment: COMMERCIAL },
+  );
+  const rows = rowsOf(upperLower);
+  const accessories = rows.flat().filter((row) => roleOf(upperLower, row.id) === 'accessory');
+  const STALLED: LiftTrend = { mark: { weight_kg: 20, reps: 12 }, sessions: 3, stalled: true, climbing: false };
+  const CLIMBING: LiftTrend = { mark: { weight_kg: 22.5, reps: 11 }, sessions: 1, stalled: false, climbing: true };
+  const HOLDING: LiftTrend = { mark: { weight_kg: 20, reps: 12 }, sessions: 2, stalled: false, climbing: false };
+
+  const [stalled, climbing, holding] = accessories;
+  const trends = new Map<string, LiftTrend | null>([
+    [stalled!.exercise.id, STALLED],
+    [climbing!.exercise.id, CLIMBING],
+    [holding!.exercise.id, HOLDING],
+  ]);
+  const rotate = (keep: string[]) =>
+    rotateAccessories('hypertrophy', rows, EXERCISES, { equipment: COMMERCIAL, trends, keep: new Set(keep) });
+
+  it('says how each outgoing lift was going, and rotates them all by default', () => {
+    const rotations = rotate([]);
+    const byRow = new Map(rotations.map((rotation) => [rotation.rowId, rotation]));
+    expect(byRow.get(stalled!.id)).toMatchObject({ trend: STALLED, kept: false });
+    expect(byRow.get(climbing!.id)).toMatchObject({ trend: CLIMBING, kept: false });
+    expect(byRow.get(holding!.id)).toMatchObject({ trend: HOLDING, kept: false });
+    expect(rotations.every((rotation) => !rotation.kept && rotation.to.id !== rotation.from.id)).toBe(true);
+  });
+
+  it('keeps one still climbing when the lifter asks', () => {
+    const kept = rotate([climbing!.id]).find((rotation) => rotation.rowId === climbing!.id);
+    expect(kept).toMatchObject({ kept: true, trend: CLIMBING });
+    expect(kept!.to.id).toBe(climbing!.exercise.id);
+  });
+
+  it('never keeps a stalled one, or one that is not climbing', () => {
+    const rotations = rotate([stalled!.id, holding!.id]);
+    for (const row of [stalled!, holding!]) {
+      const rotation = rotations.find((candidate) => candidate.rowId === row.id)!;
+      expect(rotation.kept, row.exercise.name).toBe(false);
+      expect(rotation.to.id).not.toBe(row.exercise.id);
+    }
+  });
+
+  it('rotates nothing else into the session a kept lift stays in', () => {
+    const allClimbing = new Map(accessories.map((row) => [row.exercise.id, CLIMBING]));
+    const keep = new Set(accessories.filter((_row, index) => index % 2 === 0).map((row) => row.id));
+    const rotations = rotateAccessories('hypertrophy', rows, EXERCISES, { equipment: COMMERCIAL, trends: allClimbing, keep });
+    expect(rotations.filter((rotation) => rotation.kept).map((rotation) => rotation.rowId).sort()).toEqual([...keep].sort());
+    const next = applied(rows, rotations.filter((rotation) => !rotation.kept));
+    for (const session of next) {
+      const ids = session.map((row) => row.exercise.id);
+      expect(new Set(ids).size, session.map((row) => row.exercise.name).join(', ')).toBe(ids.length);
+    }
   });
 });

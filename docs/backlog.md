@@ -81,7 +81,6 @@ is written up, with how it would be built, under "Coach brain" in
 - Carry history across close variants of a lift, for suggestions only
   (note 1 above; Liam decides).
 - Effort on the wrist (Easy / Solid / Max) feeding `sets.rir`.
-- Spot a lift stalled for three sessions and name a way out.
 - This week's sets per muscle against the goal's target.
 - Bring the deload forward when the block is wearing him down.
 - An honest "about N min", from the rests actually taken.
@@ -129,9 +128,6 @@ written up there with how it would be built; none is started.
   after a workout rather than after each set: a rating for the whole session
   does not feed `sets.rir` (`loggedRir` reads every working set), so where it
   is kept has to be decided, and a new column is a migration Liam runs by hand.
-- **Spot a lift stuck for three sessions and suggest a way out.** Coach brain 5.
-  Rotating a main lift's variant to get out of a stall changes the block rule,
-  so that part is Liam's call.
 - **Training-day reminders.** Nice to have 13: local notifications that know
   about roll-forward and the streak, off by default. Needs a notifications
   plugin, which means a new build.

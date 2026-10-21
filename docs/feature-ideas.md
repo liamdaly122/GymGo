@@ -9,6 +9,10 @@
 > "Coach brain" ideas (also listed in `docs/backlog.md`). Everything else
 > below is still an open idea.
 >
+> **21 October 2026.** Coach brain 5, the stalled lift and its way out, is
+> built (`CLAUDE.md`, "A lift stuck for three sessions says so"). Rotating a
+> stalled main lift's variant at a block's end is not: that is Liam's call.
+>
 > The code facts below describe `dev` at 5c6579c (build 6). Since build 8
 > these are no longer true:
 > - there is an App Group, on the watch app and the complications (big bet

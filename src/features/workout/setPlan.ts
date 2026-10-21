@@ -9,9 +9,15 @@ import { formatNumber } from './setNames';
 /** The chip beside the plan line: what the engine wants you to do, in a word. The watch is sent the same words. */
 export { SUGGESTION_VERB as VERB } from '@/domain/progression';
 
+/**
+ * Amber for a lighter load said plainly: the deload after two short sessions,
+ * and the reset out of a stall. A stall's other way out, more reps on coarse
+ * kit, is "More reps" like any other, its reason starting "Stuck at…".
+ */
 export const VERB_TONE: Record<string, string> = {
   estimate: 'chip-hot',
   deload: 'chip-warn',
+  reset: 'chip-warn',
 };
 
 /**
