@@ -373,8 +373,9 @@ close the app to get back in. Now:
 The watch app is native SwiftUI. Its logic and screens live in a Swift
 package, `ios/GymGoKit` (`GymGoKit`: the contract types, the session model,
 the whole watch state as a pure value type, the cue table, the glance and
-`TodayCard`, the Pause rules, `HealthWorkout`, `FreshIds`, and the Live
-Activity's `LiveSession` and `GymGoSessionAttributes`; `GymGoWatchUI`: the
+`TodayCard`, the Pause rules, `HealthWorkout`, `FreshIds`, readiness and
+last night's figures (`Readiness.swift`), the effort rating (`Effort.swift`),
+and the Live Activity's `LiveSession` and `GymGoSessionAttributes`; `GymGoWatchUI`: the
 screens, the HealthKit controller, haptics and the WatchConnectivity link).
 The watch target (`ios/App/GymGo Watch App`) is a thin shell around
 `GymGoWatchUI`; App and both extensions link `GymGoKit` itself.
@@ -463,6 +464,49 @@ traditionalStrengthTraining, tagged `gymgo.workout.<id>`), which also keeps
 the app running wrist-down so the rest cues play. The phone never saves a
 copy of a workout the watch recorded. The phone's Start wakes the watch app
 through `HKHealthStore.startWatchApp`.
+
+**Readiness before Start, and effort after it** (two of Liam's picks, built
+21 October 2026, both on the wrist):
+- **Rough, OK and Good sit above Start** on the watch's Today page, the
+  phone's own words; nothing picked means as planned. Only Rough moves a
+  number, by the phone's rule. The ready session carries how it starts on a
+  rough day: the same rows built again at readiness `low`, laid over the
+  snapshot wherever a set's numbers, its Up next or a lift's plan differ
+  (`withRoughDay` in `src/domain/watch.ts`: `rough` on a set, `roughPlan` on a
+  lift). The watch picks between the two (`WatchSnapshot.forReadiness`, a
+  port of `snapshotForReadiness` held to it by `fixtures/watch/readiness.json`),
+  so it keeps no rule for readiness. The Crown's ladder stays the plain
+  day's, which holds every rung of a rough day's.
+- The start event carries `readiness`, and `replayWatchStart` writes it as
+  the phone's own question would, so the phone then shows exactly the rough
+  day the watch started on. Anything but the three values is no answer.
+- A pick is for its offer and its day (`ReadinessPick`): a session not
+  trained rolls forward under the same key, and yesterday's Rough says
+  nothing about today. The Action button's start uses the pick.
+- **Last night's sleep, HRV and resting heart rate sit under the answers**,
+  each over its 30-day usual (`ReadinessEvidence.from` in GymGoKit): the
+  night with the most sleep that ended in the last 24 hours, the HRV
+  readings taken during it, and Health's latest resting heart rate. They are
+  shown and never acted on. The watch never picks for the lifter: a session
+  called rough is left out of the failure count, so a pick made for them
+  could hold a deload off. They are kept in the watch's state so Today opens
+  with them, shown only on the day they were read, and a read that finds
+  nothing keeps that day's. Below a 45 mm screen the usuals give way, and on
+  a 40 mm the figures, so Start stays whole.
+- **Easy, Solid and Max on the Done page rate the whole session**, saved to
+  Apple Health as the workout's effort score: 3, 6 and 9 (Fitness labels 1–3
+  Easy, 4–6 Moderate, 7–8 Hard, 9–10 All Out, and adds it to Training Load).
+  Health only, by Liam's choice: no column, no backup, nothing to the phone,
+  and never `sets.rir`, which `loggedRir` reads set by set. An effort score
+  cannot be saved on its own: relating it to the saved workout
+  (`relateWorkoutEffortSample`, activity nil) is what saves it, and that needs
+  the type shared and read. A change of mind unrelates and deletes the score
+  written before, so one stays; a rating made while the workout saves waits
+  its turn on the Health queue; Done never loses one; a refusal says so and
+  is tried again on the next wake.
+- Health asks again on the first foreground after an update that adds a
+  type (`statusForAuthorizationRequest`). watchOS 27 also asks how much
+  history to share: 30 days is enough for the usuals.
 
 `npm run test:companion` drives the companion screen through a
 development-only seam, `window.__gymgoWatch`. The Swift tests compile
@@ -1199,10 +1243,11 @@ raises.
 **Low readiness is the one thing that scales a suggested load**, by
 `LOW_READINESS_MULTIPLIER`, and it applies to a cold-start estimate too — a
 control that moved the numbers on some lifts and not others would look broken.
-`ReadinessPrompt` and the companion's `ReadinessControl`, which reuses its
-choices, are the only writers of `workout.readiness`, and a start on the wrist
-writes null; brief rule 5 was implemented and unit tested for most of this
-project's life with no screen able to trigger it.
+`ReadinessPrompt`, the companion's `ReadinessControl`, which reuses its
+choices, and a start on the wrist, which writes what was picked on the
+watch's Today page (null when nothing was), are the only writers of
+`workout.readiness`; brief rule 5 was implemented and unit tested for most of
+this project's life with no screen able to trigger it.
 
 ## Security
 

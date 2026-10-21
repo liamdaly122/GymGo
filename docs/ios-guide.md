@@ -878,6 +878,11 @@ Health. On **both** the App and the GymGo Watch App targets, click the
 
 Claude can add the wording instead if you prefer. Ask it.
 
+*21 October 2026: Claude changed the watch's two sentences in
+`GymGo-Watch-App-Info.plist` for readiness and effort (9.11). They now say
+GymGo reads last night's sleep, heart rate variability and resting heart
+rate, and saves how hard each workout felt. The App target's are unchanged.*
+
 - [x] Tell Claude 9.2 and 9.3 are done.
 
 ### 9.4 Run it on the watch (You)
@@ -1043,6 +1048,69 @@ In the gym:
 - [ ] If a screen saying **Something broke** ever shows, tap **Reload**, and
       send Claude a screenshot: the small line under the button says what
       went wrong.
+
+### 9.11 Readiness before Start, and effort after it (You)
+
+Two of your picks, built 21 October 2026: Rough / OK / Good on the watch's
+Today page, with last night's sleep and heart figures under it, and Easy /
+Solid / Max on the Done page, saved to Apple Health. They go out in the
+first build after build 9. Once it is on your watch:
+
+Setting up (once):
+
+- [ ] Open GymGo on the watch. It asks for Health access again, for the new
+      things. Tap **Review**.
+- [ ] On **Write Access**, turn on **All Requested Data Below** (the list now
+      has **Workout Effort Score**), scroll down and tap **Next**.
+- [ ] On **Read Access**, turn on **All Requested Data Below** (it now has
+      **Sleep**, **Heart Rate Variability** and **Resting Heart Rate**),
+      scroll down and tap **Continue**.
+- [ ] Asked how much history to share, either is fine: **Past 30 Days** is
+      all GymGo uses. Tap **Done**.
+- [ ] If you said no to something by mistake: on the iPhone, **Settings** >
+      **Privacy & Security** > **Health** > **GymGo**, and turn it on there.
+
+Before a session (the Today page on the watch):
+
+- [ ] Under the session's name: **How's today?** with **Rough**, **OK** and
+      **Good**. Under them, last night: your sleep (hours:minutes), HRV and
+      resting heart rate, and your usual for each on the line below (your
+      average over the last 30 days).
+- [ ] Compare with the Health app on the iPhone: the sleep should match last
+      night's in **Health** > **Sleep**; HRV and resting heart rate should be
+      close to Health's (GymGo's HRV is the average of the readings taken
+      while you slept). Tell Claude if any is far off.
+- [ ] No figures at all? They need a night slept with the watch on and the
+      Health access above. If they never show, tell Claude.
+- [ ] Tap **Rough**: it turns blue, and the line above says **10% lighter
+      today**. Tap it again and it goes. Tap **OK** or **Good**: the line says
+      **As planned**.
+- [ ] Pick **Rough** and tap **Start**, then tap the exercise's name: the
+      reason ends "Scaled down 10% because you logged low readiness.", and
+      the weight on the set screen is about 10% under the one the reason
+      works from ("…at 80kg. Add 2.5kg" means 82.5kg on a normal day).
+- [ ] Open GymGo on the iPhone during that session: under **How's today?**,
+      **Rough** is pressed.
+- [ ] Pick **Rough**, then start with the Action button rather than the
+      screen: it starts on the lighter numbers too.
+- [ ] The next day nothing is picked: a pick is for the day it was made.
+
+After a session (the Done page on the watch):
+
+- [ ] Under the session's figures: **How hard was it?** with **Easy**,
+      **Solid** and **Max**. Tap one: it turns blue, and the line under it
+      reads **Saved to Health · effort 6** (Easy is 3, Solid 6, Max 9).
+- [ ] Tap a different one: the number in that line changes to match.
+- [ ] Tapping **Done** without rating is fine: nothing is saved.
+- [ ] On the iPhone, open **Fitness**, tap the session under **Workouts**, and
+      look for **Effort**. It should say the number you picked (Solid shows
+      as "6 Moderate"). Tell Claude what Fitness shows: how it shows an effort
+      from another app can only be seen on your phone.
+- [ ] If the line says **Effort not saved**, turn on **Workout Effort Score**
+      for GymGo (the iPhone path above) and rate it again.
+
+The rating stays in Apple Health only: it never goes to the phone or the
+backup, and it never changes a suggestion.
 
 ## Part 10: Phase 6, Apple Health
 

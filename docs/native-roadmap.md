@@ -91,9 +91,11 @@ TestFlight builds expire 90 days after upload: build 8 around 13 January
    Fix whatever they show first.
 3. Xcode Cloud (Phase 2, guide 7.4), before build 8 expires.
 4. Candidates Liam has seen. On 20 October Liam picked four they love
-   (`docs/backlog.md`): readiness on the watch before Start, effort after a
-   workout on the wrist with an effort score in Health, spotting a stalled
-   lift, and training-day reminders. Still waiting: the rest of the smart
+   (`docs/backlog.md`). Two are built (21 October) for the first build after
+   build 9, with their device test list in guide 9.11: readiness on the
+   watch before Start, with last night's sleep and heart figures, and effort
+   after a workout, saved to Health as the effort score (decisions 25–28).
+   Still to build: spotting a stalled lift, and training-day reminders. Still waiting: the rest of the smart
    coaching ideas (`docs/backlog.md`, 14 October), the rest of
    `docs/feature-ideas.md` (iPhone widgets, the session's heart rate on the
    phone, notes, the weekly recap and others), Phase 3's phone-only rest
@@ -1137,3 +1139,22 @@ build 6.
 24. **Complications read a glance file** the watch app writes to the App
     Group `group.com.liamdaly.gymgo`; one rule words the Today card for the
     app and the face. System fonts on the face.
+
+## Decisions (21 October 2026, readiness and effort on the watch)
+
+Liam's answers before two of their 20 October picks were built
+(`CLAUDE.md`, "Readiness before Start, and effort after it"; device test
+list in guide 9.11):
+
+25. **Rough / OK / Good sit above Start on the watch's Today page**, and
+    nothing picked is as planned. The phone sends each offered session's
+    rough day with it, so the watch picks between two answers and keeps no
+    rule; the start event carries the pick, which the phone writes as
+    `workout.readiness`.
+26. **Last night's sleep, HRV and resting heart rate show on Today**, under
+    the answers, each over its 30-day usual. Shown, never chosen for Liam.
+27. **Easy / Solid / Max are 3 / 6 / 9 on Apple's 1–10 effort score**, one
+    rating for the whole workout on the Done page.
+28. **The effort is kept in Apple Health only.** No column, so no Supabase
+    migration; it never reaches the phone, the backup or the progression
+    engine.

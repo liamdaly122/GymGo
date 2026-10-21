@@ -74,13 +74,13 @@ exercise id.
 Liam liked these from the build 6 brainstorm but does not want them yet. Each
 is written up, with how it would be built, under "Coach brain" in
 `docs/feature-ideas.md`. The step-down when reps fall short (note 3 above) is
-**not** here: it shipped in build 8.
+**not** here: it shipped in build 8. Readiness on the watch before Start was
+built on 21 October 2026, and effort on the wrist became one rating for the
+whole workout, saved to Health only (`CLAUDE.md`, "Readiness before Start,
+and effort after it"); a rating per set feeding `sets.rir` is not planned.
 
-- Readiness (Rough / OK / Good) on the watch before Start, with last night's
-  sleep, HRV and resting heart rate shown as evidence, never chosen for him.
 - Carry history across close variants of a lift, for suggestions only
   (note 1 above; Liam decides).
-- Effort on the wrist (Easy / Solid / Max) feeding `sets.rir`.
 - Spot a lift stalled for three sessions and name a way out.
 - This week's sets per muscle against the goal's target.
 - Bring the deload forward when the block is wearing him down.
@@ -118,17 +118,13 @@ was offered to Liam.
 
 ## 20 October 2026: Liam's picks for what comes next
 
-Liam picked these from `docs/feature-ideas.md` as the ones they love. Each is
-written up there with how it would be built; none is started.
+Liam picked four of these from `docs/feature-ideas.md` as the ones they love.
+Each is written up there with how it would be built. Two were built on 21
+October 2026 and have left this list: readiness on the watch before Start,
+and effort after a workout saved to Apple Health (`CLAUDE.md`, "Readiness
+before Start, and effort after it"; device test list in
+`docs/ios-guide.md`, 9.11). The other two are not started:
 
-- **Readiness on the watch before Start** (Rough / OK / Good), optionally with
-  last night's sleep and heart-rate figures beside it as evidence, never
-  chosen for them. Coach brain 2.
-- **Effort after a workout, on the wrist** (Easy / Solid / Max), with an effort
-  score saved to Apple Health. Coach brain 4 and nice to have 11. Liam said
-  after a workout rather than after each set: a rating for the whole session
-  does not feed `sets.rir` (`loggedRir` reads every working set), so where it
-  is kept has to be decided, and a new column is a migration Liam runs by hand.
 - **Spot a lift stuck for three sessions and suggest a way out.** Coach brain 5.
   Rotating a main lift's variant to get out of a stall changes the block rule,
   so that part is Liam's call.
