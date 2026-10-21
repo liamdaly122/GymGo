@@ -1,5 +1,13 @@
 # GymGo: feature ideas after build 6, checked against the code
 
+> **Status, 21 October 2026.** Built since: Coach brain 2, readiness on the
+> wrist before Start, with last night's sleep, HRV and resting heart rate
+> beside it; and nice to have 11, the effort score in Apple Health, rated
+> Easy / Solid / Max on the watch's Done page (3 / 6 / 9, Liam's choice).
+> Coach brain 4's rating per set is not planned: Liam chose one rating for
+> the whole workout, kept in Health only. The rules are in `CLAUDE.md`,
+> "Readiness before Start, and effort after it".
+>
 > **Status, 15 October 2026.** Built and shipped in build 8 (`docs/build7-plan.md`):
 > the whole top 5 (why this number and last time on the wrist, the step-down,
 > running the session your way from the wrist, the Action button with Pause

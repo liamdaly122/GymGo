@@ -6,6 +6,7 @@
  *
  * Types only: nothing here runs.
  */
+import type { Readiness } from './types';
 import type { WatchSnapshot } from './watch';
 
 export const WATCH_PROTOCOL_VERSION = 1;
@@ -123,6 +124,15 @@ export interface WatchEvent {
   /** startWorkout: the ready session's routine and its layout, echoed back (see WatchReady.layout). */
   routineId?: string | null;
   layout?: string | null;
+  /**
+   * startWorkout: how today is going, picked on the watch's Today page before
+   * Start (Rough, OK, Good: `low`, `normal`, `high`), or null when nothing
+   * was picked. Written to the workout as the phone's own question writes it.
+   * `low` means the watch started from the offer's rough day
+   * (`WatchSet.rough`), the numbers the phone shows for it from then on.
+   * Absent from a build 9 watch.
+   */
+  readiness?: Readiness | null;
   /**
    * finish: every completeSet for this workout the watch has not had
    * confirmed, in the order they were logged, so a Finish that overtakes its

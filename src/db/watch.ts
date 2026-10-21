@@ -33,7 +33,8 @@ import { restSecondsFor } from '@/domain/rest';
 import { localIsoDate, weekStrip, type ScheduledSession } from '@/domain/schedule';
 import { parseStartLayout, rowsFromLayout, type StartLayout } from '@/domain/startLayout';
 import { sessionStations } from '@/domain/supersets';
-import { buildWatchSnapshot, type WatchEntryInput, type WatchSnapshot } from '@/domain/watch';
+import { READINESS } from '@/domain/types';
+import { buildWatchSnapshot, withRoughDay, type WatchEntryInput, type WatchSnapshot } from '@/domain/watch';
 import {
   WATCH_PROTOCOL_VERSION,
   type WatchContext,
@@ -165,6 +166,11 @@ function weekOf(schedule: readonly ScheduledSession[], today: Date, weekStartsOn
  *
  * The rows are filed under the slot the layout was offered for, in memory, so
  * the week's load (the deload's lighter numbers) reaches the suggestions.
+ *
+ * The same rows are built again on a rough day (readiness `low`) and laid
+ * over the snapshot where they start differently (`withRoughDay`), so Rough
+ * picked on the watch before Start runs on exactly the numbers this phone
+ * shows once the start is replayed with it.
  */
 async function readySession(
   current: ScheduledSession,
@@ -187,7 +193,9 @@ async function readySession(
     { startedAt: snapshot.sentAt, now: snapshot.sentAt, readiness: null },
   );
   const view = await composeWorkoutRows(workout, workoutExercises, sets);
+  const roughDay = await composeWorkoutRows({ ...workout, readiness: 'low' }, workoutExercises, sets);
   const preview = await sessionPreview(current.routineId, current.modifier);
+  const options = { ...snapshot, title: await workoutTitle(workout) };
 
   return {
     key: `${planId}:${current.week}:${current.sessionIndex}`,
@@ -206,7 +214,10 @@ async function readySession(
       superset: item.superset,
     })),
     layout: JSON.stringify(layout),
-    snapshot: await snapshotFromView(view, describe, { ...snapshot, title: await workoutTitle(workout) }),
+    snapshot: withRoughDay(
+      await snapshotFromView(view, describe, options),
+      await snapshotFromView(roughDay, describe, options),
+    ),
   };
 }
 
@@ -396,7 +407,9 @@ export async function applyWatchEvent(event: WatchEvent, context: ApplyContext =
         console.warn('GymGo: a start from the watch with an unreadable layout', event);
         return 'skipped';
       }
-      return replayWatchStart(layout, event.at, { keepOpen: context.keepOpen });
+      // Anything but the three answers is read as no answer: the start still lands.
+      const readiness = READINESS.find((value) => value === event.readiness) ?? null;
+      return replayWatchStart(layout, event.at, { keepOpen: context.keepOpen, readiness });
     }
     case 'completeSet':
       return applyCompleteSet(event, context);

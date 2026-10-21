@@ -290,6 +290,8 @@ export async function startWorkoutFromRoutine(
  *   block moved on or ended) it is filed with the plan but no week or session,
  *   as an extra workout is, and never takes another week's slot.
  * - The gym it was laid out for, if that gym still exists, else the default.
+ * - The readiness picked on the watch before Start, as the phone's own
+ *   question would write it: `low` is the rough day the watch started from.
  */
 export async function replayWatchStart(
   layout: StartLayout,
@@ -301,6 +303,8 @@ export async function replayWatchStart(
      * inbox drain.
      */
     keepOpen?: ReadonlySet<string>;
+    /** Rough, OK or Good on the watch's Today page; null when nothing was picked. */
+    readiness?: Readiness | null;
   } = {},
 ): Promise<'applied' | 'skipped'> {
   if (Number.isNaN(Date.parse(at))) throw new Error(`Cannot start a workout at ${at}`);
@@ -341,7 +345,7 @@ export async function replayWatchStart(
     },
     {
       startedAt: new Date(at).toISOString(),
-      readiness: null,
+      readiness: options.readiness ?? null,
       refresh: plan && placed ? { plan, week: placed.week } : null,
     },
   );

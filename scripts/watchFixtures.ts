@@ -19,7 +19,7 @@ import { carryForward } from '../src/domain/carry';
 import { staleAfter } from '../src/domain/companion';
 import { loadableWeight, nextLoadableBelow, type LoadingProfile } from '../src/domain/plates';
 import { weekModifier } from '../src/domain/programmes/block';
-import { suggestNextSet, type RepRange, type SuggestionKind } from '../src/domain/progression';
+import { LOW_READINESS_MULTIPLIER, suggestNextSet, type RepRange, type SuggestionKind } from '../src/domain/progression';
 import { setBreaksRecord, type RecordMarks } from '../src/domain/prs';
 import {
   REMINDER_PLAN_VERSION,
@@ -37,8 +37,10 @@ import { layoutFromRoutine, rowsFromLayout } from '../src/domain/startLayout';
 import { nextStation } from '../src/domain/supersets';
 import {
   buildWatchSnapshot,
+  snapshotForReadiness,
   upNextFor,
   weightLadder,
+  withRoughDay,
   type UpNextSet,
   type WatchEntryInput,
   type WatchInput,
@@ -298,6 +300,16 @@ function stalled(equipment: Equipment, loading: LoadingProfile, repRange: RepRan
   return { weight_kg, reps: target, kind, reason };
 }
 
+/** The same suggestion on a day the lifter calls rough, as the engine scales it: 10% lighter, rounded down. */
+function onARoughDay(suggestion: ReturnType<typeof suggest> | null, loading: LoadingProfile) {
+  if (!suggestion) return null;
+  return {
+    ...suggestion,
+    weight_kg: loadableWeight(suggestion.weight_kg * LOW_READINESS_MULTIPLIER, loading, { direction: 'down' }),
+    reason: `${suggestion.reason} Scaled down 10% because you logged low readiness.`,
+  };
+}
+
 /** The last session of a lift: finished at midday UTC, so its local day is the same in every time zone the tests run in. */
 function lastSession(day: string, sets: Array<[number, number]>): NonNullable<WatchEntryInput['previous']> {
   const working = sets.map(([weight, reps], index) => makeSet({
@@ -444,16 +456,19 @@ function readySession(): WatchReady {
     { name: 'Cable Crossover', equipment: 'cable' as const, loading: STACK, rest: 90, suggestion: suggest(25, 12, 'add_reps', 'Last time 25kg × 11. Go for 12.'), label: 'Cable' },
     { name: 'Side Lateral Raise', equipment: 'dumbbell' as const, loading: DUMBBELL, rest: 75, suggestion: null, label: 'Dumbbell' },
   ];
-  const entries: WatchEntryInput[] = workoutExercises.map((we, index) => ({
+  // The rows as they start, and again on a rough day, as readySession builds them.
+  const entriesFor = (rough: boolean): WatchEntryInput[] => workoutExercises.map((we, index) => ({
     workoutExerciseId: we.id, exerciseId: we.exercise_id, name: kit[index]!.name, equipment: kit[index]!.equipment,
     technique: we.technique, restSeconds: we.rest_seconds ?? kit[index]!.rest,
     setupNote: index === 0 ? 'Bench at 3, feet flat' : null, loading: kit[index]!.loading,
-    sets: sets.filter((set) => set.workout_exercise_id === we.id), suggestion: kit[index]!.suggestion,
+    sets: sets.filter((set) => set.workout_exercise_id === we.id),
+    suggestion: rough ? onARoughDay(kit[index]!.suggestion, kit[index]!.loading) : kit[index]!.suggestion,
     previous: index === 0 ? lastSession('2026-10-07', [[80, 10], [80, 10], [80, 10]]) : null,
     priorMarks: index === 0 ? { weight: 80, e1rm: 101.3, unloadedReps: 0 } : null,
     // As composeWorkoutRows reads it: the routine's range for the exercise.
     repRange: { low: rows[index]!.rep_range_low, high: rows[index]!.rep_range_high },
   }));
+  const entries = entriesFor(false);
   const lines = layout.exercises.map((entry, index) => ({
     name: kit[index]!.name,
     kit: kit[index]!.label,
@@ -472,14 +487,62 @@ function readySession(): WatchReady {
     minutes: estimateDurationMinutes(layout.exercises.map((entry, index) => ({ sets: entry.sets.length, restSeconds: entries[index]!.restSeconds }))),
     exercises: lines,
     layout: JSON.stringify(layout),
-    snapshot: buildWatchSnapshot({
-      workoutId: layout.workoutId, title: 'Push A', startedAt: SENT_AT, sentAt: SENT_AT, entries,
+    snapshot: withRoughDay(...([false, true] as const).map((rough) => buildWatchSnapshot({
+      workoutId: layout.workoutId, title: 'Push A', startedAt: SENT_AT, sentAt: SENT_AT, entries: entriesFor(rough),
       stations: [
         { members: [0], name: lines[0]!.name, outline: `Barbell · ${lines[0]!.work}` },
         { members: [1, 2], name: `${lines[1]!.name} + ${lines[2]!.name}`, outline: 'Superset · Cable + Dumbbell' },
       ],
-    }),
+    })) as [WatchSnapshot, WatchSnapshot]),
   };
+}
+
+/** A session to start whose first lift is a reverse pyramid: its back-off sets aim off the top set's suggestion. */
+function pyramidOffer(): WatchSnapshot {
+  const days = ([false, true] as const).map((rough) => {
+    const top = suggest(100, 5, 'add_weight', 'You hit 5 on every set at 97.5kg. Add 2.5kg.');
+    const row = suggest(60, 10, 'add_reps', 'Last time 60kg × 9. Go for 10.');
+    return buildWatchSnapshot({
+      workoutId: 'w-pyramid', title: 'Pull A', startedAt: SENT_AT, sentAt: SENT_AT,
+      entries: [
+        entry('a', {
+          technique: 'reverse_pyramid',
+          suggestion: rough ? onARoughDay(top, BAR) : top,
+          sets: ['working', 'back_off', 'back_off'].map((type, index) => makeSet({
+            id: `a-s${index}`, workout_exercise_id: 'a', set_index: index, type: type as WorkoutSet['type'],
+            weight_kg: 0, reps: 0, completed: false, completed_at: null,
+          })),
+        }),
+        entry('b', { equipment: 'cable', loading: STACK, restSeconds: 120, suggestion: rough ? onARoughDay(row, STACK) : row }),
+        entry('c', { name: 'Pull-up', equipment: 'bodyweight', loading: FREE, suggestion: null, priorMarks: null }),
+      ],
+      stations: [
+        { members: [0], name: 'Lift a', outline: 'Barbell · 3 × 5' },
+        { members: [1], name: 'Lift b', outline: 'Cable · 3 × 10' },
+        { members: [2], name: 'Pull-up', outline: 'Bodyweight · 3 sets' },
+      ],
+    });
+  });
+  return withRoughDay(days[0]!, days[1]!);
+}
+
+/**
+ * Readiness picked on the wrist before Start (`snapshotForReadiness` in
+ * src/domain/watch.ts): Rough starts the offer's rough day, OK, Good or
+ * nothing its own numbers, and either way the rough day is taken off. Not a
+ * rule the watch keeps but a choice between two answers the phone worked
+ * out; these hold the watch's `forReadiness` to the phone's all the same.
+ */
+function readinessCases() {
+  const offers = [
+    { name: 'today\'s session: a straight lift and a superset', snapshot: readySession().snapshot },
+    { name: 'a reverse pyramid, a cable row and unloaded pull-ups', snapshot: pyramidOffer() },
+  ];
+  return offers.map((offer) => ({
+    ...offer,
+    rough: snapshotForReadiness(offer.snapshot, 'low'),
+    plain: snapshotForReadiness(offer.snapshot, null),
+  }));
 }
 
 /** A workout under way on the phone: the first set of the bench logged. */
@@ -568,7 +631,10 @@ function eventCases(): WatchEvent[] {
     id: uuid(id), kind: 'completeSet', workoutId, at, setId: set!.id, weight, reps,
   });
   return [
-    { id: uuid(700), kind: 'startWorkout', workoutId, at: '2026-10-14T17:06:12.000Z', routineId: ready.routineId, layout: ready.layout },
+    {
+      id: uuid(700), kind: 'startWorkout', workoutId, at: '2026-10-14T17:06:12.000Z',
+      routineId: ready.routineId, layout: ready.layout, readiness: 'low',
+    },
     logged(701, first, 82.5, 8, '2026-10-14T17:09:40.000Z'),
     { id: uuid(702), kind: 'skipRest', workoutId, at: '2026-10-14T17:11:02.000Z' },
     {
@@ -706,6 +772,7 @@ export function watchFixtures(): Record<string, unknown> {
     'stations.json': stationCases(),
     'upnext.json': upNextCases(),
     'snapshots.json': snapshotCases(),
+    'readiness.json': readinessCases(),
     'context.json': contextCases(),
     'events.json': eventCases(),
     'state.json': stateCases(),

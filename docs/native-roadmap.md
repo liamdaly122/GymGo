@@ -77,12 +77,19 @@ TestFlight builds expire 90 days after upload: build 9 around 19 January
    while paused, and, for build 9, that unlocking mid-session never leaves a
    black screen (`CLAUDE.md`, "A locked phone can take the database away
    mid-session") and the Pro tour. Fix whatever they show first.
-2. **Build 10**: the four ideas Liam picked on 20 October (`docs/backlog.md`),
-   each built in its own session on its own branch: readiness before Start
-   and effort after it on the watch, with the effort score in Health; a
-   stalled lift named, with a way out; training-day reminders. They are
-   merged into `dev` together once the readiness branch's review fixes are
-   in, then checked as a whole, and the build number goes to 10.
+2. **Build 10**: the four ideas Liam picked on 20 October, built in three
+   sessions on 21 October and merged into `dev` together:
+   - readiness before Start and effort after it on the watch, with last
+     night's sleep, HRV and resting heart rate beside it and the effort
+     score in Health (`CLAUDE.md`, "Readiness before Start, and effort after
+     it"; decisions 25–28; guide 9.12);
+   - a lift stuck for three sessions says so and offers a way out, a
+     stalled accessory rotates at a block's end, and a stalled main lift can
+     become another version of itself, off until switched on (`CLAUDE.md`,
+     "A lift stuck for three sessions says so, and offers a way out");
+   - training-day reminders that follow the rolled-forward schedule, with a
+     streak nudge (`CLAUDE.md`, "Training-day reminders"; guide 9.11). They
+     add a Capacitor plugin, so `npm install` and `npm run ios` come first.
 3. Xcode Cloud (Phase 2, guide 7.4), before build 9 expires.
 4. Candidates Liam has seen and chosen to wait on: the rest of the smart
    coaching ideas (`docs/backlog.md`, 14 October), the rest of
@@ -1128,3 +1135,22 @@ build 6.
 24. **Complications read a glance file** the watch app writes to the App
     Group `group.com.liamdaly.gymgo`; one rule words the Today card for the
     app and the face. System fonts on the face.
+
+## Decisions (21 October 2026, readiness and effort on the watch)
+
+Liam's answers before two of their 20 October picks were built
+(`CLAUDE.md`, "Readiness before Start, and effort after it"; device test
+list in guide 9.12):
+
+25. **Rough / OK / Good sit above Start on the watch's Today page**, and
+    nothing picked is as planned. The phone sends each offered session's
+    rough day with it, so the watch picks between two answers and keeps no
+    rule; the start event carries the pick, which the phone writes as
+    `workout.readiness`.
+26. **Last night's sleep, HRV and resting heart rate show on Today**, under
+    the answers, each over its 30-day usual. Shown, never chosen for Liam.
+27. **Easy / Solid / Max are 3 / 6 / 9 on Apple's 1–10 effort score**, one
+    rating for the whole workout on the Done page.
+28. **The effort is kept in Apple Health only.** No column, so no Supabase
+    migration; it never reaches the phone, the backup or the progression
+    engine.

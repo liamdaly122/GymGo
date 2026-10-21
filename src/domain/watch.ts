@@ -25,6 +25,10 @@
  * every time the phone can send one, and that corrects anything the watch had
  * to work out for itself.
  *
+ * The session offered to start on the wrist also carries how it starts on a
+ * rough day (`withRoughDay`), so Rough picked before Start chooses between
+ * two answers worked out here, and the watch gains no rule for readiness.
+ *
  * Pure. The database layer assembles the input.
  */
 import type { WorkoutSet } from '@/db/schema';
@@ -39,7 +43,7 @@ import { localIsoDate } from './schedule';
 import { setHints, startingNumbers } from './setHints';
 import { restsAfterSet, setInHand, type OrderedSet } from './supersets';
 import { isTopWorkingSet, setOrdinals } from './sets';
-import type { Equipment, Technique } from './types';
+import type { Equipment, Readiness, Technique } from './types';
 
 export const WATCH_SNAPSHOT_VERSION = 1;
 
@@ -152,6 +156,21 @@ export interface WatchSet {
   upNext: WatchUpNext;
   /** Marked AMRAP on the phone. Sent only when true: rule 1 never steps down off an AMRAP set. */
   amrap?: true;
+  /**
+   * The ready session only (`home.ready`): this set as it starts on a day the
+   * lifter calls rough (readiness `low`, every suggested load 10% lighter).
+   * Sent only where it differs from the set's own numbers or Up next, so the
+   * watch picks between two answers the phone worked out
+   * (`snapshotForReadiness`) and keeps no rule for it.
+   */
+  rough?: WatchRoughSet;
+}
+
+/** A set's numbers and Up next on a rough day: see `WatchSet.rough`. */
+export interface WatchRoughSet {
+  weight: number | null;
+  reps: number | null;
+  upNext: WatchUpNext;
 }
 
 /** A working set of the lift already logged today. */
@@ -182,6 +201,11 @@ export interface WatchLift {
   lastTime?: WatchLastTime | null;
   /** Rule 1: the bottom of the rep range, which a short set steps down to. Null for freestyle. Absent from a build 6 phone. */
   repLow?: number | null;
+  /**
+   * The ready session only: `plan` on a rough day, whose reason says the load
+   * is 10% lighter. Sent only where it differs from `plan`.
+   */
+  roughPlan?: WatchPlan;
 }
 
 export interface WatchSnapshot {
@@ -427,4 +451,54 @@ export function buildWatchSnapshot(input: WatchInput): WatchSnapshot {
     sets,
     lifts,
   };
+}
+
+const sameUpNext = (a: WatchUpNext, b: WatchUpNext) => a.name === b.name && a.detail === b.detail;
+
+const samePlan = (a: WatchPlan | null | undefined, b: WatchPlan | null | undefined) =>
+  a && b ? a.kind === b.kind && a.verb === b.verb && a.reason === b.reason : !a && !b;
+
+/**
+ * The ready session with a rough day laid over it: `plain`, and wherever
+ * `rough` (the same rows built at readiness `low`) starts a set or words a
+ * lift's plan differently, that answer as the set's `rough` and the lift's
+ * `roughPlan`. Built from the same rows, the two match set for set by ID; a
+ * set or lift only one of them has stays as `plain` has it.
+ *
+ * The Crown's ladder stays the plain day's. A lighter suggestion reaches less
+ * far, so a rough day's ladder is the same one cut shorter, and the plain one
+ * already holds every weight a rough day asks for.
+ */
+export function withRoughDay(plain: WatchSnapshot, rough: WatchSnapshot): WatchSnapshot {
+  const roughSets = new Map(rough.sets.map((set) => [set.id, set]));
+  const sets = plain.sets.map((set): WatchSet => {
+    const day = roughSets.get(set.id);
+    if (!day || (day.weight === set.weight && day.reps === set.reps && sameUpNext(day.upNext, set.upNext))) return set;
+    return { ...set, rough: { weight: day.weight, reps: day.reps, upNext: day.upNext } };
+  });
+  const lifts: Record<string, WatchLift> = {};
+  for (const [exerciseId, lift] of Object.entries(plain.lifts)) {
+    const plan = rough.lifts[exerciseId]?.plan;
+    lifts[exerciseId] = plan && !samePlan(plan, lift.plan) ? { ...lift, roughPlan: plan } : lift;
+  }
+  return { ...plain, sets, lifts };
+}
+
+/**
+ * The session a ready offer starts as, for the readiness picked before Start:
+ * a rough day's numbers, Up next and plans where it is `low`, the offer's own
+ * otherwise, and the rough day taken off either way, as a workout under way
+ * is sent. The watch's `forReadiness` is a port of this, held to it by
+ * `fixtures/watch/readiness.json`.
+ */
+export function snapshotForReadiness(snapshot: WatchSnapshot, readiness: Readiness | null): WatchSnapshot {
+  const isRough = readiness === 'low';
+  const sets = snapshot.sets.map(({ rough, ...set }): WatchSet =>
+    isRough && rough ? { ...set, weight: rough.weight, reps: rough.reps, upNext: rough.upNext } : set,
+  );
+  const lifts: Record<string, WatchLift> = {};
+  for (const [exerciseId, { roughPlan, ...lift }] of Object.entries(snapshot.lifts)) {
+    lifts[exerciseId] = isRough && roughPlan ? { ...lift, plan: roughPlan } : lift;
+  }
+  return { ...snapshot, sets, lifts };
 }

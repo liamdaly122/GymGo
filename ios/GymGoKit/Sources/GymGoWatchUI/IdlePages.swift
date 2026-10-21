@@ -29,16 +29,26 @@ struct TodayPage: View {
     let store: WatchSessionStore
     @State private var confirmingEarly = false
 
+    /// 44 mm and smaller: under 190 points wide.
+    private var compact: Bool { Theme.screenWidth < 190 }
+    /// Last night's figures need the height of a 41 mm screen, and their
+    /// usuals that of a 45 mm one: on anything shorter they give way, so
+    /// Start always stays whole on screen.
+    private var showsFigures: Bool { Theme.screenHeight >= 215 }
+    private var showsUsual: Bool { Theme.screenHeight >= 240 }
+
     var body: some View {
         // Re-read every minute, so the page turns over at midnight.
         TimelineView(.everyMinute) { context in
             let card = store.state.todayCard(now: context.date)
-            content(card)
+            content(card, now: context.date)
         }
+        // Last night's figures, read again when a session to start arrives.
+        .task(id: store.state.home?.ready?.key) { store.refreshEvidence() }
     }
 
     @ViewBuilder
-    private func content(_ card: TodayCard) -> some View {
+    private func content(_ card: TodayCard, now: Date) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             if !card.doneToday.isEmpty, card.kind == .ready {
                 Text("Done today · \(card.doneToday.joined(separator: ", "))")
@@ -91,13 +101,15 @@ struct TodayPage: View {
             if store.workout.isRunning, !card.canStart {
                 strayRecording
             } else if card.canStart, let label = card.startLabel, let title = card.title {
+                readiness(now: now)
                 Button {
                     if label == "Start" { store.startToday() } else { confirmingEarly = true }
                 } label: {
+                    // 44, not 48: the readiness question above it takes the room.
                     Text(label)
                         .font(Theme.display(22, extraBold: true))
                         .textCase(.uppercase)
-                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .chalkButton()
                 .handGestureShortcut(.primaryAction)
@@ -112,6 +124,30 @@ struct TodayPage: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(.horizontal, 4)
+    }
+
+    /// How today is going: Rough, OK or Good, picked or not before Start, and
+    /// last night's figures beside it. Only Rough moves a number (the phone
+    /// sent the offer's rough day with it), and the page says so; nothing is
+    /// ever picked for the lifter.
+    private func readiness(now: Date) -> some View {
+        let picked = store.state.readiness(for: store.state.home?.ready, now: now)
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(picked?.answer ?? "How's today?")
+                .font(Theme.text(11, semiBold: true))
+                .textCase(.uppercase)
+                .foregroundStyle(picked == .low ? Theme.hot : Theme.muted)
+                .lineLimit(1)
+                .accessibilityHidden(true)
+            ChoiceRow(choices: Readiness.allCases, picked: picked, label: \.label, height: compact ? 26 : 28) {
+                store.pickReadiness($0)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(picked.map { "How's today? \($0.answer)" } ?? "How's today?")
+            if showsFigures, let evidence = store.state.evidence(now: now) {
+                LastNight(evidence: evidence, showsUsual: showsUsual)
+            }
+        }
     }
 
     /// The phone opened the app for a workout and none followed: Health is
@@ -137,6 +173,43 @@ struct TodayPage: View {
             .raisedButton()
             .accessibilityLabel(StrayRecording.endSpoken)
         }
+    }
+}
+
+/// Last night, as Health saw it: sleep, heart rate variability and resting
+/// heart rate, each beside the lifter's usual. Evidence for the readiness
+/// question, never an answer to it.
+struct LastNight: View {
+    let evidence: ReadinessEvidence
+    let showsUsual: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 4) {
+                ForEach(Array(zip(["Sleep", "HRV", "RHR"], evidence.lastTexts)), id: \.0) { label, value in
+                    HStack(alignment: .firstTextBaseline, spacing: 3) {
+                        Text(value)
+                            .font(Theme.number(17))
+                            .foregroundStyle(Theme.chalk)
+                            .monospacedDigit()
+                        Text(label.uppercased())
+                            .font(Theme.text(9, semiBold: true))
+                            .foregroundStyle(Theme.muted)
+                    }
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            if showsUsual, let usual = evidence.usualLine {
+                Text(usual)
+                    .font(Theme.text(11))
+                    .foregroundStyle(Theme.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(evidence.spoken)
     }
 }
 

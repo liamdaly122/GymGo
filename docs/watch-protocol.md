@@ -5,8 +5,9 @@ The shapes are in `src/domain/watchProtocol.ts` and, mirrored field for field,
 `src/domain/watch.ts` and `GymGoKit/Snapshot.swift`. This file is the rules:
 who sends what, when, and how the other side applies it. It was written for
 the round of work after build 4 (`docs/native-roadmap.md`, "Feedback from
-build 4") and decisions 8, 9 and 13, and extended for build 7
-(`docs/build7-plan.md`, "Contract changes, in one place").
+build 4") and decisions 8, 9 and 13, extended for build 7
+(`docs/build7-plan.md`, "Contract changes, in one place"), and for readiness
+before Start and effort after it (21 October 2026).
 
 **Versions.** The protocol and the snapshot are both still version 1: every
 change since has been additive. A field added since build 6 is **Optional in
@@ -99,11 +100,32 @@ None of these names a row ID, so `FreshIds.swift` is unchanged. A build 6
 watch ignores them and carries the set just done unstepped, overriding the
 phone's stepped numbers, until the watch app updates.
 
+**A rough day, for the session offered to start** (21 October 2026). The
+ready session (`home.ready.snapshot`) also says how it starts on a day the
+lifter calls rough: the same rows built again at readiness `low`, every
+suggested load 10% lighter, laid over the snapshot only where they differ
+(`withRoughDay` in `src/domain/watch.ts`):
+
+| Field | What | Sent |
+|---|---|---|
+| `sets[].rough` | `{ weight, reps, upNext }`: the set's starting numbers and Up next on a rough day | only where they differ from the set's own |
+| `lifts[].roughPlan` | `plan` on a rough day, its reason ending "Scaled down 10% because you logged low readiness." | only where it differs from `plan` |
+
+Rough picked before Start makes the session that day
+(`snapshotForReadiness(snapshot, 'low')`); OK, Good or nothing, the offer's
+own numbers. Either way the session starts with both fields taken off, as a
+workout under way is sent: `live` never carries them. The Crown's ladder
+stays the plain day's (a rough day's is the same ladder cut shorter). The
+watch's `WatchSnapshot.forReadiness` is held to `snapshotForReadiness` by
+`fixtures/watch/readiness.json`. Neither field names a row ID, so
+`FreshIds.swift` is unchanged and a start again after a Discard keeps them.
+A build 9 watch ignores both and always starts on the offer's own numbers.
+
 ## Watch → phone: events
 
 | Kind | Sent when | Phone applies it by |
 |---|---|---|
-| `startWorkout` | Start on the watch's Today page | `replayWatchStart(layout, at)`: writes exactly the workout, exercise and set rows in the layout, with `started_at = at`. Skipped if a workout with that ID already exists, even a deleted one. Filed under the block slot the layout was offered for only if that slot is still the one `planSlot` gives now; otherwise filed with the plan but no week or session index. If an empty workout is open on the phone, it is discarded first; one with sets is kept and both stay open. Exercises missing from the library are dropped with their sets. The layout may carry IDs the watch minted (see `ready` above). |
+| `startWorkout` | Start on the watch's Today page | `replayWatchStart(layout, at, { readiness })`: writes exactly the workout, exercise and set rows in the layout, with `started_at = at` and `readiness` as picked on the Today page (`low`, `normal` or `high`; null when nothing was, or for anything else). A build 9 watch sends none. Skipped if a workout with that ID already exists, even a deleted one. Filed under the block slot the layout was offered for only if that slot is still the one `planSlot` gives now; otherwise filed with the plan but no week or session index. If an empty workout is open on the phone, it is discarded first; one with sets is kept and both stay open. Exercises missing from the library are dropped with their sets. The layout may carry IDs the watch minted (see `ready` above). |
 | `completeSet` | Done, double tap or the Action button, once the set's Undo window has closed (below) | `completeSetWith(setId, {weight, reps}, {completedAt: at})`. **Deferred** (left in the inbox, not acknowledged) while the workout row does not exist yet. Read and written in one transaction, so a Finish on the phone lands wholly before or wholly after. Skipped if the set or workout is gone, or if the set was completed at a time `>=` this one. In a workout **finished on the phone**, a set that Finish tidied away (its `deleted_at` equals `finished_at`) and that was logged before that Finish (`at < finished_at`) goes back in through `reviveTidiedSet`: completed with the watch's numbers and time, its exercise restored if Finish dropped it, both queued. Any other write to a finished workout is skipped. |
 | `skipRest` | Skip on the rest | Nothing to write. Acknowledged. |
 | `finish` | Finish and save on the watch | First applies `sets` (the watch's unconfirmed completeSets), deduped by ID, then `finishWorkout(id, { finishedAt: at })`: `finished_at` is when Finish was pressed, clamped to no earlier than `started_at` and the last completed set and no later than now; tidied rows get the same `deleted_at`, and `updated_at` is now. If the phone finished the workout first, the carried sets still go through as late sets (revived as above) and the finish itself is skipped. The phone's snapshot (`snapshotEverything`) is written after a finish or a revival. |
@@ -348,6 +370,31 @@ main actor.
   phone logs still resumes. Pause and resume asked for on the wrist (the
   buttons, the intents, Crown and side) tap once each; the resume a logged set
   or a claim causes is silent. The report carries `paused`.
+- **The effort score, after the workout.** Easy, Solid or Max on the Done
+  page (3, 6, 9) is saved as an `HKQuantitySample` of `workoutEffortScore`
+  (`appleEffortScore` unit, the workout's own start and end) and related to
+  the saved workout with `relateWorkoutEffortSample(_:with:activity: nil)`,
+  which is what saves it: Health refuses one saved on its own. The workout is
+  the one just saved, or found by its sync identifier after a relaunch. Each
+  write then unrelates and deletes every other effort score GymGo wrote for
+  that workout (the workout's own span, GymGo's source), so a change of mind
+  or a write that timed out and landed anyway leaves one. The rating waits
+  in `WatchAppState.ratings` until Health has the latest pick, and one Health
+  would not take is tried again on each foreground for a week. Nothing about
+  it crosses to the phone.
+- **Last night, before the workout.** Today reads the last 31 days of
+  sleep (`sleepAnalysis`, the asleep stages only), heart rate variability
+  (`heartRateVariabilitySDNN`, ms) and resting heart rate, and
+  `ReadinessEvidence.from` works out last night's figures and the 30-day
+  usuals. Read while there is a session to start, at most every 10 minutes
+  once there are figures to show, on the Health queue after any permission
+  question; one asked for while a read is on its way runs after it. Health
+  returns nothing it may not read, so a refusal shows as no figures.
+- **Permissions.** Shared: workouts, active energy, heart rate and the
+  effort score. Read: those, body mass, activity summaries, sleep, heart
+  rate variability and resting heart rate. Relating an effort score needs it
+  read as well as shared. A type added in an update is asked for on the next
+  foreground (`statusForAuthorizationRequest` says `shouldRequest`).
 - **Mirrors to the iPhone** once its session runs
   (`startMirroringToCompanionDevice`, errors logged, never surfaced), only so
   the phone may start the Live Activity from the background (below). The
@@ -607,6 +654,10 @@ export function nextStation(open: readonly boolean[], from: number): number | nu
 export function upNextFor(fromStation: number, next: UpNextSet | null, stations: ReadonlyArray<{ name: string; outline: string }>): WatchUpNext;
 export interface UpNextSet { station: number; name: string; label: string; weight: number | null; reps: number | null }
 export const WATCH_FINISH: WatchUpNext; // { name: 'Finish', detail: 'Last set done' }
+
+// watch.ts: the rough day, for the session offered to start.
+export function withRoughDay(plain: WatchSnapshot, rough: WatchSnapshot): WatchSnapshot;
+export function snapshotForReadiness(snapshot: WatchSnapshot, readiness: Readiness | null): WatchSnapshot;
 ```
 
 `setHints` (`src/domain/setHints.ts`) reads `carryForward`: `HintEntry` has

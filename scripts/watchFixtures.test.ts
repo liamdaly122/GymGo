@@ -57,4 +57,14 @@ describe('the protocol fixtures', () => {
     expect(finish.sets!.every((set) => set.kind === 'completeSet' && set.workoutId === finish.workoutId)).toBe(true);
     for (const event of [...events, ...finish.sets!]) expect(Number.isNaN(Date.parse(event.at)), event.id).toBe(false);
   });
+
+  it('start on a rough day the ready session really offers, which a pick changes', () => {
+    const start = events.find((event) => event.kind === 'startWorkout')!;
+    expect(start.readiness).toBe('low');
+    const ready = contexts.find(({ context }) => context.home.ready)!.context.home.ready!;
+    expect(ready.snapshot.sets.some((set) => set.rough)).toBe(true);
+    expect(Object.values(ready.snapshot.lifts).some((lift) => lift.roughPlan)).toBe(true);
+    const picks = fixtures['readiness.json'] as Array<{ name: string; rough: unknown; plain: unknown }>;
+    for (const pick of picks) expect(pick.rough, pick.name).not.toEqual(pick.plain);
+  });
 });
