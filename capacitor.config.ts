@@ -24,6 +24,9 @@ const config: CapacitorConfig = {
     // Light text on the near-black ground. The config's types call `style`
     // Android-only, but the iOS plugin reads it (Capacitor/Plugins/SystemBars.swift).
     SystemBars: { style: 'DARK' },
+    // A training-day reminder that comes while the app is open is not shown:
+    // Today already says it (src/platform/notifications.ts).
+    LocalNotifications: { presentationOptions: [] },
   },
   experimental: {
     ios: {

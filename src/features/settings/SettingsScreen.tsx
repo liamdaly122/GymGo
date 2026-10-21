@@ -15,6 +15,7 @@ import { SCHEMA_VERSION } from '@/db/schema';
 import { BackLink, Button, NumberField, Screen, ScreenHeader, SectionLabel, Segmented, Toggle } from '@/components/ui';
 import type { Mode } from '@/domain/types';
 import ProTour from '@/features/onboarding/ProTour';
+import RemindersSection from './RemindersSection';
 import SyncSection from './SyncSection';
 
 type Status = { tone: 'ok' | 'error'; message: string } | null;
@@ -158,6 +159,8 @@ export default function SettingsScreen() {
             </div>
           </div>
         </section>
+
+        <RemindersSection />
 
         <SyncSection />
 

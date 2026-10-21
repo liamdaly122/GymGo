@@ -1,8 +1,10 @@
-import { HashRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
+import { useEffect } from 'react';
+import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Layout from './components/Layout';
 import { Button } from './components/ui';
 import { useAppInit } from './hooks/useAppInit';
 import { formatSince } from './lib/dates';
+import { onReminderTapped } from './platform/notifications';
 import HomeScreen from './features/home/HomeScreen';
 import ActiveWorkoutScreen from './features/workout/ActiveWorkoutScreen';
 import SwapExerciseScreen from './features/workout/SwapExerciseScreen';
@@ -71,6 +73,7 @@ export default function App() {
     // HashRouter keeps deep links working from a static host and from an
     // installed PWA without needing server-side rewrites.
     <HashRouter>
+      <ReminderTaps />
       <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<HomeScreen />} />
@@ -111,6 +114,13 @@ export default function App() {
       </Routes>
     </HashRouter>
   );
+}
+
+/** A training-day reminder, tapped, opens Today: the session it names, and its Start. */
+function ReminderTaps() {
+  const navigate = useNavigate();
+  useEffect(() => onReminderTapped(() => void navigate('/')), [navigate]);
+  return null;
 }
 
 /** /plans/:goal/:split?days=4 → /plan/new/:goal/:split?days=4 */

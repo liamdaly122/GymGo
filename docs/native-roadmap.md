@@ -93,8 +93,11 @@ TestFlight builds expire 90 days after upload: build 8 around 13 January
 4. Candidates Liam has seen. On 20 October Liam picked four they love
    (`docs/backlog.md`): readiness on the watch before Start, effort after a
    workout on the wrist with an effort score in Health, spotting a stalled
-   lift, and training-day reminders. Still waiting: the rest of the smart
-   coaching ideas (`docs/backlog.md`, 14 October), the rest of
+   lift, and training-day reminders. The reminders were built on 21 October
+   (`CLAUDE.md`, "Training-day reminders"). They add a Capacitor plugin, so
+   they reach the phone only in a build made after them, with `npm run ios`
+   run first; the device test list is guide 9.11. Still waiting: the rest of
+   the smart coaching ideas (`docs/backlog.md`, 14 October), the rest of
    `docs/feature-ideas.md` (iPhone widgets, the session's heart rate on the
    phone, notes, the weekly recap and others), Phase 3's phone-only rest
    alerts, Phase 6's body weight from Health.

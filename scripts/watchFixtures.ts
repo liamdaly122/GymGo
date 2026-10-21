@@ -10,7 +10,9 @@
  * fails if the files fall behind the TypeScript, and GymGoKit's tests run the
  * Swift port over the same files. A change on either side fails the other
  * side's tests. The protocol files (context, events, state) are decoded by the
- * Swift side, so the two halves of the contract cannot drift apart.
+ * Swift side, so the two halves of the contract cannot drift apart. One more
+ * rule is the iPhone's own native code rather than the watch's: what an event
+ * from the watch does to the training-day reminders (reminders.json).
  */
 import type { RoutineExercise, WorkoutSet } from '../src/db/schema';
 import { carryForward } from '../src/domain/carry';
@@ -19,6 +21,15 @@ import { loadableWeight, nextLoadableBelow, type LoadingProfile } from '../src/d
 import { weekModifier } from '../src/domain/programmes/block';
 import type { SuggestionKind } from '../src/domain/progression';
 import { setBreaksRecord, type RecordMarks } from '../src/domain/prs';
+import {
+  REMINDER_PLAN_VERSION,
+  reminderId,
+  remindersAfterWatchEvent,
+  type Reminder,
+  type ReminderKind,
+  type ReminderSwap,
+  type StoredReminderPlan,
+} from '../src/domain/reminders';
 import { schemeTarget } from '../src/domain/schemes';
 import { estimateDurationMinutes } from '../src/domain/sessionSummary';
 import { latestWorkingSet } from '../src/domain/sets';
@@ -588,6 +599,68 @@ function staleCases(): Array<{ name: string; paused: string | null; staleAfterMs
   ];
 }
 
+/**
+ * What an event from the watch does to the training-day reminders waiting
+ * (`remindersAfterWatchEvent` in src/domain/reminders.ts), which the iPhone
+ * applies natively while the web app is frozen (`ReminderRules` in GymGoKit).
+ * The plan is written out here rather than made by `planReminders`, whose
+ * times are the machine's own local time; the events land at 10:30 UTC, which
+ * is the same day everywhere from UTC−10 to UTC+13.
+ */
+function reminderCases(): Array<{
+  name: string;
+  plan: StoredReminderPlan;
+  event: WatchEvent;
+  swap: ReminderSwap | null;
+  now: string;
+  expected: { ids: number[]; swap: ReminderSwap | null } | null;
+}> {
+  const reminder = (day: string, kind: ReminderKind, title: string, body: string): Reminder => ({
+    id: reminderId(day, kind), kind, day, at: `${day}T11:00:00.000Z`, title, body,
+  });
+  const size = '6 exercises · about 55 min';
+  const plan: StoredReminderPlan = {
+    v: REMINDER_PLAN_VERSION,
+    madeAt: '2026-10-05T07:00:00.000Z',
+    routineId: 'routine-push',
+    underWay: null,
+    pending: [
+      reminder('2026-10-05', 'session', 'Push A today', `Week 1 of 5 · ${size}`),
+      reminder('2026-10-06', 'session', 'Push A, moved from Monday', `Still to do · ${size}`),
+      reminder('2026-10-07', 'session', 'Push A, moved from Monday', `Still to do · ${size}`),
+    ],
+    afterStart: [
+      reminder('2026-10-07', 'session', 'Pull A today', `Week 1 of 5 · ${size}`),
+      reminder('2026-10-08', 'session', 'Pull A, moved from Wednesday', `Still to do · ${size}`),
+      reminder('2026-10-11', 'streak', 'Keep your 6-week streak', 'One more session this week does it.'),
+    ],
+  };
+  const workoutId = uuid(800);
+  const swapped: ReminderSwap = { madeAt: plan.madeAt, workoutId };
+  const start = (id: number, at: string, routineId: string): WatchEvent => ({
+    id: uuid(id), kind: 'startWorkout', workoutId, at, routineId, layout: '{}',
+  });
+  const discard = (id: number, at: string): WatchEvent => ({ id: uuid(id), kind: 'discard', workoutId, at });
+
+  const cases = [
+    { name: 'the watch starts the session up next on its day', plan, event: start(801, '2026-10-05T10:30:00.000Z', 'routine-push'), swap: null, now: '2026-10-05T10:30:05.000Z' },
+    { name: 'started two days late: the days up to the start are left out', plan, event: start(802, '2026-10-07T10:30:00.000Z', 'routine-push'), swap: null, now: '2026-10-07T10:30:05.000Z' },
+    { name: 'a start that reaches the phone days late books none whose time has gone', plan, event: start(810, '2026-10-05T10:30:00.000Z', 'routine-push'), swap: null, now: '2026-10-08T12:00:00.000Z' },
+    { name: 'a start of something the plan did not offer changes nothing', plan, event: start(803, '2026-10-05T10:30:00.000Z', 'routine-legs'), swap: null, now: '2026-10-05T10:30:05.000Z' },
+    { name: "that workout thrown away before its reminder's time: the plan's own again, that day's too", plan, event: discard(804, '2026-10-05T10:45:00.000Z'), swap: swapped, now: '2026-10-05T10:45:00.000Z' },
+    { name: "thrown away after its reminder's time: from the next day", plan, event: discard(805, '2026-10-05T11:30:00.000Z'), swap: swapped, now: '2026-10-05T11:30:00.000Z' },
+    { name: 'a swap noted against an older plan is left alone', plan, event: discard(806, '2026-10-05T10:45:00.000Z'), swap: { madeAt: '2026-10-04T07:00:00.000Z', workoutId }, now: '2026-10-05T10:45:00.000Z' },
+    { name: 'the workout the plan counted as under way thrown away: nothing waits', plan: { ...plan, underWay: workoutId }, event: discard(807, '2026-10-05T10:45:00.000Z'), swap: null, now: '2026-10-05T10:45:00.000Z' },
+    { name: 'a finish changes nothing', plan, event: { id: uuid(808), kind: 'finish', workoutId, at: '2026-10-05T11:30:00.000Z', sets: [] }, swap: swapped, now: '2026-10-05T11:30:00.000Z' },
+    { name: 'a set changes nothing', plan, event: { id: uuid(809), kind: 'completeSet', workoutId, at: '2026-10-05T10:40:00.000Z', setId: 'a-s0', weight: 100, reps: 5 }, swap: swapped, now: '2026-10-05T10:40:00.000Z' },
+  ] satisfies Array<{ name: string; plan: StoredReminderPlan; event: WatchEvent; swap: ReminderSwap | null; now: string }>;
+
+  return cases.map((testCase) => {
+    const outcome = remindersAfterWatchEvent(testCase.plan, testCase.event, testCase.swap, new Date(testCase.now));
+    return { ...testCase, expected: outcome && { ids: outcome.reminders.map((reminder) => reminder.id), swap: outcome.swap } };
+  });
+}
+
 export function watchFixtures(): Record<string, unknown> {
   return {
     'carry.json': carryCases(),
@@ -600,5 +673,6 @@ export function watchFixtures(): Record<string, unknown> {
     'events.json': eventCases(),
     'state.json': stateCases(),
     'stale.json': staleCases(),
+    'reminders.json': reminderCases(),
   };
 }

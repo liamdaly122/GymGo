@@ -1,6 +1,7 @@
 import UIKit
 import AVFoundation
 import Capacitor
+import GymGoKit
 import HealthKit
 
 @UIApplicationMain
@@ -29,6 +30,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // watch's message, a mirrored workout) never loads the web view or
         // the plugin, and the web app is frozen while the phone is locked.
         wireLiveActivity()
+        // A session started on the wrist takes its training-day reminders
+        // with it while the web view is frozen: the session after it is
+        // swapped in (GymGoKit's TrainingReminders, src/domain/reminders.ts).
+        WatchLink.shared.onEventNative = { json in TrainingReminders.shared.watchEvent(json) }
         // The watch link starts in native code, so the watch can reach the
         // phone while the web view is frozen.
         WatchLink.shared.start()

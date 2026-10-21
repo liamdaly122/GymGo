@@ -132,6 +132,6 @@ written up there with how it would be built; none is started.
 - **Spot a lift stuck for three sessions and suggest a way out.** Coach brain 5.
   Rotating a main lift's variant to get out of a stall changes the block rule,
   so that part is Liam's call.
-- **Training-day reminders.** Nice to have 13: local notifications that know
-  about roll-forward and the streak, off by default. Needs a notifications
-  plugin, which means a new build.
+
+The fourth pick, training-day reminders, is built: `CLAUDE.md`, "Training-day
+reminders".

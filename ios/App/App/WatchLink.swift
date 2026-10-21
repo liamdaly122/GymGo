@@ -46,6 +46,11 @@ final class WatchLink: NSObject, WCSessionDelegate, @unchecked Sendable {
 
     /// Called on the main queue when something new lands in the inbox.
     var onInbox: (() -> Void)?
+    /// Called on the main queue with each event as it is filed in the inbox,
+    /// the JSON the watch sent: for native code, the training-day reminders
+    /// (GymGoKit's `TrainingReminders`). Set in the app delegate before
+    /// `start()`, because the web app may be frozen or never loaded.
+    var onEventNative: ((_ json: String) -> Void)?
     /// Called on the main queue with a newer state report: its JSON, and when it arrived (phone clock, epoch ms).
     /// Set by WatchBridgePlugin, which loads only with the web view.
     var onState: ((_ json: String, _ receivedAt: Double) -> Void)?
@@ -278,7 +283,10 @@ final class WatchLink: NSObject, WCSessionDelegate, @unchecked Sendable {
         guard !events.contains(where: { Self.id(of: $0) == id }) else { return }
         events.append(json)
         writeInbox(events)
-        DispatchQueue.main.async { self.onInbox?() }
+        DispatchQueue.main.async {
+            self.onEventNative?(json)
+            self.onInbox?()
+        }
     }
 
     /// On `queue`.

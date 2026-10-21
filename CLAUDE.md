@@ -312,6 +312,8 @@ what they always did. Nothing outside `src/platform/` may import
 - An export is written to the app's cache and offered through the share sheet
   (`files.ts`), because an anchor download does nothing in a web view.
   Closing the sheet is "cancelled", not an error, and gets no message.
+- Training-day reminders are local notifications (`notifications.ts`, through
+  `@capacitor/local-notifications`); see "Training-day reminders".
 - `@capacitor/keyboard` is deliberately left out: it hides the bar above the
   keyboard by default, and that bar holds the Done key the number pads need.
 
@@ -338,8 +340,9 @@ the one place the app is weaker by default:
    never offered back.
 
 The small localStorage keys that matter are **mirrored into UserDefaults**
-(`durable.ts`): the once-per-phone flags, the plan builder's choices and the
-backup ledger, copied back at launch before anything reads them. The once
+(`durable.ts`): the once-per-phone flags, the plan builder's choices, the
+reminder choices and the backup ledger, copied back at launch before anything
+reads them. The once
 flags matter most: with localStorage cleared and the database intact,
 `clearGeneratedRests` would run a second time and could clear a rest typed by
 hand. The Supabase session lives in UserDefaults inside the app, so a
@@ -1022,6 +1025,62 @@ gets in. The next badge in each family wears a blue ring as far round as the
 family has got. A badge earned in the session just finished stamps itself in.
 The art is `aria-hidden`, so the tiles' accessible names are unchanged.
 
+## Training-day reminders
+
+Off until switched on, in Settings → Reminders, with a time (noon to start
+with, the owner's choice) and, on a switch of its own, the streak nudge.
+Only the iPhone app sends them. On the website the switch works and is kept,
+and nothing is asked or booked (`src/platform/notifications.ts`); `test:e2e`
+holds it to that.
+
+**A reminder names the session actually due that day.** `planReminders` in
+`src/domain/reminders.ts` reads the schedule as Today does. A session not
+trained rolls forward (`buildSchedule`), so its reminder comes again the next
+day, and every day until it is done, which is the owner's choice. None comes
+on a day with nothing due, and none once that day's session is under way or
+done. The wording is the owner's: "Push A today" over "Week 2 of 5 · 6
+exercises · about 55 min", and once rolled, "Push A, moved from Monday" over
+"Still to do · 6 exercises · about 55 min".
+
+**They are booked ahead, on one assumption: nothing more is trained.** A
+notification comes whether the app runs or not. With nothing more trained the
+session up next stays up next, rolling a day at a time, so it is due every
+day from its date and nothing after it ever is. Two weeks are booked
+(`REMINDER_DAYS`); two weeks without opening the app and they stop. Training
+on the phone changes the database and the app books afresh: at launch, on
+resume, at midnight, a second after the database changes, and when Settings
+changes. The tests hold every booked day to `buildSchedule` read on that day,
+so a change to the rollover rule the reminders do not follow fails them.
+
+**A session started on the watch while the phone is locked** never reaches
+the web app, which iOS has frozen. So the plan also carries what to have
+waiting once the session up next is under way: the session after it, every
+day from its date, a date the rollover rule does not move with the day the
+first is trained. The plan is left in UserDefaults, under
+`CapacitorStorage.gymgo.reminderPlan` (Preferences' prefix), and WatchLink
+hands each event the watch sends to `TrainingReminders` in GymGoKit
+(`onEventNative`, set in the app delegate). It swaps that list in on the
+start, back on a discard of that workout, and books nothing at all on a
+discard of the workout the plan counted as under way, since the plan cannot
+name what is due then. That one rule, `remindersAfterWatchEvent`, is ported to
+Swift (`ReminderRules`) and held to the TypeScript by
+`fixtures/watch/reminders.json`, as the watch's rules are. A reminder's ID is
+its day as a number times ten, plus 1 for a session or 2 for the streak, so
+booking one again replaces it, from JavaScript or Swift.
+
+**The streak nudge:** with a streak going and the week short of its target,
+one notification on the last day the week can still be made at a session a
+day: "Keep your 6-week streak" over "One more session this week does it." A
+session under way counts. On a day a session is due, the nudge rides on that
+reminder as a second line, so the phone never buzzes twice at once.
+
+A reminder delivered and still on the Lock Screen is cleared when the app
+comes to the front, tapping one opens Today, and none shows while the app is
+open (`presentationOptions` in `capacitor.config.ts`): Today says it. The
+choices are this phone's (`src/lib/reminderPrefs.ts`, mirrored into
+UserDefaults by `durable.ts`): notifications belong to the phone, and a synced
+home would be a new column.
+
 ## Gyms
 
 `gyms.equipment_available` is what plan filling, plan viability warnings, swap
@@ -1234,7 +1293,8 @@ Four layers, each earning its place:
   commands are under "Shipping a build"). What only the devices can prove is
   in the guide's Part 9 lists.
 
-The browser suites are split by feature: `test:e2e` (smoke, backup round trip),
+The browser suites are split by feature: `test:e2e` (smoke, backup round trip,
+the reminders' switch on the website),
 `test:plans`, `test:swap`, `test:gyms`, `test:pro`, `test:block`,
 `test:programme`, `test:toolkit`, `test:smart`, `test:session`,
 `test:rollover`, `test:planswap`, `test:report`, `test:body`, `test:companion`,
@@ -1288,6 +1348,8 @@ load-bearing:
 - the `Backup` region in Settings: `Email address`, `Password`, `Sign in`,
   `Back up now`, and its `status`, which reads `Backed up` once nothing is
   waiting
+- the `Reminders` region in Settings: `Training-day reminders` and `Streak
+  nudge` (switches), and `Reminder time`
 - `Body` on Progress, with `Today's weight in kilograms` and `Save weight`;
   on a lift's screen, the `Percentage table` region with `Your max in
   kilograms`, and the `Weight step` group
