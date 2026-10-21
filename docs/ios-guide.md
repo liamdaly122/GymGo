@@ -5,9 +5,9 @@ Date: 7 October 2026
 The plan behind it: `docs/native-roadmap.md`
 
 **Where you are, 21 October 2026.** Parts 2, 3, 5 and 6, 7.1 to 7.3, and
-9.2, 9.3 and 9.8 are done: builds 1 to 9 were archived and uploaded by hand,
-3 to 9 from `dev`. Build 10 is ready to archive (7.3): training-day reminders
-(test list 9.11), readiness and effort on the watch (9.12), and stalled lifts.
+9.2, 9.3 and 9.8 are done: builds 1 to 10 were archived and uploaded by hand,
+3 to 10 from `dev`. Build 10 brought training-day reminders (test list 9.11),
+readiness and effort on the watch (9.12), and stalled lifts.
 Next: the device tests for builds 8, 9 and 10 (9.9 to 9.12), then Xcode
 Cloud (7.4) and checking your history moved across (7.5). Part 8 was built
 differently from its steps, and Part 10 is not built; each says so at its
@@ -653,7 +653,7 @@ catching you out.
       its own builds from 1, and TestFlight refuses a number it already has.
       In App Store Connect > Apps > GymGo > **Xcode Cloud** > **Settings** >
       **Build Number**, set the next build number to one more than the last
-      build uploaded by hand: build 9 on 21 October 2026, so 10 or higher
+      build uploaded by hand: build 10 on 21 October 2026, so 11 or higher
       (the roadmap's build table has the latest).
 - [ ] Back in Xcode, **Start First Build**.
 - [ ] **Claude:** commits the new `xcshareddata/xcodecloud/manifest.json` file
@@ -1052,11 +1052,8 @@ In the gym:
 
 ### 9.11 Training-day reminders: the test list (You)
 
-Training-day reminders come in build 10.
-They add a notifications plugin, so Claude runs `npm run ios` before you
-archive (as before every build), and nothing else changes in Xcode: there is
-no capability to add and no setting to tick. Archive and upload as in 7.3,
-then install it from TestFlight. Once it is installed:
+Training-day reminders came in build 10 (uploaded 21 October 2026). Install
+it from TestFlight. Once it is installed:
 
 - [ ] Open GymGo and tap the **gear** on Today to open **Settings**. Scroll
       down to **Reminders**.
@@ -1098,7 +1095,7 @@ then install it from TestFlight. Once it is installed:
 
 Two of your picks, built 21 October 2026: Rough / OK / Good on the watch's
 Today page, with last night's sleep and heart figures under it, and Easy /
-Solid / Max on the Done page, saved to Apple Health. They go out in build
+Solid / Max on the Done page, saved to Apple Health. They came in build
 10. Once it is on your watch:
 
 Setting up (once):
