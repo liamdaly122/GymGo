@@ -3,7 +3,8 @@
 Author: Liam Daly
 Date: 7 October 2026
 Status: Phases 0, 1, 4 and 5 built and on the devices; parts of 2, 3, 6 and 7
-built. Build 10 is on TestFlight (21 October 2026). **Read "Where things stand"
+built. Build 10 is on TestFlight, and build 11 is ready to archive (21 October
+2026). **Read "Where things stand"
 below first.** Decisions are recorded at the end.
 Builds on: `docs/build-brief.md` (version 4) and `CLAUDE.md`
 Step-by-step guide for doing it: `docs/ios-guide.md`
@@ -103,8 +104,13 @@ TestFlight builds expire 90 days after upload: build 10 around 19 January
    block pauses over the days away, Today and the watch say so,
    reminders stay quiet, the streak is kept, and the first session back
    after two weeks or more starts 10% lighter (`CLAUDE.md`, "A holiday
-   pauses the block"). It goes in build 11 once Liam says to merge it into
-   `dev`; the device test list is guide 9.13.
+   pauses the block"). The device test list is guide 9.13.
+
+   It is build 11. Liam said to merge it into `dev` on 21 October, and it
+   was prepared that day: the build number is 11 in all eight
+   configurations, every check under "Shipping a build" in `CLAUDE.md` was
+   run on the merged code, and `npm run ios` synced the bundle on `dev`. It
+   waits for Liam to archive and upload it (guide 7.3).
 4. Xcode Cloud (Phase 2, guide 7.4), before build 10 expires.
 5. Candidates Liam has seen and chosen to wait on: the rest of the smart
    coaching ideas (`docs/backlog.md`, 14 October), the rest of
@@ -119,7 +125,8 @@ TestFlight builds expire 90 days after upload: build 10 around 19 January
 
 ### Waiting on Liam
 
-- The device tests for builds 8, 9 and 10 (guide 9.9 to 9.12).
+- Archiving and uploading build 11, holiday mode (guide 7.3).
+- The device tests for builds 8 to 11 (guide 9.9 to 9.13).
 - Whether the watch's Today page keeps the "How's today?" label above the
   readiness buttons, which makes the session's name shrink to fit, or
   drops it to give the name its full size.

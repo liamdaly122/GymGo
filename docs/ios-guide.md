@@ -7,8 +7,9 @@ The plan behind it: `docs/native-roadmap.md`
 **Where you are, 21 October 2026.** Parts 2, 3, 5 and 6, 7.1 to 7.3, and
 9.2, 9.3 and 9.8 are done: builds 1 to 10 were archived and uploaded by hand,
 3 to 10 from `dev`. Build 10 brought training-day reminders (test list 9.11),
-readiness and effort on the watch (9.12), and stalled lifts.
-Next: the device tests for builds 8, 9 and 10 (9.9 to 9.12), then Xcode
+readiness and effort on the watch (9.12), and stalled lifts. Build 11 is
+ready to archive (7.3): holiday mode (test list 9.13).
+Next: the device tests for builds 8 to 11 (9.9 to 9.13), then Xcode
 Cloud (7.4) and checking your history moved across (7.5). Part 8 was built
 differently from its steps, and Part 10 is not built; each says so at its
 top. Claude leads: it tells you when to do a numbered step here (for example
@@ -1159,8 +1160,8 @@ backup, and it never changes a suggestion.
 
 ### 9.13 Holiday mode: the test list (You)
 
-Holiday mode, built 21 October 2026, comes in the build after build 10. Once
-it is installed:
+Holiday mode, built 21 October 2026, comes in build 11. Once it is
+installed:
 
 At home:
 
