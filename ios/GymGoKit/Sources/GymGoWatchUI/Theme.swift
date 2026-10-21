@@ -44,6 +44,17 @@ public enum Theme {
         #endif
     }
 
+    /// The screen's height in points: 251 on a 49mm Ultra, 242 on a 45mm,
+    /// 215 on a 41mm, 197 on a 40mm.
+    @MainActor
+    public static var screenHeight: CGFloat {
+        #if os(watchOS)
+        WKInterfaceDevice.current().screenBounds.height
+        #else
+        251
+        #endif
+    }
+
     private static let registered: Bool = {
         for name in ["BigShouldersDisplay-Bold", "BigShouldersDisplay-ExtraBold", "Barlow-Medium", "Barlow-SemiBold"] {
             guard let url = Bundle.module.url(forResource: name, withExtension: "ttf") else { continue }

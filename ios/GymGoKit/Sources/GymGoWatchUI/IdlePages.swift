@@ -29,8 +29,13 @@ struct TodayPage: View {
     let store: WatchSessionStore
     @State private var confirmingEarly = false
 
-    /// 41 mm and smaller: 176 points wide, where the usual figures give way.
+    /// 44 mm and smaller: under 190 points wide.
     private var compact: Bool { Theme.screenWidth < 190 }
+    /// Last night's figures need the height of a 41 mm screen, and their
+    /// usuals that of a 45 mm one: on anything shorter they give way, so
+    /// Start always stays whole on screen.
+    private var showsFigures: Bool { Theme.screenHeight >= 215 }
+    private var showsUsual: Bool { Theme.screenHeight >= 240 }
 
     var body: some View {
         // Re-read every minute, so the page turns over at midnight.
@@ -100,10 +105,11 @@ struct TodayPage: View {
                 Button {
                     if label == "Start" { store.startToday() } else { confirmingEarly = true }
                 } label: {
+                    // 44, not 48: the readiness question above it takes the room.
                     Text(label)
                         .font(Theme.display(22, extraBold: true))
                         .textCase(.uppercase)
-                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .chalkButton()
                 .handGestureShortcut(.primaryAction)
@@ -126,20 +132,20 @@ struct TodayPage: View {
     /// ever picked for the lifter.
     private func readiness(now: Date) -> some View {
         let picked = store.state.readiness(for: store.state.home?.ready, now: now)
-        return VStack(alignment: .leading, spacing: 3) {
+        return VStack(alignment: .leading, spacing: 2) {
             Text(picked?.answer ?? "How's today?")
                 .font(Theme.text(11, semiBold: true))
                 .textCase(.uppercase)
                 .foregroundStyle(picked == .low ? Theme.hot : Theme.muted)
                 .lineLimit(1)
                 .accessibilityHidden(true)
-            ChoiceRow(choices: Readiness.allCases, picked: picked, label: \.label, height: compact ? 26 : 30) {
+            ChoiceRow(choices: Readiness.allCases, picked: picked, label: \.label, height: compact ? 26 : 28) {
                 store.pickReadiness($0)
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(picked.map { "How's today? \($0.answer)" } ?? "How's today?")
-            if let evidence = store.state.evidence(now: now) {
-                LastNight(evidence: evidence, showsUsual: !compact)
+            if showsFigures, let evidence = store.state.evidence(now: now) {
+                LastNight(evidence: evidence, showsUsual: showsUsual)
             }
         }
     }
@@ -183,7 +189,7 @@ struct LastNight: View {
                 ForEach(Array(zip(["Sleep", "HRV", "RHR"], evidence.lastTexts)), id: \.0) { label, value in
                     HStack(alignment: .firstTextBaseline, spacing: 3) {
                         Text(value)
-                            .font(Theme.number(18))
+                            .font(Theme.number(17))
                             .foregroundStyle(Theme.chalk)
                             .monospacedDigit()
                         Text(label.uppercased())
