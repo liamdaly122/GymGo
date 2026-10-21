@@ -5,10 +5,9 @@ Date: 7 October 2026
 The plan behind it: `docs/native-roadmap.md`
 
 **Where you are, 21 October 2026.** Parts 2, 3, 5 and 6, 7.1 to 7.3, and
-9.2, 9.3 and 9.8 are done: builds 1 to 8 were archived and uploaded by hand,
-3 to 8 from `dev`. Build 9 is ready to archive (7.3), with its test list in
-9.10. Next: the build 8 and 9 device tests (9.9, 9.10), then Xcode Cloud
-(7.4) and checking your history moved across (7.5). Part 8 was built
+9.2, 9.3 and 9.8 are done: builds 1 to 9 were archived and uploaded by hand,
+3 to 9 from `dev`. Next: the build 8 and 9 device tests (9.9, 9.10), then
+Xcode Cloud (7.4) and checking your history moved across (7.5). Part 8 was built
 differently from its steps, and Part 10 is not built; each says so at its
 top. Claude leads: it tells you when to do a numbered step here (for example
 "do 7.4"), and you tell it when you have. A fresh Claude chat starts in
@@ -652,7 +651,7 @@ catching you out.
       its own builds from 1, and TestFlight refuses a number it already has.
       In App Store Connect > Apps > GymGo > **Xcode Cloud** > **Settings** >
       **Build Number**, set the next build number to one more than the last
-      build uploaded by hand: build 8 on 15 October 2026, so 9 or higher
+      build uploaded by hand: build 9 on 21 October 2026, so 10 or higher
       (the roadmap's build table has the latest).
 - [ ] Back in Xcode, **Start First Build**.
 - [ ] **Claude:** commits the new `xcshareddata/xcodecloud/manifest.json` file
@@ -1017,8 +1016,8 @@ In the gym:
 ### 9.10 Build 9: the black screen and the Pro tour (You)
 
 Build 9 fixes the black screen after unlocking mid-session and adds the Pro
-tour (prepared 21 October 2026). It changes nothing on the watch. Archive and
-upload it as in 7.3, then install it from TestFlight. Once it is installed:
+tour (uploaded 21 October 2026). It changes nothing on the watch. Install it
+from TestFlight. Once it is installed:
 
 - [ ] Open **Settings** (the gear on Today). Under **Mode**, tap **Pro**. If
       you are already in Pro, tap **Beginner** first, then **Pro**.

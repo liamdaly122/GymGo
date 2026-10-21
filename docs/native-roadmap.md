@@ -3,7 +3,7 @@
 Author: Liam Daly
 Date: 7 October 2026
 Status: Phases 0, 1, 4 and 5 built and on the devices; parts of 2, 3, 6 and 7
-built. Build 8 is on TestFlight (15 October 2026). **Read "Where things stand"
+built. Build 9 is on TestFlight (21 October 2026). **Read "Where things stand"
 below first.** Decisions are recorded at the end.
 Builds on: `docs/build-brief.md` (version 4) and `CLAUDE.md`
 Step-by-step guide for doing it: `docs/ios-guide.md`
@@ -14,7 +14,7 @@ Step-by-step guide for doing it: `docs/ios-guide.md`
 `docs/watch-protocol.md` (the phone ⇄ watch contract). The step-by-step for
 the Mac and the devices is `docs/ios-guide.md`.**
 
-**Branches.** Work happens on `dev`. Builds 3 to 8 were archived and
+**Branches.** Work happens on `dev`. Builds 3 to 9 were archived and
 uploaded by Liam from `dev` on the Mac. `main` is still at 20813b3 (build 2's
 setup, 10 October), 150 commits behind `dev` on 15 October, and no iPhone
 build comes from it yet. There are no pull requests: `dev` is merged into
@@ -49,8 +49,9 @@ commands to run before a build are in `CLAUDE.md`, "Shipping a build".
 | 6 | 14 Oct | Round 2, everything from build 4's feedback: Health workout with heart rate and calories, strong haptics, the new set screen, the watch's home pages and Start on the wrist, the phone as the companion, Finish and Discard both ways, then two review-and-fix rounds. Liam: the watch app is "actually amazing" |
 | 7 | 15 Oct | **Refused**: an App Intent's description contained "Apple" (ITMS-90626). Fixed and resent as build 8 |
 | 8 | 15 Oct | Build 7's features (`docs/build7-plan.md`): why this number and last time on the wrist, the step-down when reps fall short, skip / jump / Done with this lift on the wrist, the Action button (start, log, skip, resume) with Pause and Siri, 5 s Undo, the "Done." poster after a wrist finish, watch face complications, the iPhone Lock Screen / Dynamic Island countdown (Live Activity). Uploaded; **waiting for Liam's device test** (guide 9.9) |
+| 9 | 21 Oct | The black screen after unlocking mid-session fixed: the app reloads itself when iOS ends the web view's storage process, and a Recovery screen replaces any dead page. The Pro tour. Uploaded; **waiting for Liam's device test** (guide 9.10) |
 
-TestFlight builds expire 90 days after upload: build 8 around 13 January
+TestFlight builds expire 90 days after upload: build 9 around 19 January
 2027. Xcode Cloud (Phase 2) is what keeps a build alive without the Mac.
 
 ### The phases
@@ -59,7 +60,7 @@ TestFlight builds expire 90 days after upload: build 8 around 13 January
 |---|---|
 | 0 | Done (9–10 Oct) |
 | 1 | Done: the Capacitor shell, on the phone since build 1; the trial passed (decision 12) |
-| 2 | TestFlight by hand works (builds 1–8, archived from `dev`), and the app has been signed in to the backup since build 2. **Not done:** Xcode Cloud, confirming the website's history is all in the app (guide 7.5), retiring Vercel |
+| 2 | TestFlight by hand works (builds 1–9, archived from `dev`), and the app has been signed in to the backup since build 2. **Not done:** Xcode Cloud, confirming the website's history is all in the app (guide 7.5), retiring Vercel |
 | 3 | **Partly.** The Lock Screen and Dynamic Island countdown exists for sessions the **watch** runs (driven natively from its reports). **Not done:** rest notifications and a countdown for a rest the **phone** logs with no watch |
 | 4 | Done for round 2: the watch runs the session and records it to Health, on the devices since build 6. Build 7's features (shipped as build 8: the Action button, Pause, Undo, complications) wait on Liam's device test (guide 9.9) |
 | 5 | Done: the companion screen, sessions started from either device |
@@ -68,32 +69,22 @@ TestFlight builds expire 90 days after upload: build 8 around 13 January
 
 ### What is next
 
-1. **Build 9**, for two changes made on 20 October. Both are web code only.
-   Prepared on 21 October: the build number is 9 in all eight
-   configurations, every check under "Shipping a build" in `CLAUDE.md` was
-   run, and `npm run ios` synced the bundle on `dev`. It waits for Liam to
-   archive and upload it (guide 7.3); the device test list is guide 9.10.
-   - **The black screen after unlocking mid-session is fixed.** Liam saw
-     the app go black after the phone was locked for a few minutes during a
-     workout, and only closing it brought it back. iOS had ended the web
-     view's storage process; `CLAUDE.md` has the rule, "A locked phone can
-     take the database away mid-session". On the phone: start a session
-     with music playing, lock it for ten minutes, unlock, and log a set. A
-     brief blink is the app reloading itself. If the "Something broke"
-     screen ever shows, the line under its button is what to send back.
-   - **The Pro tour**: the first switch to Pro shows what it adds, and
-     "How Pro works" in Settings replays it (`CLAUDE.md`, "The Pro tour").
-2. **Liam's device results for build 8** (guide 9.9). Several things could
-   only be proved on the Ultra 2 and the iPhone: the Action button's next
-   action, Pause with Action + side, the Live Activity updating from the
-   background and starting through HealthKit mirroring with the phone
-   locked, complications on a real face, haptics wrist-down while paused.
-   Fix whatever they show first.
-3. Xcode Cloud (Phase 2, guide 7.4), before build 8 expires.
-4. Candidates Liam has seen. On 20 October Liam picked four they love
-   (`docs/backlog.md`): readiness on the watch before Start, effort after a
-   workout on the wrist with an effort score in Health, spotting a stalled
-   lift, and training-day reminders. Still waiting: the rest of the smart
+1. **Liam's device results for builds 8 and 9** (guide 9.9 and 9.10).
+   Several things could only be proved on the Ultra 2 and the iPhone: the
+   Action button's next action, Pause with Action + side, the Live Activity
+   updating from the background and starting through HealthKit mirroring
+   with the phone locked, complications on a real face, haptics wrist-down
+   while paused, and, for build 9, that unlocking mid-session never leaves a
+   black screen (`CLAUDE.md`, "A locked phone can take the database away
+   mid-session") and the Pro tour. Fix whatever they show first.
+2. **Build 10**: the four ideas Liam picked on 20 October (`docs/backlog.md`),
+   each built in its own session on its own branch: readiness before Start
+   and effort after it on the watch, with the effort score in Health; a
+   stalled lift named, with a way out; training-day reminders. They are
+   merged into `dev` together once the readiness branch's review fixes are
+   in, then checked as a whole, and the build number goes to 10.
+3. Xcode Cloud (Phase 2, guide 7.4), before build 9 expires.
+4. Candidates Liam has seen and chosen to wait on: the rest of the smart
    coaching ideas (`docs/backlog.md`, 14 October), the rest of
    `docs/feature-ideas.md` (iPhone widgets, the session's heart rate on the
    phone, notes, the weekly recap and others), Phase 3's phone-only rest
@@ -106,8 +97,8 @@ TestFlight builds expire 90 days after upload: build 8 around 13 January
 
 ### Waiting on Liam
 
-- The build 8 device test (guide 9.9).
-- The Xcode Cloud clicks (guide 7.4), before build 8 expires.
+- The build 8 and 9 device tests (guide 9.9 and 9.10).
+- The Xcode Cloud clicks (guide 7.4), before build 9 expires.
 - Confirming the website's history is all in the app (guide 7.5), and then
   retiring the website (7.6).
 - A yes to merging `dev` into `main`, once Vercel's production branch has
@@ -443,8 +434,8 @@ sign-in.
 
 ## Phase 2: TestFlight, Xcode Cloud, moving across, retiring Vercel (M)
 
-> **Status, 15 October 2026.** Steps 1–3 and 5 are done: builds 1 to 8 were
-> uploaded by hand, 3 to 8 archived from `dev`. Steps 4 (Xcode Cloud) and 8
+> **Status, 21 October 2026.** Steps 1–3 and 5 are done: builds 1 to 9 were
+> uploaded by hand, 3 to 9 archived from `dev`. Steps 4 (Xcode Cloud) and 8
 > (retiring Vercel) are not. Step 7 is half done: the app has been signed in
 > to the backup since build 2, but nobody has checked that all of the
 > website's history is in it.
