@@ -5,10 +5,10 @@ Date: 7 October 2026
 The plan behind it: `docs/native-roadmap.md`
 
 **Where you are, 21 October 2026.** Parts 2, 3, 5 and 6, 7.1 to 7.3, and
-9.2, 9.3 and 9.8 are done: builds 1 to 10 were archived and uploaded by hand,
-3 to 10 from `dev`. Build 10 brought training-day reminders (test list 9.11),
-readiness and effort on the watch (9.12), and stalled lifts. Build 11 is
-ready to archive (7.3): holiday mode (test list 9.13).
+9.2, 9.3 and 9.8 are done: builds 1 to 11 were archived and uploaded by hand,
+3 to 11 from `dev`. Build 10 brought training-day reminders (test list 9.11),
+readiness and effort on the watch (9.12), and stalled lifts. Build 11
+brought holiday mode (test list 9.13).
 Next: the device tests for builds 8 to 11 (9.9 to 9.13), then Xcode
 Cloud (7.4) and checking your history moved across (7.5). Part 8 was built
 differently from its steps, and Part 10 is not built; each says so at its
@@ -654,7 +654,7 @@ catching you out.
       its own builds from 1, and TestFlight refuses a number it already has.
       In App Store Connect > Apps > GymGo > **Xcode Cloud** > **Settings** >
       **Build Number**, set the next build number to one more than the last
-      build uploaded by hand: build 10 on 21 October 2026, so 11 or higher
+      build uploaded by hand: build 11 on 21 October 2026, so 12 or higher
       (the roadmap's build table has the latest).
 - [ ] Back in Xcode, **Start First Build**.
 - [ ] **Claude:** commits the new `xcshareddata/xcodecloud/manifest.json` file
@@ -1160,8 +1160,8 @@ backup, and it never changes a suggestion.
 
 ### 9.13 Holiday mode: the test list (You)
 
-Holiday mode, built 21 October 2026, comes in build 11. Once it is
-installed:
+Holiday mode came in build 11 (uploaded 21 October 2026). Install it from
+TestFlight. Once it is installed:
 
 At home:
 
@@ -1174,9 +1174,14 @@ At home:
 - [ ] On the watch, open GymGo. Its Today page says **On holiday** with the
       day you are back, and has no Start. A press of the Action button starts
       nothing.
-- [ ] With reminders on (9.11): no reminder comes on a day away.
+- [ ] If GymGo is on your watch face, the round complication shows a plane,
+      and the others say **On holiday**.
+- [ ] With reminders on (9.11): no reminder comes on a day away. Check this
+      on a real holiday rather than leaving the test one on overnight.
 - [ ] On Today, tap **End holiday early**. The next session is back. The
       watch follows once the phone has sent it, which is when GymGo is open.
+      A holiday ended on the day it began leaves no trace: the block is
+      exactly as it was.
 - [ ] To plan one ahead: on Plan, tap **Going away?**, pick days later in the
       month and tap **Save holiday**. Plan shows **Away …** with the dates;
       **Remove holiday** takes it away again.
