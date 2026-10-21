@@ -90,6 +90,11 @@ TestFlight builds expire 90 days after upload: build 9 around 19 January
    - training-day reminders that follow the rolled-forward schedule, with a
      streak nudge (`CLAUDE.md`, "Training-day reminders"; guide 9.11). They
      add a Capacitor plugin, so `npm install` and `npm run ios` come first.
+
+   Prepared on 21 October: the build number is 10 in all eight
+   configurations, every check under "Shipping a build" in `CLAUDE.md` was
+   run on the merged code, and `npm run ios` synced the bundle on `dev`. It
+   waits for Liam to archive and upload it (guide 7.3).
 3. Xcode Cloud (Phase 2, guide 7.4), before build 9 expires.
 4. Candidates Liam has seen and chosen to wait on: the rest of the smart
    coaching ideas (`docs/backlog.md`, 14 October), the rest of
