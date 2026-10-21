@@ -1081,6 +1081,12 @@ choices are this phone's (`src/lib/reminderPrefs.ts`, mirrored into
 UserDefaults by `durable.ts`): notifications belong to the phone, and a synced
 home would be a new column.
 
+In a simulator booted for the first time, iOS dropped every booking ("Dropping
+records because local client does not exist" in the simulator's log) until the
+simulator was restarted; after that the same build booked and delivered as it
+should. What a booking holds can be read from the simulator's copy of the
+plan, in the app container's `Library/Preferences/com.liamdaly.gymgo.plist`.
+
 ## Gyms
 
 `gyms.equipment_available` is what plan filling, plan viability warnings, swap
