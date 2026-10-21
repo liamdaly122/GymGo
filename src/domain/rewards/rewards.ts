@@ -17,6 +17,8 @@
  */
 import type { Plan, Workout, WorkoutSet } from '@/db/schema';
 import type { Equipment } from '../types';
+import type { Holiday } from '../holidays';
+import { COMEBACK_DAYS } from '../comeback';
 import { recordsBrokenPerSession } from '../prs';
 import { buildSchedule, localIsoDate } from '../schedule';
 import { isTopWorkingSet } from '../sets';
@@ -48,8 +50,8 @@ export const XP = {
 
 /** Sets a session needs before it counts as one — for the streak and the session XP. */
 export const COUNTING_SETS = 3;
-/** Days away that make the next session a comeback. */
-export const COMEBACK_DAYS = 14;
+/** Days away that make the next session a comeback: the same break that eases its weights (`../comeback`). */
+export { COMEBACK_DAYS };
 /** Before this hour a session is an early one; from `LATE_HOUR` on, a late one. */
 export const EARLY_HOUR = 7;
 export const LATE_HOUR = 21;
@@ -66,6 +68,8 @@ export interface RewardsInput {
   /** 1 = Monday, 0 = Sunday. */
   weekStartsOn: number;
   today: Date;
+  /** Days away, which ask nothing of the streak and pause the block (`src/domain/holidays.ts`). */
+  holidays?: readonly Holiday[];
 }
 
 export type XpSource = 'session' | 'sets' | 'plan' | 'records' | 'week' | 'block' | 'comeback' | 'badges';
@@ -121,14 +125,19 @@ export interface Rewards {
 }
 
 /** The sessions that finished a block with every session trained, by workout id. */
-function fullBlocks(sessions: readonly RewardSession[], plans: readonly Plan[], today: Date): Set<string> {
+function fullBlocks(
+  sessions: readonly RewardSession[],
+  plans: readonly Plan[],
+  today: Date,
+  holidays: readonly Holiday[],
+): Set<string> {
   const finishing = new Set<string>();
   for (const plan of plans) {
     if (plan.deleted_at !== null) continue;
     const workouts = sessions.map((session) => session.workout).filter((workout) => workout.plan_id === plan.id);
     if (workouts.length === 0) continue;
     // The schedule's own rule, as `isBlockComplete` reads it: every slot trained.
-    const schedule = buildSchedule({ plan, routineNames: new Map(), workouts, today });
+    const schedule = buildSchedule({ plan, routineNames: new Map(), workouts, today, holidays });
     if (schedule.length === 0 || schedule.some((slot) => slot.status !== 'done')) continue;
     const trained = workouts.filter((workout) => schedule.some((slot) => slot.workoutId === workout.id));
     const last = trained.reduce((a, b) => (b.started_at > a.started_at ? b : a));
@@ -144,8 +153,9 @@ export function computeRewards(input: RewardsInput): Rewards {
   const records = recordsBrokenPerSession(
     sessions.map((session) => ({ id: session.workout.id, exercises: session.exercises })),
   );
-  const finishesBlock = fullBlocks(sessions, input.plans, input.today);
-  const streak = streakWalk(input.plans, input.weekStartsOn);
+  const holidays = input.holidays ?? [];
+  const finishesBlock = fullBlocks(sessions, input.plans, input.today, holidays);
+  const streak = streakWalk(input.plans, input.weekStartsOn, holidays);
 
   const earned = new Map<string, EarnedBadge>();
   const rewards = new Map<string, SessionReward>();

@@ -52,6 +52,12 @@ export interface WatchHome {
   ready: WatchReady | null;
   /** The current calendar week, in the order the phone's calendar shows it. */
   week: WatchWeekDay[];
+  /**
+   * The holiday under way or next to come (`src/domain/holidays.ts`), so the
+   * Today page can say so on the watch's own clock: the block is paused, and
+   * nothing starts. Left out with none, and by a phone from before holidays.
+   */
+  away?: { from: string; to: string };
 }
 
 export interface WatchReady {

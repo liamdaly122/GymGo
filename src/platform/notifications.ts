@@ -10,6 +10,7 @@ import {
   type ReminderPlan,
   type StoredReminderPlan,
 } from '@/domain/reminders';
+import { subscribeHolidays } from '@/lib/holidays';
 import { loadReminderPrefs } from '@/lib/reminderPrefs';
 import { isNativeApp } from './native';
 
@@ -207,6 +208,8 @@ export function startReminders(): void {
     }),
   ]).catch(warn('could not listen for the reminders'));
   watchTheDatabase();
+  // A holiday set or ended moves the calendar the reminders are booked from.
+  subscribeHolidays(() => refreshReminders());
   armMidnight();
   cameToFront();
 }

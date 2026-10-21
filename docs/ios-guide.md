@@ -1157,6 +1157,35 @@ After a session (the Done page on the watch):
 The rating stays in Apple Health only: it never goes to the phone or the
 backup, and it never changes a suggestion.
 
+### 9.13 Holiday mode: the test list (You)
+
+Holiday mode, built 21 October 2026, comes in the build after build 10. Once
+it is installed:
+
+At home:
+
+- [ ] Open GymGo, tap **Plan**, scroll to **Holiday** and tap **Going away?**.
+- [ ] Set **First day away** to today and **Last day away** to a week from
+      now, then tap **Save holiday**. Plan says **On holiday until …**, and
+      the block's end date under its name moves a week later.
+- [ ] Tap **Today**. It says **On holiday** with the day you are back, and
+      has no Start button. On the calendar, the days away say **Away**.
+- [ ] On the watch, open GymGo. Its Today page says **On holiday** with the
+      day you are back, and has no Start. A press of the Action button starts
+      nothing.
+- [ ] With reminders on (9.11): no reminder comes on a day away.
+- [ ] On Today, tap **End holiday early**. The next session is back. The
+      watch follows once the phone has sent it, which is when GymGo is open.
+- [ ] To plan one ahead: on Plan, tap **Going away?**, pick days later in the
+      month and tap **Save holiday**. Plan shows **Away …** with the dates;
+      **Remove holiday** takes it away again.
+
+After a real break of two weeks or more without training, holiday or not:
+
+- [ ] The first session back starts about 10% lighter. Tap an exercise's
+      reason: it ends "Back after N days, so 10% lighter to ease back in."
+- [ ] The session after that builds on your numbers from before the break.
+
 ## Part 10: Phase 6, Apple Health
 
 *Not built yet. The watch saves its own workouts to Health (Part 9); the

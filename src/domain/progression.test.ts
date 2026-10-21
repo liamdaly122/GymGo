@@ -1005,3 +1005,49 @@ describe('a stalled lift', () => {
     expect(describeStall({ mark: { weight_kg: 32.5, reps: 12 }, sessions: 4 })).toBe('Stuck at 32.5kg × 12 for 4 sessions.');
   });
 });
+
+/**
+ * The first session back after a long break (`comeback.ts`): 10% lighter and
+ * saying why, as a bad day is, and never judged afterwards.
+ */
+describe('coming back after a long break', () => {
+  const evenSets = (weight: number, reps: number) => [{ weight, reps }, { weight, reps }, { weight, reps }];
+
+  it('eases the first session back in 10% lighter, and says why', () => {
+    const history = [session(evenSets(100, 8))];
+    const normal = suggestNextSet({ exercise: squat, repRange: RANGE, loading: BAR, history })!;
+    const back = suggestNextSet({ exercise: squat, repRange: RANGE, loading: BAR, history, comeback: 16 })!;
+    expect(normal.weight_kg).toBe(102.5);
+    // 10% off 102.5 is 92.25, rounded down to what the bar can make: 90.
+    expect(back.weight_kg).toBe(90);
+    expect(back.scaled_down).toBe(true);
+    expect(back.reason).toMatch(/Back after 16 days, so 10% lighter to ease back in\.$/);
+  });
+
+  it('takes no step off a shorter break', () => {
+    const history = [session(evenSets(100, 8))];
+    const week = suggestNextSet({ exercise: squat, repRange: RANGE, loading: BAR, history, comeback: 13 })!;
+    expect(week.weight_kg).toBe(102.5);
+    expect(week.scaled_down).toBe(false);
+  });
+
+  it('takes one step, not two, on a rough day back', () => {
+    const history = [session(evenSets(100, 8))];
+    const rough = suggestNextSet({ exercise: squat, repRange: RANGE, loading: BAR, history, readiness: 'low', comeback: 20 })!;
+    expect(rough.weight_kg).toBe(90);
+    expect(rough.reason).not.toMatch(/low readiness/i);
+  });
+
+  it('is never judged: a short first session back counts towards no deload', () => {
+    const history = (comeback: boolean) => [
+      session([{ weight: 120, reps: 6 }]),
+      { ...session([{ weight: 120, reps: 3 }]), comeback },
+      session([{ weight: 120, reps: 4 }]),
+    ];
+    const suggest = (comeback: boolean) =>
+      suggestNextSet({ exercise: squat, repRange: RANGE, loading: BAR, history: history(comeback) })!;
+    // Short twice running would call the deload; with the first one back eased in, it is once.
+    expect(suggest(false).kind).toBe('deload');
+    expect(suggest(true).kind).not.toBe('deload');
+  });
+});

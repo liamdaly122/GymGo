@@ -99,15 +99,21 @@ TestFlight builds expire 90 days after upload: build 10 around 19 January
    Every check under "Shipping a build" in `CLAUDE.md` passed on the
    merged code, and Liam uploaded it on 21 October. The device test lists
    are guide 9.11 and 9.12.
-3. Xcode Cloud (Phase 2, guide 7.4), before build 10 expires.
-4. Candidates Liam has seen and chosen to wait on: the rest of the smart
+3. **Holiday mode**, Liam's idea, built and checked on 21 October: the
+   block pauses over the days away, Today and the watch say so,
+   reminders stay quiet, the streak is kept, and the first session back
+   after two weeks or more starts 10% lighter (`CLAUDE.md`, "A holiday
+   pauses the block"). It goes in build 11 once Liam says to merge it into
+   `dev`; the device test list is guide 9.13.
+4. Xcode Cloud (Phase 2, guide 7.4), before build 10 expires.
+5. Candidates Liam has seen and chosen to wait on: the rest of the smart
    coaching ideas (`docs/backlog.md`, 14 October), the rest of
    `docs/feature-ideas.md` (iPhone widgets, the session's heart rate on the
    phone, notes, the weekly recap and others), Phase 3's phone-only rest
    alerts, Phase 6's body weight from Health.
-5. Two review findings deliberately deferred, and the older gym notes:
+6. Two review findings deliberately deferred, and the older gym notes:
    `docs/backlog.md`.
-6. A small test fix offered to Liam as a separate task: `test:rewards`
+7. A small test fix offered to Liam as a separate task: `test:rewards`
    fails between 21:00 and 07:00 (the Night owl / Early bird badge changes
    the XP it expects). `docs/backlog.md` has it, with the workaround.
 

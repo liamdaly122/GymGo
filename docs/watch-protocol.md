@@ -75,6 +75,13 @@ to be applied.
     started. This is how Finish and Discard on the phone reach the watch. A
     count rather than an age, so a watch out of touch for days still hears.
   - `week` is the current calendar week, as the phone's calendar strip shows it.
+  - `away`, optional: the holiday under way or next to come, `{ from, to }`,
+    both days included (`src/domain/holidays.ts`). The phone has already
+    paused the block over it, so `ready` sits after it; the watch only words
+    it. On a day inside it by the watch's own clock, the Today card is
+    `.away` ("On holiday", back on the day after `to`) and nothing starts,
+    the Action button included. Left out with no holiday, and by a phone from
+    before holidays, so an older watch decodes it as nothing.
 - **`phoneClaim`**: set when the user taps "Log on this phone" for a workout.
 - **`settings`**: the phone's Sound and Vibrate switches.
 

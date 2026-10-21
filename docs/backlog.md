@@ -123,41 +123,66 @@ changes. The app is fine. Until it is fixed, run it at night as
 a fixed clock or time zone in `e2e/rewards.mjs`. A separate task to fix it
 was offered to Liam.
 
-## 21 October 2026: holiday mode (Liam's idea)
+## 21 October 2026: sauna and guided warm-ups (Liam's ideas, not started)
 
-**Asked:** when going away, pause the block or the workout suggestions for a
-set period.
+Holiday mode, Liam's idea from the same day, is built (`CLAUDE.md`, "A
+holiday pauses the block"). These two wait for Liam's answers and, for the
+look, drafts to choose from.
 
-**What happens today:** nothing is ever missed, so each session not trained
-rolls forward to the next day (`buildSchedule` in `src/domain/schedule.ts`).
-While away:
-- Today keeps showing the rolled session as due.
-- Training-day reminders name it every day (`src/domain/reminders.ts`).
-- A week short of its sessions breaks the weekly streak unless a banked free
-  week covers it (`src/domain/rewards/streak.ts`), so two weeks away breaks it.
-- The first session back suggests progressing from the last numbers as if no
-  time had passed: `src/domain/progression.ts` has no rule for time away. Only
-  the rewards notice, with the comeback after `COMEBACK_DAYS` (14).
+### Sauna as a second feature set
 
-**A sketch:** pick the dates you are away. For those days:
-- The schedule pauses: nothing is due and nothing rolls into the pause. The
-  rest of the block picks up after it and ends that much later.
-- Reminders stay silent.
-- The streak is frozen: weeks inside the pause neither count nor break it.
-- Today, and the watch's Today page and complications, say "On holiday until
-  …", with a way to end it early.
-- The first session back eases in, lighter, and says why. Effort may lower
-  load but never add it, and a session just after the break should not count
-  towards a deload.
+**Asked:** bring Liam's separate sauna app into GymGo. Its code is not on
+this Mac, so what it does today is the first question.
+
+**A constraint before any design:** saunas run far hotter than Apple rates
+the iPhone or the watch for, so neither goes in. Anything timed runs from
+outside the cabin: the phone on a bench with a loud tone, or the watch left
+outside.
+
+**A sketch:**
+- **Two sides of one app:** Train and Recover. Today could suggest a sauna on
+  a rest day or after a session.
+- **A sauna log:** rounds, minutes and temperature, and cold plunge or shower
+  rounds for contrast. It could save to Apple Health as a recovery workout,
+  using Health's "Preparation and Recovery" type.
+- **A round timer**, with a clear end-of-round tone and haptic, and a
+  hydration nudge afterwards.
+- **Recovery in the stats:** sauna sessions on the calendar and in Progress,
+  kept apart from training XP, so the streak still rewards lifting.
 
 **For Liam to decide:**
-- Where it is kept:
-  - on the phone only, mirrored like the reminder settings, with no Supabase
-    step but not in the backup;
-  - or synced, which needs a new column and a one-off SQL step Liam runs in
-    Supabase.
-- How much lighter the first session back is, and after how long away; and
-  whether that applies after any long gap or only after a holiday.
-- Whether sessions trained while away, at a hotel gym, count as normal for
-  history, the streak and progression.
-- Whether a holiday can be planned ahead, or only started on the day.
+- What the sauna app does today, and where its code lives.
+- Whether its history comes across into GymGo. Synced, that would need new
+  tables, which is a migration Liam runs by hand.
+- Whether sauna sessions earn anything.
+- Whether this is the moment for version 2.0.
+
+### Guided warm-ups
+
+**Asked:** guided warm-ups in the style of the Pro tour, on the watch too,
+with modes such as Fartlek, continuous or interval, and warm-ups that are
+cardio, stretching or a mixture.
+
+**A sketch, as three parts before the first set:**
+1. **A pulse raiser**, in the style chosen:
+   - continuous: steady and easy on a bike, rower or treadmill, with the
+     watch showing the heart-rate zone;
+   - intervals: for example 30 s hard and 30 s easy, with a haptic at each
+     change;
+   - Fartlek: short surges cued at irregular moments.
+2. **Mobility:** dynamic moves matched to the day's lifts, such as hips and
+   legs before squats or shoulders before pressing. Each is a card with a
+   looping demonstration, as in the Pro tour, timed or counted, and swiped
+   on the phone or tapped on the watch.
+3. **The ramp sets:** `warmupRamp`, already built, so it runs straight into
+   the first working set.
+
+It would follow the gym's kit, the session's time budget and the readiness
+answer (Rough means a longer warm-up). Following the existing rule that
+nothing the lifter did not ask for enters their log, it is offered as "Warm
+up first" before Start, never added by itself.
+
+**For Liam to decide:**
+- How long, and which styles to start with.
+- Whether the warm-up is saved: in the workout, or to Health.
+- How the moves are drawn, which is a large design job: drafts first.

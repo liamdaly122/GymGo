@@ -26,6 +26,7 @@ import {
   type WorkoutSet,
 } from './schema';
 import { newId } from '@/lib/ids';
+import { storedHolidays } from '@/lib/holidays';
 import { nowIso } from '@/lib/dates';
 import type { BodyMetricKind, Goal, Readiness, SetType, Technique } from '@/domain/types';
 import type { GeneratedPlan } from '@/domain/programmes/plan';
@@ -144,7 +145,7 @@ async function planSlot(
     (workout) => workout.deleted_at === null,
   );
 
-  const schedule = buildSchedule({ plan, routineNames, workouts, today });
+  const schedule = buildSchedule({ plan, routineNames, workouts, today, holidays: storedHolidays() });
   const week = schedule.length > 0 ? currentWeek(schedule) : plan.current_week;
   const slot = slotForRoutine(schedule, routineId);
   return { slot: slot ? { week: slot.week, sessionIndex: slot.sessionIndex } : null, week };

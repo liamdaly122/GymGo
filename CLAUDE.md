@@ -622,6 +622,34 @@ changes, so a phone left open overnight would still show yesterday's plan.
 `useToday` (`src/hooks/useToday.ts`) ticks at local midnight and when the app
 returns to the foreground, and every schedule query takes it as a dependency.
 
+**A holiday pauses the block** (Liam's idea; `src/domain/holidays.ts`, set on
+Plan with its first and last day away). Before it, going away rolled the
+missed sessions onto consecutive days on the way back, the reminders named
+them every day, and a fortnight away broke the streak.
+- **The dates.** Each session is planned on the next of the block's training
+  days that is not a day away. So the sessions a holiday would have held
+  start on the training days after it, in the usual rhythm, and the block
+  ends that much later. Nothing rolls onto a day away; it waits for the
+  first day back. Days before the block began are never skipped.
+- **An input, like the date.** Every schedule query takes the holidays as a
+  dependency (`useHolidays`), and `planScheduleFor` reads `storedHolidays()`.
+  Nothing about the block is stored. Past holidays are kept, because the
+  dates after them were shifted by them.
+- **Kept on this phone only** (`src/lib/holidays.ts`, mirrored into
+  UserDefaults as `gymgo.holidays`), the owner's choice over a synced column,
+  which would be a migration run by hand. A restore onto a new phone forgets
+  it, and the plan carries on from where it was, by the rolling rule.
+- **The screens.** Today says "On holiday" with the day back, offers nothing
+  to start, and keeps "End holiday early", which ends it yesterday. The
+  calendar marks the days away. A session trained while away counts as
+  normal, the owner's choice; a plan session started anyway sits on the day
+  it was trained.
+- **Everything built on the calendar follows.** The reminders book nothing on
+  a day away. A day away asks nothing of the streak's week, so a week away
+  is `away` and neither counts nor breaks it. The watch is told
+  (`home.away`) and says so on its own clock, with no Start and no Action
+  button start. `test:holiday` drives it through the screens.
+
 `isBlockComplete` is the rule: nothing is today and nothing is upcoming — which,
 since nothing can be missed, means every session is done. A skipped week holds
 the block open by design; **End this block early** is the deliberate way out.
@@ -1071,7 +1099,9 @@ than one; with no block running, the last block's days a week; with none
 ever, three. Any session that counts goes toward it, freestyle included, so a
 missed plan session can be made up. Every fourth week in a row banks a free
 week, two at most, spent by itself on a short week: it keeps the streak going
-without adding to it. The week under way never breaks anything.
+without adding to it. A holiday needs no free week: a day away asks for
+nothing, so a week away is `away` and the streak goes on through it. The week
+under way never breaks anything.
 
 **Badges** (`badges.ts`): 38 in seven families — sessions, streak weeks,
 records, tonnes lifted (through `volume.ts`, so drops count), blocks finished
@@ -1382,14 +1412,27 @@ for nothing: counting it made every isolation lift related to every other, and
 the owner saw curls, pushdowns and leg curls all estimated from side lateral
 raises.
 
-**Low readiness is the one thing that scales a suggested load**, by
-`LOW_READINESS_MULTIPLIER`, and it applies to a cold-start estimate too — a
-control that moved the numbers on some lifts and not others would look broken.
+**Low readiness scales a suggested load**, by `LOW_READINESS_MULTIPLIER`, and
+it applies to a cold-start estimate too — a control that moved the numbers on
+some lifts and not others would look broken. So does a first session back,
+below.
 `ReadinessPrompt`, the companion's `ReadinessControl`, which reuses its
 choices, and a start on the wrist, which writes what was picked on the
 watch's Today page (null when nothing was), are the only writers of
 `workout.readiness`; brief rule 5 was implemented and unit tested for most of
 this project's life with no screen able to trigger it.
+
+**The first session back after a long break is eased in** (`comeback.ts`).
+After any break of `COMEBACK_DAYS` (14) or more, holiday or not (the owner's
+choice), the first session back is 10% lighter, worded "Back after N days, so
+10% lighter to ease back in", a cold-start estimate included.
+- It is never judged. Like a bad day and a deload week, `judgeableSessions`
+  leaves it out, so it counts towards neither a deload nor a stall, and the
+  next session builds on the last one before the break.
+- A rough day back is one 10% step, not two.
+- Days away are read across every finished workout, since a break is from
+  training, not from one lift. The watch's ready session gets the same
+  numbers, because it is laid out as a workout starting now.
 
 ## Security
 
@@ -1426,7 +1469,7 @@ the reminders' switch on the website),
 `test:plans`, `test:swap`, `test:gyms`, `test:pro`, `test:block`,
 `test:programme`, `test:toolkit`, `test:smart`, `test:stall`, `test:session`,
 `test:rollover`, `test:planswap`, `test:report`, `test:body`, `test:companion`,
-`test:tour` and `test:rewards`, which runs at 375 × 667 to prove a record fits
+`test:tour`, `test:holiday` and `test:rewards`, which runs at 375 × 667 to prove a record fits
 the rest screen of the smallest phone. They expect a dev server on `127.0.0.1:5185`
 (`npx vite --port 5185 --strictPort --host 127.0.0.1`), and each takes a
 `BASE_URL` override. `test:offline` expects a preview server on
@@ -1436,14 +1479,14 @@ the same preview server and `PREVIEW_URL`: in development Vite's own client
 reloads the page when the storage process dies, which would hide the bug it
 is for. `test:backup` is self-contained: it starts the stand-in Supabase on
 54329, builds a copy of the app pointed at it, and serves that on 5191. That
-makes 21 suites. Every suite launches through `e2e/browser.mjs`: Playwright's
+makes 22 suites. Every suite launches through `e2e/browser.mjs`: Playwright's
 own Chromium (`npx playwright install chromium`, once per machine), unless
 `CHROMIUM_PATH` points at another build. `test:resume` alone runs in
 Playwright's WebKit (`npx playwright install webkit`, once per machine). Between 21:00 and 07:00 local time `test:rewards`
 fails, because the session it finishes earns Night owl or Early bird; run it
 with `TZ=Pacific/Honolulu` then (`docs/backlog.md`).
 
-**Accessible names are this app's test API.** The 21 suites, about 4,900
+**Accessible names are this app's test API.** The 22 suites, about 5,100
 lines of Playwright, key on them, so renaming one is a breaking change to the
 suites even when the screen looks identical. These in particular are
 load-bearing:
@@ -1501,6 +1544,10 @@ load-bearing:
 - `How Pro works`: the button under the Mode switch, and the dialog it opens,
   which holds `Next`, `Back`, `Skip`, `Got it`, and from Beginner `Turn on
   Pro` and `Not now`
+- Plan's `Holiday` region: `Going away?`, then `Change dates`, `Remove
+  holiday` and `End holiday early`; the `Going away` dialog with `First day
+  away`, `Last day away` and `Save holiday`; Today's `On holiday` region;
+  a calendar day's name ending `, away`
 - `Add exercise`, `Add set`, `Finish`, `Finish and save`, `Start empty workout`
 - `Finished on your watch`, Today's region after a Finish on the wrist, with
   its link `See how it went`

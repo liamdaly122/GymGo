@@ -29,9 +29,14 @@
  * be made at a session a day. On a day a session is due it rides on that
  * session's reminder, so the phone never buzzes twice at once.
  *
+ * Nothing is booked on a day away (`src/domain/holidays.ts`): the schedule
+ * already keeps sessions off those days, the session up next is not named on
+ * them while it waits, and the nudge counts only the days at home.
+ *
  * Pure: the database layer supplies the schedule, the sessions' sizes and the
  * streak.
  */
+import { isAway, type Holiday } from './holidays';
 import { addIsoDays } from './rewards/streak';
 import { localIsoDate, type ScheduledSession } from './schedule';
 import type { WatchEvent } from './watchProtocol';
@@ -90,6 +95,8 @@ export interface ReminderInput {
   streak: ReminderStreak | null;
   /** The block's workout under way, if there is one: the schedule counts its session trained already. */
   underWay: string | null;
+  /** Days away, when nothing is booked. */
+  holidays?: readonly Holiday[];
 }
 
 export interface ReminderPlan {
@@ -167,15 +174,27 @@ function sizeLine(size: SessionSize | undefined): string | null {
 
 /**
  * The streak nudge's day, and how many sessions the week still needs: the
- * last day the week can be made at a session a day. Null with no streak to
- * keep, the week already made, or too few days left to make it.
+ * last day the week can be made at a session a day, days away not counted.
+ * Null with no streak to keep, the week already made, or too few days left to
+ * make it.
  */
-function streakNudge(streak: ReminderStreak, sessions: number, today: string): { day: string; needed: number } | null {
+function streakNudge(
+  streak: ReminderStreak,
+  sessions: number,
+  today: string,
+  holidays: readonly Holiday[],
+): { day: string; needed: number } | null {
   if (streak.current < 1) return null;
   const needed = streak.target - sessions;
   if (needed < 1) return null;
-  const day = addIsoDays(streak.weekStart, 7 - needed);
-  return day >= today ? { day, needed } : null;
+  let home = 0;
+  for (let offset = 6; offset >= 0; offset -= 1) {
+    const day = addIsoDays(streak.weekStart, offset);
+    if (isAway(day, holidays)) continue;
+    home += 1;
+    if (home === needed) return day >= today ? { day, needed } : null;
+  }
+  return null;
 }
 
 /**
@@ -188,6 +207,7 @@ export function planReminders(input: ReminderInput): ReminderPlan {
   const last = addIsoDays(today, REMINDER_DAYS - 1);
   const time = reminderTime(input.time);
   const at = (day: string) => new Date(`${day}T${time}:00`).toISOString();
+  const holidays = input.holidays ?? [];
   const toCome = (reminder: Reminder) => Date.parse(reminder.at) - input.now.getTime() >= REMINDER_LEAD_MS;
 
   const sessionReminder = (session: ScheduledSession, day: string): Reminder => {
@@ -209,12 +229,12 @@ export function planReminders(input: ReminderInput): ReminderPlan {
     const reminders: Reminder[] = [];
     if (session) {
       for (let day = session.date > today ? session.date : today; day <= last; day = addIsoDays(day, 1)) {
-        reminders.push(sessionReminder(session, day));
+        if (!isAway(day, holidays)) reminders.push(sessionReminder(session, day));
       }
     }
 
     const { streak } = input;
-    const nudge = streak ? streakNudge(streak, sessions, today) : null;
+    const nudge = streak ? streakNudge(streak, sessions, today, holidays) : null;
     if (streak && nudge) {
       const weeks = `${streak.current}-week streak`;
       const count = COUNTS[nudge.needed - 1]!;

@@ -8,6 +8,8 @@
  * like any tap, so `updated_at`, the outbox and the backup all work unchanged.
  */
 import { db } from './db';
+import { currentHoliday } from '@/domain/holidays';
+import { storedHolidays } from '@/lib/holidays';
 import {
   completeSetWith,
   discardWorkout,
@@ -276,6 +278,8 @@ export async function watchContextFor(
     .slice(0, CLOSED_KEPT);
 
   const planned = await planScheduleFor(today);
+  // The block pauses over a holiday: the watch is told, to say so.
+  const away = currentHoliday(todayIso, storedHolidays());
   const ready =
     !open && planned?.current
       ? await readySession(planned.current, planned.plan.id, today, describe, snapshotOptions)
@@ -304,6 +308,7 @@ export async function watchContextFor(
       closed,
       ready,
       week: planned ? weekOf(planned.schedule, today, stored?.week_starts_on ?? 1) : [],
+      ...(away ? { away: { from: away.from, to: away.to } } : {}),
     },
     phoneClaim: options.phoneClaim,
     settings: options.settings,

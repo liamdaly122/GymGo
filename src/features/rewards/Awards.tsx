@@ -16,6 +16,7 @@ const WEEK_WORDS: Record<WeekStatus, string> = {
   banked: 'covered by a banked week',
   short: 'short',
   open: 'under way',
+  away: 'on holiday',
 };
 
 const earnedOn = (at: string) => formatShortDate(localIsoDate(new Date(at)));
@@ -67,8 +68,9 @@ export default function Awards() {
           <Stat label="Banked" value={streak.banked} />
         </div>
         <p className="t-meta">
-          This week: {streak.thisWeek.sessions} of {streak.thisWeek.target}
-          {streak.thisWeek.hit ? ', hit.' : '.'}
+          {streak.thisWeek.target === 0 && !streak.thisWeek.hit
+            ? 'This week: on holiday. It asks for nothing, and keeps your streak.'
+            : `This week: ${streak.thisWeek.sessions} of ${streak.thisWeek.target}${streak.thisWeek.hit ? ', hit.' : '.'}`}
         </p>
         {weeks.length > 0 ? (
           <ol className="streak-weeks">
@@ -83,7 +85,7 @@ export default function Awards() {
         ) : null}
         <p className="t-meta">
           A week counts when you train as many sessions as your plan has. Every fourth week in a row banks a
-          free one, for a holiday or a cold.
+          free one, for a cold. Days set as a holiday on Plan ask for nothing.
         </p>
       </section>
 

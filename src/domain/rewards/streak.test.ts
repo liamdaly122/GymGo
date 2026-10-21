@@ -181,3 +181,47 @@ describe('the streak', () => {
     expect(streak.thisWeek).toEqual({ start: MONDAY, sessions: 0, target: 3, hit: false });
   });
 });
+
+/** A holiday set on Plan asks nothing of the streak, so no free week is spent on it. */
+describe('a holiday', () => {
+  const weekOneAway = [{ from: addIsoDays(MONDAY, 7), to: addIsoDays(MONDAY, 13) }];
+
+  it('keeps the streak through a week away, neither longer nor broken', () => {
+    const walk = streakWalk([plan()], 1, weekOneAway);
+    trainWeeks(walk, [0, 2]);
+    const streak = walk.finish(addIsoDays(MONDAY, 3 * 7));
+    expect(streak.weeks.map((week) => week.status)).toEqual(['hit', 'away', 'hit', 'open']);
+    expect(streak.current).toBe(2);
+    expect(streak.banked).toBe(0);
+
+    // The same weeks with no holiday set: the week away breaks it.
+    const unplanned = streakWalk([plan()], 1);
+    trainWeeks(unplanned, [0, 2]);
+    expect(unplanned.finish(addIsoDays(MONDAY, 3 * 7)).current).toBe(1);
+  });
+
+  it('asks a part week only for its training days at home', () => {
+    // Away Monday to Wednesday: of Monday, Wednesday and Friday, only Friday is left.
+    expect(weekTarget(MONDAY, [plan()], [{ from: MONDAY, to: addIsoDays(MONDAY, 2) }])).toBe(1);
+    expect(weekTarget(MONDAY, [plan()], weekOneAway)).toBe(3);
+    expect(weekTarget(addIsoDays(MONDAY, 7), [plan()], weekOneAway)).toBe(0);
+  });
+
+  it('cuts a week with no block running by its share of days away', () => {
+    const closed = [plan({ completed_at: noonOf('2026-08-20') })];
+    expect(weekTarget(MONDAY, closed)).toBe(3);
+    expect(weekTarget(MONDAY, closed, [{ from: MONDAY, to: addIsoDays(MONDAY, 3) }])).toBe(1);
+    expect(weekTarget(MONDAY, closed, [{ from: MONDAY, to: addIsoDays(MONDAY, 6) }])).toBe(0);
+  });
+
+  it('still counts a session trained while away', () => {
+    const walk = streakWalk([plan()], 1, weekOneAway);
+    // In date order, as the walk takes them: a session on the Wednesday away.
+    trainWeeks(walk, [0]);
+    walk.count(addIsoDays(MONDAY, 9));
+    trainWeeks(walk, [2]);
+    const streak = walk.finish(addIsoDays(MONDAY, 3 * 7));
+    expect(streak.weeks.map((week) => week.status)).toEqual(['hit', 'hit', 'hit', 'open']);
+    expect(streak.current).toBe(3);
+  });
+});

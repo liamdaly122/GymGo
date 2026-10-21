@@ -12,6 +12,7 @@ import {
 } from '@/domain/watchProtocol';
 import { stationName, stationOutline } from '@/features/workout/outline';
 import { recordFinishedOnWatch } from '@/lib/celebrate';
+import { subscribeHolidays } from '@/lib/holidays';
 import { isNativeApp } from './native';
 import { snapshotEverything } from './snapshots';
 import { getWatchState, phoneClaim, reportFromWatch, subscribeWatchState } from './watchState';
@@ -457,6 +458,8 @@ export function startWatchLink(): void {
       requestSend(0);
     });
     watchTheDatabase();
+    // A holiday moves the session up next and the Today page's words.
+    subscribeHolidays(() => requestSend(0));
     armMidnight();
     await caughtUp;
   })().catch(warn('could not start the watch link'));

@@ -15,6 +15,7 @@ import type { ExerciseSession } from './previousPerformance';
 import { isHeavier, isTopWorkingSet } from './sets';
 import { loadableWeight, nextLoadableAbove, nextLoadableBelow, type LoadingProfile } from './plates';
 import { carryForward } from './carry';
+import { isComeback } from './comeback';
 
 export type SuggestionKind = 'add_weight' | 'add_reps' | 'repeat' | 'deload' | 'reset' | 'estimate';
 
@@ -68,6 +69,11 @@ export interface ProgressionInput {
   readiness?: Readiness | null;
   /** Block week adjustment, when this session belongs to a training block. */
   week?: WeekAdjustment | null;
+  /**
+   * Days away before the session being planned (`daysAwayBefore`). From
+   * `COMEBACK_DAYS` on it is a first session back, eased in 10% lighter.
+   */
+  comeback?: number | null;
 }
 
 /**
@@ -207,11 +213,13 @@ function readSession(session: ExerciseSession, prescribed: RepRange | null, load
  * week, which is 10% lighter and half the sets by design: read as history, it
  * had every block open on its numbers and climb back to where the block before
  * had already been, and it would have counted towards a stall or ended one.
+ * The first session back after a long break is a third (`comeback.ts`): eased
+ * in on purpose, so it can neither call a deload nor start one's count.
  */
 function judgeableSessions(history: ExerciseSession[]): ExerciseSession[] {
   return history
     .filter((session) => workingSets(session).length > 0)
-    .filter((session) => session.readiness !== 'low' && !session.deload)
+    .filter((session) => session.readiness !== 'low' && !session.deload && !session.comeback)
     .sort(newestFirst);
 }
 
@@ -485,7 +493,9 @@ export function suggestNextSet(input: ProgressionInput): Suggestion | null {
    * least one real step, at the reps it stalled at. Either way the reason
    * offers a swap instead.
    */
-  const trend = input.readiness === 'low' || input.week?.isDeload ? null : liftTrend(input.history, prescribed, loading);
+  const comingBack = isComeback(input.comeback);
+  const trend =
+    input.readiness === 'low' || input.week?.isDeload || comingBack ? null : liftTrend(input.history, prescribed, loading);
   const stall = trend?.stalled && failures < 2 ? trend : null;
   const way = stall ? wayOut(previousWeight, loading) : null;
   const chasing = way !== null && way !== 'reset';
@@ -550,9 +560,11 @@ export function suggestNextSet(input: ProgressionInput): Suggestion | null {
     reps = Math.min(repRange.high, top.reps + 1);
   }
 
-  // Brief rule 5: a bad day scales the load, and only for this session.
+  // Brief rule 5: a bad day scales the load, and only for this session. The
+  // first session back after a long break is eased in by the same step, and
+  // the two never stack: one lighter day is one 10% step.
   let scaledDown = false;
-  if (input.readiness === 'low') {
+  if (input.readiness === 'low' || comingBack) {
     weight *= LOW_READINESS_MULTIPLIER;
     scaledDown = true;
     goingLighter = true;
@@ -610,7 +622,8 @@ export function suggestNextSet(input: ProgressionInput): Suggestion | null {
   }
 
   reason += signalNote;
-  if (input.readiness === 'low') reason += ' Scaled down 10% because you logged low readiness.';
+  if (comingBack) reason += ` Back after ${input.comeback} days, so 10% lighter to ease back in.`;
+  else if (input.readiness === 'low') reason += ' Scaled down 10% because you logged low readiness.';
   if (input.week?.isDeload) reason += ' Deload week — lighter on purpose.';
 
   return {

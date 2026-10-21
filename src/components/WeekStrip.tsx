@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { isAway, type Holiday } from '@/domain/holidays';
 import { localIsoDate, weekRange, weekStrip, type ScheduledSession } from '@/domain/schedule';
 import { Icon } from './icons';
 
@@ -23,11 +24,14 @@ export default function WeekStrip({
   today = new Date(),
   weekStartsOn = 1,
   onSelect,
+  holidays = [],
 }: {
   schedule: ScheduledSession[];
   today?: Date;
   weekStartsOn?: number;
   onSelect?: (session: ScheduledSession) => void;
+  /** Days set as a holiday on Plan, which read "Away" rather than a rest day. */
+  holidays?: readonly Holiday[];
 }) {
   const [offset, setOffset] = useState(0);
   const [direction, setDirection] = useState<'next' | 'previous' | null>(null);
@@ -133,15 +137,16 @@ export default function WeekStrip({
                   ? 'today'
                   : 'planned'
               : null;
+            const away = !session && isAway(iso, holidays);
             const label = session
               ? `${WEEKDAYS[day.getDay()]} ${day.getDate()}, ${session.name}, ${status}${session.movedFrom ? ', moved' : ''}`
-              : `${WEEKDAYS[day.getDay()]} ${day.getDate()}, rest day`;
+              : `${WEEKDAYS[day.getDay()]} ${day.getDate()}, ${away ? 'away' : 'rest day'}`;
 
             return (
               <li key={iso}>
                 <button
                   type="button"
-                  className={`day ${isToday ? 'today' : ''} ${session ? 'has' : ''} ${status === 'done' ? 'done' : ''}`}
+                  className={`day ${isToday ? 'today' : ''} ${session ? 'has' : ''} ${status === 'done' ? 'done' : ''} ${away ? 'away' : ''}`}
                   disabled={!session || !onSelect}
                   onClick={() => session && onSelect?.(session)}
                   aria-label={label}
@@ -149,7 +154,7 @@ export default function WeekStrip({
                 >
                   <span className="d1">{DAY_INITIALS[day.getDay()]}</span>
                   <span className="d2">{day.getDate()}</span>
-                  <span className="dn">{session ? stripName(session.name) : ''}</span>
+                  <span className="dn">{session ? stripName(session.name) : away ? 'Away' : ''}</span>
                   <span className="dot" aria-hidden="true" />
                 </button>
               </li>

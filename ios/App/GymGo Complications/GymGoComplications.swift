@@ -276,6 +276,8 @@ struct CircularGlance: View {
             Image(systemName: "flag.checkered").font(.system(size: 16, weight: .semibold))
         case .runningOnPhone:
             Image(systemName: "iphone").font(.system(size: 16, weight: .semibold))
+        case .away:
+            Image(systemName: "airplane").font(.system(size: 15, weight: .semibold))
         default:
             Image(systemName: "dumbbell.fill").font(.system(size: 15, weight: .semibold))
         }

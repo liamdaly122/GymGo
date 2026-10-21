@@ -19,6 +19,7 @@ import {
 import { dayOf } from '@/domain/rewards';
 import { localIsoDate } from '@/domain/schedule';
 import { scheduleDay } from '@/hooks/useToday';
+import { storedHolidays } from '@/lib/holidays';
 
 export interface ReminderChoices {
   /** "HH:MM", local. */
@@ -55,6 +56,7 @@ export async function reminderPlanFor(now: Date, choices: ReminderChoices): Prom
         (workout) =>
           workout.plan_id === planned?.plan.id && workout.plan_week !== null && workout.plan_session_index !== null,
       )?.id ?? null,
+    holidays: storedHolidays(),
   });
 }
 

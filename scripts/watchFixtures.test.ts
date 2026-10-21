@@ -25,16 +25,19 @@ describe('the protocol fixtures', () => {
   const contexts = fixtures['context.json'] as Array<{ name: string; context: WatchContext }>;
   const events = fixtures['events.json'] as WatchEvent[];
 
-  it('offer a ready session whose layout is the session its snapshot shows', () => {
+  it('offer ready sessions whose layout is the session its snapshot shows', () => {
+    // Today's, and the same session waiting until after a holiday.
     const ready = contexts.map(({ context }) => context.home.ready).filter((value) => value !== null);
-    expect(ready).toHaveLength(1);
-    const layout = parseStartLayout(JSON.parse(ready[0]!.layout))!;
-    expect(layout).not.toBeNull();
-    expect(ready[0]!.snapshot.workoutId).toBe(layout.workoutId);
-    expect(ready[0]!.snapshot.sets.map((set) => set.id).sort()).toEqual(
-      layout.exercises.flatMap((entry) => entry.sets.map((set) => set.id)).sort(),
-    );
-    expect(ready[0]!.exercises).toHaveLength(layout.exercises.length);
+    expect(ready).toHaveLength(2);
+    for (const offer of ready) {
+      const layout = parseStartLayout(JSON.parse(offer!.layout))!;
+      expect(layout).not.toBeNull();
+      expect(offer!.snapshot.workoutId).toBe(layout.workoutId);
+      expect(offer!.snapshot.sets.map((set) => set.id).sort()).toEqual(
+        layout.exercises.flatMap((entry) => entry.sets.map((set) => set.id)).sort(),
+      );
+      expect(offer!.exercises).toHaveLength(layout.exercises.length);
+    }
   });
 
   it('keep ready set only in the ready state, and the live workout out of it', () => {

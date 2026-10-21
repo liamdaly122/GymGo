@@ -64,14 +64,10 @@ func contextObject(
     sentAt: Date = minute(5), live: Any = NSNull(), ready: Any = NSNull(),
     state: String? = nil, today: String = "2026-10-14",
     doneToday: [[String: Any]] = [], closed: [[String: Any]] = [],
-    claim: Any = NSNull(), vibrate: Bool = true
+    claim: Any = NSNull(), vibrate: Bool = true, away: [String: String]? = nil
 ) -> [String: Any] {
     let derived = state ?? (live is NSNull ? (ready is NSNull ? "noPlan" : "ready") : "running")
-    return [
-        "v": 1,
-        "sentAt": iso(sentAt),
-        "live": live,
-        "home": [
+    var home: [String: Any] = [
             "today": today,
             "state": derived,
             "doneToday": doneToday,
@@ -86,7 +82,14 @@ func contextObject(
                 ["date": "2026-10-17", "weekday": "Sat", "state": "rest", "name": NSNull()],
                 ["date": "2026-10-18", "weekday": "Sun", "state": "rest", "name": NSNull()],
             ],
-        ] as [String: Any],
+    ]
+    // Only a phone that knows about holidays sends one.
+    if let away { home["away"] = away }
+    return [
+        "v": 1,
+        "sentAt": iso(sentAt),
+        "live": live,
+        "home": home,
         "phoneClaim": claim,
         "settings": ["sound": true, "vibrate": vibrate],
     ]
@@ -99,10 +102,11 @@ func decodeContext(_ object: [String: Any]) throws -> WatchContext {
 func context(
     sentAt: Date = minute(5), live: [String: Any]? = nil, ready: [String: Any]? = nil,
     state: String? = nil, today: String = "2026-10-14", doneToday: [[String: Any]] = [],
-    closed: [[String: Any]] = [], claim: [String: Any]? = nil, vibrate: Bool = true
+    closed: [[String: Any]] = [], claim: [String: Any]? = nil, vibrate: Bool = true,
+    away: [String: String]? = nil
 ) throws -> WatchContext {
     try decodeContext(contextObject(
         sentAt: sentAt, live: live ?? NSNull(), ready: ready ?? NSNull(), state: state, today: today,
-        doneToday: doneToday, closed: closed, claim: claim ?? NSNull(), vibrate: vibrate
+        doneToday: doneToday, closed: closed, claim: claim ?? NSNull(), vibrate: vibrate, away: away
     ))
 }

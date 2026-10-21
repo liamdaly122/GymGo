@@ -59,8 +59,15 @@ private func everyKindOfToday() throws -> [(String, WatchAppState, [Date])] {
     var noPlan = WatchAppState()
     noPlan.apply(try context(state: "noPlan"))
     cases.append(("no plan", noPlan, clocks))
+
+    var away = WatchAppState()
+    away.apply(try context(ready: readyObject(date: "2026-10-19", status: "upcoming"), away: holiday))
+    cases.append(("on holiday", away, clocks))
     return cases
 }
+
+/// Away from Monday 12 to Sunday 18 October: every clock above falls in it.
+private let holiday = ["from": "2026-10-12", "to": "2026-10-18"]
 
 /// Noon on a London day.
 private func noonOn(_ day: String) -> Date {
@@ -80,7 +87,7 @@ private func noonOn(_ day: String) -> Date {
             kinds.append(page.kind)
         }
     }
-    let every: [TodayCard.Kind] = [.noPhone, .ready, .started, .waitingForPhone, .discarded, .runningOnPhone, .blockDone, .noPlan]
+    let every: [TodayCard.Kind] = [.noPhone, .ready, .started, .waitingForPhone, .discarded, .runningOnPhone, .away, .blockDone, .noPlan]
     #expect(every.allSatisfy(kinds.contains))
 }
 
@@ -98,6 +105,7 @@ private func noonOn(_ day: String) -> Date {
         "running on the phone": "On your iPhone",
         "block done": "Block done",
         "no plan": "No session planned",
+        "on holiday": "On holiday",
     ])
     let kinds = Dictionary(uniqueKeysWithValues: cards.map { ($0.0, $0.1.kind) })
     #expect(kinds["started"] == .started && kinds["waiting for the phone"] == .waitingForPhone)
@@ -429,4 +437,26 @@ private func midnight(_ day: String) -> Date {
     #expect(friday.card.heading == "Done · Thu")
     #expect(state.todayCard(now: noonOn("2026-10-16"), timeZone: london).heading == "Done · Thu")
     #expect(friday.week.first { $0.isToday }?.state == .rest)
+}
+
+// MARK: - A holiday
+
+/// The phone pauses the block over a holiday and sends it, so the Today page
+/// and the face say so on the watch's own clock, and nothing starts the
+/// paused block, the Action button included.
+@Test func aHolidaySaysWhenYouAreBackAndStartsNothing() throws {
+    var state = WatchAppState()
+    state.apply(try context(ready: readyObject(date: "2026-10-19", status: "upcoming"), away: holiday))
+    let away = state.todayCard(now: noonOn("2026-10-15"), timeZone: london)
+    #expect(away.kind == .away)
+    #expect(away.heading == "On holiday")
+    #expect(away.message == "Back Mon. Your block is paused. Push A is next.")
+    #expect(!away.canStart)
+    #expect(ActionButtonStart.decide(away) == .refuse("On holiday. Back Mon. Your block is paused. Push A is next."))
+    #expect(glance(state, at: noonOn("2026-10-15")).moment(at: noonOn("2026-10-15"), timeZone: london).shortLine == "On holiday")
+
+    // The first day back, with no word from the phone: the session is due.
+    let back = state.todayCard(now: noonOn("2026-10-19"), timeZone: london)
+    #expect(back.kind == .ready)
+    #expect(back.heading == "Today · Week 3 of 5")
 }

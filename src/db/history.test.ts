@@ -76,3 +76,25 @@ describe('a lift’s history', () => {
     expect(suggestion?.reason).toMatch(/^Stuck at 100kg × 8 for 3 sessions\./);
   });
 });
+
+/** Back after a long break, from any training (`src/domain/comeback.ts`). */
+describe('a first session back', () => {
+  it('is marked in a lift’s history, a fortnight or more after any training', async () => {
+    const lift = await bench();
+    const before = await trained(lift.id, 1, [[100, 8]]);
+    const back = await trained(lift.id, 20, [[90, 8]]);
+    const byWorkout = new Map((await exerciseSessions(lift.id)).map((session) => [session.workout_id, session]));
+    expect(byWorkout.get(before)?.comeback).toBe(false);
+    expect(byWorkout.get(back)?.comeback).toBe(true);
+  });
+
+  it('starts 10% lighter, and says why', async () => {
+    const lift = await bench();
+    await trained(lift.id, 4, [[100, 8], [100, 8], [100, 8]]);
+    const startedAt = new Date(Date.UTC(2026, 8, 25, 18)).toISOString();
+    const suggestion = await suggestionFor(makeWorkout({ id: 'next', started_at: startedAt, finished_at: null }), lift.id);
+    // 102.5 would have been next; 10% off it, rounded down to the bar's 2.5kg steps.
+    expect(suggestion).toMatchObject({ weight_kg: 90, scaled_down: true });
+    expect(suggestion?.reason).toMatch(/Back after 21 days, so 10% lighter to ease back in\.$/);
+  });
+});

@@ -380,6 +380,10 @@ input[type='number']::-webkit-outer-spin-button {
   .day.done .dot { background: var(--color-chalk); box-shadow: none; }
   .day.today { background: var(--color-raised); box-shadow: inset 0 0 0 2px var(--color-hot); }
   .day.today .d1 { color: var(--color-hot); }
+  /* A day set as a holiday: nothing asked of it, so no fill, and it says so. */
+  .day.away { background: transparent; box-shadow: inset 0 0 0 1px var(--color-line); }
+  .day.away .d2, .day.away .dn { color: var(--color-muted); }
+  .day.away.today { box-shadow: inset 0 0 0 2px var(--color-hot); }
   .day:not(:disabled):active { background: var(--color-line); }
 
   /* ---------- Lists ---------- */
@@ -1136,6 +1140,7 @@ input[type='number']::-webkit-outer-spin-button {
   .sw.banked { background: transparent; box-shadow: inset 0 0 0 2px var(--color-hot); }
   .sw.short { background: var(--color-surface); }
   .sw.open { background: transparent; box-shadow: inset 0 0 0 1px var(--color-faint); }
+  .sw.away { background: transparent; border: 1px dashed var(--color-faint); }
 
   /* ---------- The Pro tour ---------- */
   /* Full screen over the app, one phone-wide column on anything wider. Each

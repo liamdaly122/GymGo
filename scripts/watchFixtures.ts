@@ -619,6 +619,19 @@ function contextCases(): Array<{ name: string; context: WatchContext }> {
       name: 'no plan',
       context: { ...base, live: null, home: { today: '2026-10-14', state: 'noPlan', doneToday: [], closed: [], ready: null, week: [] } },
     },
+    {
+      name: 'on holiday until Sunday: the block paused, its next session on Monday',
+      context: {
+        ...base,
+        live: null,
+        home: {
+          today: '2026-10-14', state: 'ready', doneToday: [], closed: [],
+          ready: { ...readySession(), date: '2026-10-19', status: 'upcoming' },
+          week: week({}),
+          away: { from: '2026-10-12', to: '2026-10-18' },
+        },
+      },
+    },
   ];
 }
 

@@ -16,7 +16,7 @@ import { isNativeApp } from './native';
  * clear a 3:00 rest typed by hand, then back that up. The running rest
  * (gymgo.rest) is throwaway by design and stays where it is.
  */
-const DURABLE_PREFIXES = ['gymgo.once.', 'gymgo.builder', 'gymgo.backup.', 'gymgo.reminders'] as const;
+const DURABLE_PREFIXES = ['gymgo.once.', 'gymgo.builder', 'gymgo.backup.', 'gymgo.reminders', 'gymgo.holidays'] as const;
 
 export function isDurableKey(key: string): boolean {
   return DURABLE_PREFIXES.some((prefix) => key.startsWith(prefix));

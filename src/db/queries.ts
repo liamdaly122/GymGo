@@ -6,6 +6,8 @@
  */
 import { useLiveQuery } from 'dexie-react-hooks';
 import { scheduleDay, useToday } from '@/hooks/useToday';
+import { useHolidays } from '@/hooks/useHolidays';
+import { storedHolidays } from '@/lib/holidays';
 import { db } from './db';
 import { baseBlockName, blockNumber, defaultGym, nextBlockRotation } from './blocks';
 import { exerciseSessions } from './history';
@@ -22,6 +24,7 @@ import {
   currentWeek,
   groupByWeek,
   isBlockComplete,
+  localIsoDate,
   runningPlan,
   type ScheduledSession,
   type WeekSummary,
@@ -29,6 +32,7 @@ import {
 import { setsForWeek, weekModifier, type WeekModifier } from '@/domain/programmes/block';
 import { describeStall, suggestNextSet, LOW_READINESS_MULTIPLIER, type Suggestion } from '@/domain/progression';
 import { estimateOpeningWeight } from '@/domain/coldStart';
+import { daysAwayBefore, isComeback } from '@/domain/comeback';
 import { loadableWeight, loadingProfileFor, type LoadingProfile } from '@/domain/plates';
 import { bestEstimated1RM, setsPerMuscle, totalTonnage, totalWorkingSets } from '@/domain/volume';
 import { isTopWorkingSet } from '@/domain/sets';
@@ -520,17 +524,20 @@ export interface PlanScheduleView {
 
 /** The active block laid onto the calendar, with today's session picked out. */
 export function usePlanSchedule(): PlanScheduleView | undefined | null {
-  // Live, so a session skipped yesterday rolls onto today without a reload.
+  // Live, so a session skipped yesterday rolls onto today without a reload,
+  // and a holiday set on Plan moves the calendar at once.
   const today = useToday();
-  return useLiveQuery(() => planScheduleFor(scheduleDay(today)), [today]);
+  const holidays = useHolidays();
+  return useLiveQuery(() => planScheduleFor(scheduleDay(today), holidays), [today, holidays]);
 }
 
 /**
  * The running block on the calendar as it stands on `today`, with the session
  * up next picked out, or null when no block is running. What Today shows, for
- * a caller that is not a screen: the watch's home page.
+ * a caller that is not a screen: the watch's home page and the reminders.
+ * The holidays set on this phone pause it (`src/domain/holidays.ts`).
  */
-export async function planScheduleFor(today: Date): Promise<PlanScheduleView | null> {
+export async function planScheduleFor(today: Date, holidays = storedHolidays()): Promise<PlanScheduleView | null> {
   const plan = runningPlan(await db.plans.toArray());
   if (!plan) return null;
 
@@ -544,7 +551,7 @@ export async function planScheduleFor(today: Date): Promise<PlanScheduleView | n
   );
   const workouts = live(await db.workouts.where({ plan_id: plan.id }).toArray());
 
-  const schedule = buildSchedule({ plan, routineNames, workouts, today });
+  const schedule = buildSchedule({ plan, routineNames, workouts, today, holidays });
   const current = currentSession(schedule);
 
   return {
@@ -666,6 +673,7 @@ export interface ProgrammeView {
  */
 export function useProgramme(): ProgrammeView | undefined {
   const today = useToday();
+  const holidays = useHolidays();
   return useLiveQuery(async () => {
     const plan = runningPlan(await db.plans.toArray());
 
@@ -730,7 +738,7 @@ export function useProgramme(): ProgrammeView | undefined {
         .map((routine) => [routine!.id, routine!.name.split(' — ').at(-1) ?? routine!.name]),
     );
     const workouts = live(await db.workouts.where({ plan_id: plan.id }).toArray());
-    const schedule = buildSchedule({ plan, routineNames, workouts, today: scheduleDay(today) });
+    const schedule = buildSchedule({ plan, routineNames, workouts, today: scheduleDay(today), holidays });
 
     return {
       plan,
@@ -741,7 +749,7 @@ export function useProgramme(): ProgrammeView | undefined {
       sessions,
       standalone,
     };
-  }, [today]);
+  }, [today, holidays]);
 }
 
 export interface BlockWeekView extends WeekSummary {
@@ -759,6 +767,7 @@ export interface BlockWeekView extends WeekSummary {
  */
 export function useBlockOverview(): BlockWeekView[] | undefined | null {
   const today = useToday();
+  const holidays = useHolidays();
   return useLiveQuery(async () => {
     const plan = runningPlan(await db.plans.toArray());
     if (!plan) return null;
@@ -770,7 +779,7 @@ export function useBlockOverview(): BlockWeekView[] | undefined | null {
         .map((routine) => [routine!.id, routine!.name.split(' — ').at(-1) ?? routine!.name]),
     );
     const workouts = live(await db.workouts.where({ plan_id: plan.id }).toArray());
-    const schedule = buildSchedule({ plan, routineNames, workouts, today: scheduleDay(today) });
+    const schedule = buildSchedule({ plan, routineNames, workouts, today: scheduleDay(today), holidays });
 
     // Base set counts per routine, read once rather than per week.
     const baseSets = new Map<string, number[]>();
@@ -789,7 +798,7 @@ export function useBlockOverview(): BlockWeekView[] | undefined | null {
         );
       }, 0),
     }));
-  }, [today]);
+  }, [today, holidays]);
 }
 
 /** "Build muscle · Upper / Lower (block 2)" → its goal, split and number. */
@@ -819,6 +828,7 @@ export interface BlockReportView {
  */
 export function useBlockReport(planId: string | undefined): BlockReportView | null | undefined {
   const today = useToday();
+  const holidays = useHolidays();
   return useLiveQuery(async () => {
     if (!planId) return null;
     const plan = await db.plans.get(planId);
@@ -829,7 +839,7 @@ export function useBlockReport(planId: string | undefined): BlockReportView | nu
       routines.filter(Boolean).map((routine) => [routine!.id, sessionLabel(routine!)]),
     );
     const planWorkouts = live(await db.workouts.where({ plan_id: plan.id }).toArray());
-    const schedule = buildSchedule({ plan, routineNames, workouts: planWorkouts, today: scheduleDay(today) });
+    const schedule = buildSchedule({ plan, routineNames, workouts: planWorkouts, today: scheduleDay(today), holidays });
     const progress = blockProgress(schedule);
 
     // Every finished session up to the block's last: records need what came before.
@@ -888,7 +898,7 @@ export function useBlockReport(planId: string | undefined): BlockReportView | nu
       running: runningPlan(await db.plans.toArray())?.id === plan.id,
       complete: isBlockComplete(schedule),
     };
-  }, [planId, today]);
+  }, [planId, today, holidays]);
 }
 
 export interface NextBlockChange {
@@ -1044,6 +1054,16 @@ export async function suggestionFor(workout: Workout, exerciseId: string): Promi
     (session) => session.workout_id !== workoutId,
   );
 
+  // Days away before this session, from any training: from a fortnight on it
+  // is a first session back, eased in (`src/domain/comeback.ts`).
+  const daysAway = daysAwayBefore(
+    localIsoDate(new Date(workout.started_at)),
+    live(await db.workouts.toArray())
+      .filter((other) => other.finished_at !== null && other.id !== workoutId)
+      .map((other) => localIsoDate(new Date(other.started_at))),
+  );
+  const comeback = isComeback(daysAway) ? daysAway : null;
+
   // Rep range comes from the routine this session was started from. A
   // freestyle session has none, and inventing one would make heavy low-rep
   // work look like repeated failure and trigger a false deload.
@@ -1084,8 +1104,8 @@ export async function suggestionFor(workout: Workout, exerciseId: string): Promi
 
     // An estimate is still a suggested load, so a bad day pulls it down like
     // any other. Leaving it alone would make answering "rough" look like it
-    // only half worked.
-    const rough = workout.readiness === 'low';
+    // only half worked. A first session back is eased in by the same step.
+    const rough = workout.readiness === 'low' || comeback !== null;
     const weight = rough
       ? loadableWeight(estimate.weight_kg * LOW_READINESS_MULTIPLIER, loading, {
           direction: 'down',
@@ -1101,7 +1121,11 @@ export async function suggestionFor(workout: Workout, exerciseId: string): Promi
         `First time on ${exercise.name}. From your ${estimate.basis}, ` +
         `${weight}kg is a sensible first try — it is an estimate, not ` +
         'history, so change it to whatever it turns out to be.' +
-        (rough ? ' Scaled down 10% because you logged low readiness.' : ''),
+        (comeback !== null
+          ? ` Back after ${comeback} days, so 10% lighter to ease back in.`
+          : rough
+            ? ' Scaled down 10% because you logged low readiness.'
+            : ''),
     };
   }
 
@@ -1112,6 +1136,7 @@ export async function suggestionFor(workout: Workout, exerciseId: string): Promi
     loading,
     readiness: workout.readiness,
     week: week ? { loadMultiplier: week.loadMultiplier, isDeload: week.isDeload } : null,
+    comeback,
   });
 }
 
@@ -1429,5 +1454,6 @@ export function useRoutineSwapOptions(routineExerciseId: string | undefined): Ro
  */
 export function useRewards(): Rewards | undefined {
   const today = useToday();
-  return useLiveQuery(() => loadRewards(scheduleDay(today)), [today]);
+  const holidays = useHolidays();
+  return useLiveQuery(() => loadRewards(scheduleDay(today), holidays), [today, holidays]);
 }

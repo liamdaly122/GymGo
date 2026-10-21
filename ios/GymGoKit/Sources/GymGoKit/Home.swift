@@ -19,6 +19,8 @@ public struct TodayCard: Equatable, Sendable {
         case discarded
         /// A workout is open on the phone.
         case runningOnPhone
+        /// On holiday: the block is paused, so nothing starts.
+        case away
         case blockDone
         case noPlan
     }
@@ -72,6 +74,14 @@ func noon(of day: String, timeZone: TimeZone) -> Date? {
 
 private let weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 private let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+/// "YYYY-MM-DD" moved by whole days, read at noon so a clock change cannot skip one.
+func addingDays(_ day: String, _ days: Int, timeZone: TimeZone) -> String {
+    guard let date = noon(of: day, timeZone: timeZone) else { return day }
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = timeZone
+    return calendar.date(byAdding: .day, value: days, to: date).map { localDay($0, timeZone: timeZone) } ?? day
+}
 
 /// "Fri" for a day in the coming week, else "24 Oct".
 public func dayLabel(_ day: String, from today: String, timeZone: TimeZone = .current) -> String {
@@ -145,10 +155,13 @@ public struct TodayInputs: Codable, Sendable, Equatable {
     /// later days rather than "Done today". Nil when not known (a state
     /// saved before it was kept).
     public var doneHereDay: String?
+    /// The holiday the phone sent (`WatchHome.away`).
+    public var away: WatchHome.Away?
 
     public init(
         phoneToday: String, state: WatchHome.State, doneToday: [String], ready: Ready?, week: [WatchWeekDay],
-        liveOnPhone: Bool, liveDiscardedHere: Bool, liveEnded: Bool, doneHereDay: String? = nil
+        liveOnPhone: Bool, liveDiscardedHere: Bool, liveEnded: Bool, doneHereDay: String? = nil,
+        away: WatchHome.Away? = nil
     ) {
         self.phoneToday = phoneToday
         self.state = state
@@ -159,6 +172,7 @@ public struct TodayInputs: Codable, Sendable, Equatable {
         self.liveDiscardedHere = liveDiscardedHere
         self.liveEnded = liveEnded
         self.doneHereDay = doneHereDay
+        self.away = away
     }
 }
 
@@ -190,7 +204,8 @@ extension WatchAppState {
             liveOnPhone: home.state == .running || live != nil,
             liveDiscardedHere: live.map(discardedHere.contains) ?? false,
             liveEnded: live.map(endedWorkouts.contains) ?? false,
-            doneHereDay: doneHereDay
+            doneHereDay: doneHereDay,
+            away: home.away
         )
     }
 
@@ -230,6 +245,19 @@ extension TodayCard {
             } else {
                 self.init(kind: .runningOnPhone, heading: "On your iPhone", doneToday: doneToday, message: "A workout is open on your iPhone.")
             }
+            return
+        }
+
+        // On holiday, by the watch's own clock: the block is paused, and the
+        // phone already put its next session after the holiday. Nothing is
+        // offered to start, as on the phone's Today.
+        if let away = home.away, away.from <= today, today <= away.to {
+            let back = dayLabel(addingDays(away.to, 1, timeZone: timeZone), from: today, timeZone: timeZone)
+            let next = home.ready.map { " \($0.name) is next." } ?? ""
+            self.init(
+                kind: .away, heading: "On holiday", doneToday: doneToday,
+                message: "Back \(back). Your block is paused.\(next)"
+            )
             return
         }
 

@@ -420,3 +420,44 @@ describe('reminder IDs and times', () => {
     expect(DEFAULT_REMINDER_TIME).toBe('12:00');
   });
 });
+
+/** Nothing comes on a day away, and nothing has rolled onto one. */
+describe('a holiday', () => {
+  const away = [{ from: '2026-10-07', to: '2026-10-11' }];
+  const remindAway = (now: Date, workouts: Workout[] = [], streak: ReminderStreak | null = null, schedule?: ScheduledSession[]) =>
+    planReminders({
+      now,
+      time: '12:00',
+      schedule:
+        schedule ??
+        buildSchedule({ plan: plan(), routineNames: NAMES, workouts, today: moment(localIsoDate(now), '12:00'), holidays: away }),
+      sizes: SIZES,
+      streak,
+      underWay: null,
+      holidays: away,
+    });
+
+  it('books nothing on a day away', () => {
+    const { pending } = remindAway(moment(MONDAY, '08:00'));
+    expect(pending.map((reminder) => reminder.day)).toEqual([MONDAY, '2026-10-06', ...daysFrom('2026-10-12', '2026-10-18')]);
+  });
+
+  it('names the session up next from the first day back, in its usual place', () => {
+    const { pending } = remindAway(moment('2026-10-08', '08:00'), [trained(MONDAY, 1, 0)]);
+    expect(pending[0]).toMatchObject({ day: '2026-10-12', title: 'Pull A today' });
+  });
+
+  it('puts the streak nudge on the last day at home the week can still be made', () => {
+    const awayAtTheEnd = [{ from: '2026-10-09', to: '2026-10-11' }];
+    const { pending } = planReminders({
+      now: moment(MONDAY, '08:00'),
+      time: '12:00',
+      schedule: [],
+      sizes: SIZES,
+      streak: { current: 6, weekStart: MONDAY, target: 2, sessions: 0 },
+      underWay: null,
+      holidays: awayAtTheEnd,
+    });
+    expect(pending).toMatchObject([{ kind: 'streak', day: '2026-10-07', body: 'Two more sessions this week do it.' }]);
+  });
+});

@@ -15,9 +15,13 @@ import { Button, Screen, ScreenHeader, SectionLabel, Sheet } from '@/components/
 import { Icon } from '@/components/icons';
 import { Toast, useToast } from '@/components/Toast';
 import WeekStrip from '@/components/WeekStrip';
-import { formatDayLabel, formatDuration } from '@/lib/dates';
+import { formatDayLabel, formatDuration, formatShortDate } from '@/lib/dates';
+import { saveHolidays } from '@/lib/holidays';
 import { useToday, scheduleDay } from '@/hooks/useToday';
 import { useWatchCelebration } from '@/hooks/useWatchCelebration';
+import { useHolidays } from '@/hooks/useHolidays';
+import { endHolidayEarly, holidayOn } from '@/domain/holidays';
+import { addIsoDays } from '@/domain/rewards';
 import { movedLabel } from '@/features/plan/blockCopy';
 import { localIsoDate, type ScheduledSession } from '@/domain/schedule';
 import type { SessionRow } from '@/db/queries';
@@ -45,6 +49,9 @@ export default function HomeScreen() {
   const repeatName = useWorkoutName(repeatable?.workout.id);
   const today = useToday();
   const watchFinish = useWatchCelebration();
+  const holidays = useHolidays();
+  // Away today: the block is paused, so Today says so rather than offering its session.
+  const away = holidayOn(today, holidays);
 
   const next = planned?.current ?? null;
 
@@ -103,7 +110,26 @@ export default function HomeScreen() {
 
         <LevelStrip />
 
-        {planned && next ? (
+        {planned && next && away ? (
+          <section className="hero" aria-label="On holiday">
+            <div>
+              <p className="kicker">Back {formatShortDate(addIsoDays(away.to, 1))}</p>
+              <h2 className="hero-title">On holiday</h2>
+            </div>
+            <p className="t-meta">
+              Your block is paused until then: {next.name} is next, on {formatShortDate(next.date)}. Reminders are quiet
+              and your streak is kept.
+            </p>
+            {active ? (
+              <Button variant="primary" size="lg" block onClick={() => void navigate(`/workout/${active.id}`)}>
+                Resume {activeName ?? 'workout'}
+              </Button>
+            ) : null}
+            <Button block onClick={() => saveHolidays(endHolidayEarly(holidays, today))}>
+              End holiday early
+            </Button>
+          </section>
+        ) : planned && next ? (
           <section className="hero" aria-label="Next session">
             <div>
               <p className="kicker">
@@ -176,6 +202,7 @@ export default function HomeScreen() {
             schedule={planned.schedule}
             today={scheduleDay(today)}
             weekStartsOn={settings?.week_starts_on ?? 1}
+            holidays={holidays}
             onSelect={(session) => {
               if (session.workoutId) void navigate(`/history/${session.workoutId}`);
               else if (session.routineId) setOpened(session);
@@ -248,7 +275,7 @@ export default function HomeScreen() {
           // Only the session that is up next starts from here; the hero offers
           // the same, so nothing can be trained out of turn from the calendar.
           onStart={
-            !active && next && opened.routineId === next.routineId && opened.date === next.date
+            !active && !away && next && opened.routineId === next.routineId && opened.date === next.date
               ? () => {
                   setOpened(null);
                   void handleStartPlanned();

@@ -100,7 +100,7 @@ public enum ActionButtonStart: Sendable, Equatable {
         case .noPhone, .runningOnPhone:
             // The heading ("GymGo", "On your iPhone") only repeats the message.
             return .refuse(card.message ?? card.heading)
-        case .started, .waitingForPhone, .discarded, .blockDone, .noPlan:
+        case .started, .waitingForPhone, .discarded, .away, .blockDone, .noPlan:
             return .refuse([card.heading, card.message].compactMap { $0 }.joined(separator: ". "))
         }
     }

@@ -46,6 +46,21 @@ public struct WatchHome: Codable, Sendable, Equatable {
     public var closed: [ClosedWorkout]
     public var ready: WatchReady?
     public var week: [WatchWeekDay]
+    /// The holiday under way or next to come, for the Today page to say so
+    /// on the watch's own clock. Absent with none, and from a phone before
+    /// holidays.
+    public var away: Away? = nil
+
+    /// The first and last day away, "YYYY-MM-DD", both included.
+    public struct Away: Codable, Sendable, Equatable {
+        public var from: String
+        public var to: String
+
+        public init(from: String, to: String) {
+            self.from = from
+            self.to = to
+        }
+    }
 }
 
 public struct DoneWorkout: Codable, Sendable, Equatable {
