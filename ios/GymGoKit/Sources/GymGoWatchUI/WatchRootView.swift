@@ -96,6 +96,52 @@ struct SolidButtonStyle: ButtonStyle {
     }
 }
 
+/// One of a few answers, the picked one marked as the set screen marks the
+/// tile the Crown moves: a blue edge and blue type. Blue is "where you are",
+/// a state, never the next thing to press.
+struct ChoiceButtonStyle: ButtonStyle {
+    let picked: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        return configuration.label
+            .foregroundStyle(picked ? Theme.hot : Theme.chalk)
+            .background(shape.fill(Theme.raised))
+            .overlay(shape.strokeBorder(picked ? Theme.hot : .clear, lineWidth: 2))
+            .contentShape(shape)
+            .opacity(configuration.isPressed ? 0.7 : 1)
+    }
+}
+
+/// A row of answers to one question, picked by tapping: Rough / OK / Good
+/// before Start, Easy / Solid / Max after it.
+struct ChoiceRow<Choice: Hashable>: View {
+    let choices: [Choice]
+    let picked: Choice?
+    let label: (Choice) -> String
+    let height: CGFloat
+    let pick: (Choice) -> Void
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(choices, id: \.self) { choice in
+                Button {
+                    pick(choice)
+                } label: {
+                    Text(label(choice))
+                        .font(Theme.display(16))
+                        .textCase(.uppercase)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .frame(maxWidth: .infinity, minHeight: height)
+                }
+                .buttonStyle(ChoiceButtonStyle(picked: picked == choice))
+                .accessibilityAddTraits(picked == choice ? .isSelected : [])
+            }
+        }
+    }
+}
+
 extension View {
     /// Chalk: the one thing to press next.
     func chalkButton() -> some View { buttonStyle(SolidButtonStyle(fill: Theme.chalk, text: Theme.ground)) }

@@ -37,6 +37,7 @@ struct SummaryView: View {
                         .font(Theme.text(14, semiBold: true))
                         .foregroundStyle(Theme.hot)
                 }
+                if summary.canRateEffort { effort }
                 Text(healthLine)
                     .font(Theme.text(12))
                     .foregroundStyle(summary.health == .saved ? Theme.chalk : Theme.muted)
@@ -73,10 +74,33 @@ struct SummaryView: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// How hard it felt: one rating for the whole session, saved to Health
+    /// as the workout's effort score (Easy 3, Solid 6, Max 9), and nowhere else.
+    private var effort: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text("How hard was it?")
+                .font(Theme.text(11, semiBold: true))
+                .textCase(.uppercase)
+                .foregroundStyle(Theme.muted)
+                .accessibilityHidden(true)
+            ChoiceRow(choices: SessionEffort.allCases, picked: summary.effort, label: \.label, height: 30) {
+                store.rateEffort($0)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("How hard was it?")
+        }
+        .padding(.top, 4)
+    }
+
     private var healthLine: String {
         switch summary.health {
         case .saving: return "Saving to Health…"
-        case .saved: return "Saved to Health"
+        case .saved:
+            if let effort = summary.effortInHealth { return "Saved to Health · effort \(effort.score)" }
+            if summary.effort != nil, store.effortNotSaved == summary.workoutId {
+                return "Saved to Health. Effort not saved: turn on Workout Effort for GymGo in the Health app."
+            }
+            return "Saved to Health"
         case .notSaved: return "Not saved to Health. Your sets are safe on iPhone."
         case .off:
             switch store.workout.authorization {

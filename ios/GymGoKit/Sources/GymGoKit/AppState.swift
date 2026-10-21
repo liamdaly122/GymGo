@@ -35,6 +35,11 @@ public struct WatchSummary: Codable, Sendable, Equatable {
     public var averageHeartRate: Double?
     public var activeKcal: Double?
     public var health: Health
+    /// How hard it felt, picked on the Done page. Nil until picked, and in
+    /// a summary saved before build 10.
+    public var effort: SessionEffort?
+    /// The rating Health holds for this workout, once written.
+    public var savedEffort: SavedEffort?
 
     public var duration: TimeInterval {
         max(0, WatchSession.date(endedAt).timeIntervalSince(WatchSession.date(startedAt)))
@@ -163,6 +168,13 @@ public struct WatchAppState: Codable, Sendable, Equatable {
     /// once the phone confirms that set it leaves the list; the follower,
     /// neither done nor logged, stays on it.
     public private(set) var handOffFrom: String?
+    /// Rough, OK or Good, picked on the Today page before Start. Read
+    /// through `readiness(for:now:)`, which holds it to its offer and its day.
+    public private(set) var readinessPick: ReadinessPick?
+    /// Last night's figures, as Health last gave them, shown beside the
+    /// readiness question. Kept so the page opens with them rather than
+    /// moving Start down a moment later; shown only on the day they were read.
+    public private(set) var evidence: ReadinessEvidence?
 
     public init() {}
 
@@ -193,7 +205,7 @@ public struct WatchAppState: Codable, Sendable, Equatable {
     enum CodingKeys: String, CodingKey {
         case lastSentAt, home, settings, phoneClaim, liveWorkoutId, session, owner, seenPhoneClaim, usedReadyKeys
         case endedWorkouts, discardedHere, startedFrom, lastEnded, lastEndedStartedAt, pending, rest, lastRecord, summary, seq, undo
-        case handOffFrom
+        case handOffFrom, readinessPick, evidence
     }
 
     /// Reads a state saved by any earlier build: fields added since default.
@@ -220,6 +232,8 @@ public struct WatchAppState: Codable, Sendable, Equatable {
         seq = try c.decodeIfPresent(Int.self, forKey: .seq) ?? 0
         undo = try c.decodeIfPresent(UndoWindow.self, forKey: .undo)
         handOffFrom = try c.decodeIfPresent(String.self, forKey: .handOffFrom)
+        readinessPick = try c.decodeIfPresent(ReadinessPick.self, forKey: .readinessPick)
+        evidence = try c.decodeIfPresent(ReadinessEvidence.self, forKey: .evidence)
     }
 
     // MARK: - What the screens read
@@ -329,8 +343,9 @@ public struct WatchAppState: Codable, Sendable, Equatable {
 
     // MARK: - From the wrist
 
-    /// Starts the ready session on the wrist. Nil when something already
-    /// runs, or this ready session was started before.
+    /// Starts the ready session on the wrist, on the day the readiness
+    /// picked for it says (`readiness(for:now:)`). Nil when something
+    /// already runs, or this ready session was started before.
     ///
     /// A start discarded here leaves the offer's IDs spent: the phone writes
     /// a workout ID once, even a discarded one, and cannot offer new ones
@@ -346,7 +361,7 @@ public struct WatchAppState: Codable, Sendable, Equatable {
             guard let fresh = ready.withFreshIds(makeId) else { return nil }
             offer = fresh
         }
-        let started = WatchSession.start(from: offer, at: date, eventId: eventId)
+        let started = WatchSession.start(from: offer, at: date, eventId: eventId, readiness: readiness(for: ready, now: date))
         session = started
         remember(ready.key, in: &usedReadyKeys)
         beginSession()
@@ -554,6 +569,38 @@ public struct WatchAppState: Codable, Sendable, Equatable {
 
     public mutating func closeSummary() {
         summary = nil
+    }
+
+    // MARK: - Readiness, before Start
+
+    /// Rough, OK or Good, if one was picked for this offer today.
+    public func readiness(for ready: WatchReady?, now: Date, timeZone: TimeZone = .current) -> Readiness? {
+        guard let ready, let pick = readinessPick, pick.key == ready.key,
+              pick.day == localDay(now, timeZone: timeZone) else { return nil }
+        return pick.readiness
+    }
+
+    /// Picks how today is going for the session the Today page offers, or
+    /// takes the pick back with nil. False with nothing to start.
+    @discardableResult
+    public mutating func pickReadiness(_ readiness: Readiness?, at date: Date, timeZone: TimeZone = .current) -> Bool {
+        guard session == nil, let ready = home?.ready else { return false }
+        readinessPick = readiness.map { ReadinessPick(key: ready.key, readiness: $0, day: localDay(date, timeZone: timeZone)) }
+        return true
+    }
+
+    /// Last night's figures, as Health gives them now. A read that found
+    /// nothing keeps figures already read that day (a read can fail while
+    /// the watch is locked); one from an earlier day goes either way.
+    public mutating func updateEvidence(_ read: ReadinessEvidence, timeZone: TimeZone = .current) {
+        if read.isEmpty, let kept = evidence, kept.isCurrent(now: read.readAt, timeZone: timeZone), !kept.isEmpty { return }
+        evidence = read
+    }
+
+    /// Last night's figures to show now: read today, with something in them.
+    public func evidence(now: Date, timeZone: TimeZone = .current) -> ReadinessEvidence? {
+        guard let evidence, !evidence.isEmpty, evidence.isCurrent(now: now, timeZone: timeZone) else { return nil }
+        return evidence
     }
 
     /// The store fills in what HealthKit knows.

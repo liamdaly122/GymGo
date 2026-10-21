@@ -116,6 +116,12 @@ public struct WatchWeekDay: Codable, Sendable, Equatable {
 
 // MARK: - Watch → phone: events
 
+/// How today is going, as the phone's readiness question words it: Rough,
+/// OK, Good. Only `low` changes a number (every suggested load 10% lighter,
+/// worked out by the phone: `WatchSet.rough`); the other two are recorded.
+/// The values are the phone's `Readiness`, and never get another.
+public enum Readiness: String, Codable, Sendable, CaseIterable { case low, normal, high }
+
 /// What the watch tells the phone. Each carries its own ID, so a copy that
 /// arrives twice is applied once. Times are ISO 8601 in UTC.
 public struct WatchEvent: Codable, Sendable, Equatable, Identifiable {
@@ -132,12 +138,16 @@ public struct WatchEvent: Codable, Sendable, Equatable, Identifiable {
     /// (re-minted after a Discard on the wrist: see `WatchReady.layout`).
     public var routineId: String?
     public var layout: String?
+    /// startWorkout: Rough, OK or Good, picked on the Today page before
+    /// Start; nil when nothing was. The phone writes it to the workout.
+    public var readiness: Readiness?
     /// finish: the unconfirmed completeSet events for this workout, in order.
     public var sets: [WatchEvent]?
 
     public init(
         id: String, kind: Kind, workoutId: String, setId: String? = nil, weight: Double? = nil,
-        reps: Int? = nil, at: String, routineId: String? = nil, layout: String? = nil, sets: [WatchEvent]? = nil
+        reps: Int? = nil, at: String, routineId: String? = nil, layout: String? = nil,
+        readiness: Readiness? = nil, sets: [WatchEvent]? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -148,6 +158,7 @@ public struct WatchEvent: Codable, Sendable, Equatable, Identifiable {
         self.at = at
         self.routineId = routineId
         self.layout = layout
+        self.readiness = readiness
         self.sets = sets
     }
 }

@@ -29,16 +29,21 @@ struct TodayPage: View {
     let store: WatchSessionStore
     @State private var confirmingEarly = false
 
+    /// 41 mm and smaller: 176 points wide, where the usual figures give way.
+    private var compact: Bool { Theme.screenWidth < 190 }
+
     var body: some View {
         // Re-read every minute, so the page turns over at midnight.
         TimelineView(.everyMinute) { context in
             let card = store.state.todayCard(now: context.date)
-            content(card)
+            content(card, now: context.date)
         }
+        // Last night's figures, read again when a session to start arrives.
+        .task(id: store.state.home?.ready?.key) { store.refreshEvidence() }
     }
 
     @ViewBuilder
-    private func content(_ card: TodayCard) -> some View {
+    private func content(_ card: TodayCard, now: Date) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             if !card.doneToday.isEmpty, card.kind == .ready {
                 Text("Done today · \(card.doneToday.joined(separator: ", "))")
@@ -91,6 +96,7 @@ struct TodayPage: View {
             if store.workout.isRunning, !card.canStart {
                 strayRecording
             } else if card.canStart, let label = card.startLabel, let title = card.title {
+                readiness(now: now)
                 Button {
                     if label == "Start" { store.startToday() } else { confirmingEarly = true }
                 } label: {
@@ -112,6 +118,30 @@ struct TodayPage: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(.horizontal, 4)
+    }
+
+    /// How today is going: Rough, OK or Good, picked or not before Start, and
+    /// last night's figures beside it. Only Rough moves a number (the phone
+    /// sent the offer's rough day with it), and the page says so; nothing is
+    /// ever picked for the lifter.
+    private func readiness(now: Date) -> some View {
+        let picked = store.state.readiness(for: store.state.home?.ready, now: now)
+        return VStack(alignment: .leading, spacing: 3) {
+            Text(picked?.answer ?? "How's today?")
+                .font(Theme.text(11, semiBold: true))
+                .textCase(.uppercase)
+                .foregroundStyle(picked == .low ? Theme.hot : Theme.muted)
+                .lineLimit(1)
+                .accessibilityHidden(true)
+            ChoiceRow(choices: Readiness.allCases, picked: picked, label: \.label, height: compact ? 26 : 30) {
+                store.pickReadiness($0)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(picked.map { "How's today? \($0.answer)" } ?? "How's today?")
+            if let evidence = store.state.evidence(now: now) {
+                LastNight(evidence: evidence, showsUsual: !compact)
+            }
+        }
     }
 
     /// The phone opened the app for a workout and none followed: Health is
@@ -137,6 +167,43 @@ struct TodayPage: View {
             .raisedButton()
             .accessibilityLabel(StrayRecording.endSpoken)
         }
+    }
+}
+
+/// Last night, as Health saw it: sleep, heart rate variability and resting
+/// heart rate, each beside the lifter's usual. Evidence for the readiness
+/// question, never an answer to it.
+struct LastNight: View {
+    let evidence: ReadinessEvidence
+    let showsUsual: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 4) {
+                ForEach(Array(zip(["Sleep", "HRV", "RHR"], evidence.lastTexts)), id: \.0) { label, value in
+                    HStack(alignment: .firstTextBaseline, spacing: 3) {
+                        Text(value)
+                            .font(Theme.number(18))
+                            .foregroundStyle(Theme.chalk)
+                            .monospacedDigit()
+                        Text(label.uppercased())
+                            .font(Theme.text(9, semiBold: true))
+                            .foregroundStyle(Theme.muted)
+                    }
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            if showsUsual, let usual = evidence.usualLine {
+                Text(usual)
+                    .font(Theme.text(11))
+                    .foregroundStyle(Theme.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(evidence.spoken)
     }
 }
 

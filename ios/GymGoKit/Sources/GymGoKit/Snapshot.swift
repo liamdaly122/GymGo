@@ -58,6 +58,10 @@ public struct WatchSet: Codable, Sendable, Equatable, Identifiable {
     /// Marked AMRAP on the phone. Sent only when true; nil is false. Rule 1
     /// never steps down off an AMRAP set.
     public var amrap: Bool?
+    /// The ready session only: this set as it starts on a rough day, worked
+    /// out by the phone. Nil where it starts the same, and in a session under
+    /// way (`WatchSnapshot.forReadiness` takes it off).
+    public var rough: RoughSet?
 
     /// A working set or a continuation can be a record; a warm-up never is.
     public var isTopWorkingSet: Bool { type == "working" && parentSetId == nil }
@@ -66,6 +70,14 @@ public struct WatchSet: Codable, Sendable, Equatable, Identifiable {
     /// drop does, because the phone runs the round's rest after a drop as it
     /// would after its parent.
     public var handsRestOn: Bool { type != "warmup" && (parentSetId == nil || type == "drop") }
+}
+
+/// A set's numbers and Up next on a rough day (readiness `low`). Mirrors
+/// `WatchRoughSet` in `src/domain/watch.ts`.
+public struct RoughSet: Codable, Sendable, Equatable {
+    public var weight: Double?
+    public var reps: Int?
+    public var upNext: UpNext
 }
 
 public struct DoneSet: Codable, Sendable, Equatable {
@@ -93,6 +105,9 @@ public struct WatchLift: Codable, Sendable, Equatable {
     /// Rule 1: the bottom of the rep range, which a set that fell short steps
     /// down to. Nil for freestyle, and from a build 6 phone.
     public var repLow: Int?
+    /// The ready session only: `plan` on a rough day, whose reason says the
+    /// load is 10% lighter. Nil where it is the same.
+    public var roughPlan: LiftPlan?
 }
 
 /// The engine's plan for a lift. Mirrors `WatchPlan` in `src/domain/watch.ts`.
@@ -172,6 +187,35 @@ public struct RecordMarks: Codable, Sendable, Equatable {
 }
 
 extension WatchSnapshot {
+    /// The session a ready offer starts as, for the readiness picked before
+    /// Start: the rough day the phone worked out (`WatchSet.rough`,
+    /// `WatchLift.roughPlan`) for Rough, the offer's own numbers otherwise,
+    /// and the rough day taken off either way. A choice between two answers,
+    /// not a rule: a port of `snapshotForReadiness` in src/domain/watch.ts,
+    /// held to it by fixtures/watch/readiness.json. The Crown's ladder stays:
+    /// a rough day's is the same one cut shorter.
+    public func forReadiness(_ readiness: Readiness?) -> WatchSnapshot {
+        let isRough = readiness == .low
+        var copy = self
+        copy.sets = sets.map { set in
+            var set = set
+            if isRough, let rough = set.rough {
+                set.weight = rough.weight
+                set.reps = rough.reps
+                set.upNext = rough.upNext
+            }
+            set.rough = nil
+            return set
+        }
+        copy.lifts = lifts.mapValues { lift in
+            var lift = lift
+            if isRough, let plan = lift.roughPlan { lift.plan = plan }
+            lift.roughPlan = nil
+            return lift
+        }
+        return copy
+    }
+
     /// Decodes a snapshot, refusing one from a newer phone the watch cannot read.
     public static func decode(_ data: Data) throws -> WatchSnapshot {
         let snapshot = try JSONDecoder().decode(WatchSnapshot.self, from: data)

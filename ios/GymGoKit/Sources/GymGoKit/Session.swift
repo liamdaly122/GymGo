@@ -103,14 +103,18 @@ public struct WatchSession: Codable, Sendable, Equatable {
     /// A planned session started on the wrist. The phone sent it ahead, with
     /// the workout, exercise and set IDs it will write when it replays the
     /// start; the start event goes first, so the phone has the workout before
-    /// any set arrives for it. The routine and the layout go back unchanged.
-    public static func start(from ready: WatchReady, at date: Date = Date(), eventId: String = UUID().uuidString) -> WatchSession {
-        var snapshot = ready.snapshot
+    /// any set arrives for it. The routine and the layout go back unchanged,
+    /// with the readiness picked before Start, which also says which of the
+    /// offer's two days it starts on (`WatchSnapshot.forReadiness`).
+    public static func start(
+        from ready: WatchReady, at date: Date = Date(), eventId: String = UUID().uuidString, readiness: Readiness? = nil
+    ) -> WatchSession {
+        var snapshot = ready.snapshot.forReadiness(readiness)
         snapshot.startedAt = isoString(date)
         var session = WatchSession(snapshot: snapshot)
         session.outbox = [WatchEvent(
             id: eventId, kind: .startWorkout, workoutId: snapshot.workoutId, at: isoString(date),
-            routineId: ready.routineId, layout: ready.layout
+            routineId: ready.routineId, layout: ready.layout, readiness: readiness
         )]
         return session
     }
