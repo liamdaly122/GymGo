@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { WorkoutSet } from '@/db/schema';
-import { buildWatchSnapshot, upNextFor, WATCH_FINISH, WATCH_REASON_MAX, weightLadder, type WatchEntryInput, type WatchInput } from './watch';
+import {
+  buildWatchSnapshot,
+  snapshotForReadiness,
+  upNextFor,
+  WATCH_FINISH,
+  WATCH_REASON_MAX,
+  weightLadder,
+  withRoughDay,
+  type WatchEntryInput,
+  type WatchInput,
+  type WatchSnapshot,
+} from './watch';
 import type { LoadingProfile } from './plates';
 import type { PreviousPerformance } from './previousPerformance';
 import { makeSet } from './testFactories';
@@ -296,5 +307,76 @@ describe('the weight ladder the Crown moves through', () => {
       const ladder = weightLadder(profile, 120);
       expect(ladder.every((weight, index) => index === 0 || weight > ladder[index - 1]!)).toBe(true);
     }
+  });
+});
+
+describe('a rough day, picked on the wrist before Start', () => {
+  const scaled = ' Scaled down 10% because you logged low readiness.';
+  // A pair where only A1 has a suggestion: on a rough day its numbers drop,
+  // and so does what A2's rest says is next. A third lift starts the same.
+  const day = (rough: boolean) =>
+    buildWatchSnapshot(
+      input(
+        [
+          entry('a', {
+            suggestion: rough
+              ? { weight_kg: 90, reps: 8, kind: 'add_weight', reason: `Add 2.5kg.${scaled}` }
+              : { weight_kg: 100, reps: 8, kind: 'add_weight', reason: 'Add 2.5kg.' },
+          }),
+          entry('b', { equipment: 'cable', loading: STACK, suggestion: null, sets: [todo('b', 0), todo('b', 1), todo('b', 2)] }),
+          entry('c', { suggestion: { weight_kg: 0, reps: 10, kind: 'repeat', reason: 'Hold.' }, equipment: 'bodyweight' }),
+        ],
+        [
+          { members: [0, 1], name: 'Lift a + Lift b', outline: 'Superset · Barbell + Cable' },
+          { members: [2], name: 'Lift c', outline: 'Bodyweight · 3 × 10' },
+        ],
+      ),
+    );
+  const plain = day(false);
+  const rough = day(true);
+  const offer = withRoughDay(plain, rough);
+  const withoutLadders = (snapshot: WatchSnapshot) => ({
+    ...snapshot,
+    lifts: Object.fromEntries(Object.entries(snapshot.lifts).map(([id, { ladder: _ladder, ...lift }]) => [id, lift])),
+  });
+
+  it('keeps the Crown on the plain day\'s ladder, which holds every weight of the rough day\'s', () => {
+    // A lighter suggestion reaches less far, so the rough day's ladder is the same one cut shorter.
+    expect(rough.lifts['ex-a']!.ladder.length).toBeLessThan(plain.lifts['ex-a']!.ladder.length);
+    for (const [id, lift] of Object.entries(rough.lifts)) {
+      expect(snapshotForReadiness(offer, 'low').lifts[id]!.ladder.slice(0, lift.ladder.length), id).toEqual(lift.ladder);
+    }
+  });
+
+  it('lays the rough day over each set that starts differently, Up next included, and over each plan', () => {
+    expect(offer.sets.find((set) => set.id === 'a-s0')!.rough).toEqual({
+      weight: 90, reps: 8, upNext: rough.sets.find((set) => set.id === 'a-s0')!.upNext,
+    });
+    // A2 starts the same, but its rest names A1's lighter set.
+    const partner = offer.sets.find((set) => set.id === 'b-s0')!;
+    expect(partner.weight).toBe(plain.sets.find((set) => set.id === 'b-s0')!.weight);
+    expect(partner.upNext).toEqual({ name: 'Lift a', detail: 'Set 2 of 3 · 100 × 8' });
+    expect(partner.rough).toEqual({ weight: partner.weight, reps: partner.reps, upNext: { name: 'Lift a', detail: 'Set 2 of 3 · 90 × 8' } });
+    expect(offer.lifts['ex-a']!.roughPlan).toEqual({ kind: 'add_weight', verb: 'Go up', reason: `Add 2.5kg.${scaled}` });
+  });
+
+  it('sends nothing for what starts the same: the last set before another station, unloaded work, a lift with no plan', () => {
+    const last = offer.sets.find((set) => set.id === 'b-s2')!;
+    expect(last.upNext).toEqual({ name: 'Lift c', detail: 'Bodyweight · 3 × 10' });
+    expect('rough' in last).toBe(false);
+    expect(offer.sets.filter((set) => set.exerciseId === 'ex-c').some((set) => 'rough' in set)).toBe(false);
+    expect('roughPlan' in offer.lifts['ex-b']!).toBe(false);
+    expect('roughPlan' in offer.lifts['ex-c']!).toBe(false);
+    expect(withRoughDay(plain, plain)).toEqual(plain);
+  });
+
+  it('starts on the rough day for Rough alone, and sends the rough day on with neither', () => {
+    expect(withoutLadders(snapshotForReadiness(offer, 'low'))).toEqual(withoutLadders(rough));
+    for (const readiness of ['normal', 'high', null] as const) {
+      expect(snapshotForReadiness(offer, readiness), String(readiness)).toEqual(plain);
+    }
+    const started = JSON.stringify(snapshotForReadiness(offer, 'low'));
+    expect(started).not.toContain('"rough"');
+    expect(started).not.toContain('roughPlan');
   });
 });

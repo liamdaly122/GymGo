@@ -33,6 +33,7 @@ import { buildPlan } from '@/domain/programmes/plan';
 import { localIsoDate } from '@/domain/schedule';
 import { parseStartLayout, type StartLayout } from '@/domain/startLayout';
 import type { Equipment } from '@/domain/types';
+import { snapshotForReadiness, type WatchSnapshot } from '@/domain/watch';
 import type { WatchContext, WatchReady } from '@/domain/watchProtocol';
 import { stationName, stationOutline } from '@/features/workout/outline';
 
@@ -500,7 +501,8 @@ describe('a session laid out for the watch', () => {
     const live = (await context()).live!;
 
     const without = (snapshot: typeof live) => ({ ...snapshot, sentAt: '', startedAt: '' });
-    expect(without(live)).toEqual(without(ready.snapshot));
+    // Started with nothing picked: the offer's own day, its rough day left behind.
+    expect(without(live)).toEqual(without(snapshotForReadiness(ready.snapshot, null)));
     expect(live.workoutId).toBe(ready.snapshot.workoutId);
 
     // And the deload really did reach it: off the block, the same lift would ask for more.
@@ -509,6 +511,71 @@ describe('a session laid out for the watch', () => {
     const offBlock = (await suggestionFor({ ...replayed, plan_id: null, plan_week: null }, firstLift))!;
     expect(inBlock.weight_kg).toBeLessThan(offBlock.weight_kg);
     expect(ready.snapshot.sets[0]).toMatchObject({ weight: inBlock.weight_kg, source: 'suggestion' });
+  });
+
+  describe('with readiness picked on the wrist before Start', () => {
+    /** Today's session, with history on its first lift so a rough day has a suggestion to make lighter. */
+    async function readyWithHistory(): Promise<{ ready: WatchReady; firstLift: string }> {
+      const { routineId } = await blockToday();
+      const firstLift = (await db.routine_exercises.where({ routine_id: routineId }).toArray()).sort((a, b) => a.position - b.position)[0]!.exercise_id;
+      const earlier = await startFreestyleWorkout();
+      const we = await addExerciseToWorkout(earlier, firstLift);
+      for (let index = 0; index < 3; index += 1) await completeSetWith(await addSet(we), { weight_kg: 100, reps: 10 });
+      await finishWorkout(earlier);
+      return { ready: await readyNow(), firstLift };
+    }
+
+    const without = (snapshot: WatchSnapshot) => ({
+      ...snapshot,
+      sentAt: '',
+      startedAt: '',
+      lifts: Object.fromEntries(Object.entries(snapshot.lifts).map(([id, { ladder: _ladder, ...lift }]) => [id, lift])),
+    });
+
+    it('offers a rough day: each suggested load 10% lighter, said so in the plan', async () => {
+      const { ready, firstLift } = await readyWithHistory();
+      const first = ready.snapshot.sets.find((set) => set.exerciseId === firstLift)!;
+      expect(first.rough!.weight!).toBeLessThan(first.weight!);
+      expect(first.rough!.weight!).toBeGreaterThanOrEqual(first.weight! * 0.9 - 2.5);
+      expect(first.rough!.reps).toBe(first.reps);
+      expect(ready.snapshot.lifts[firstLift]!.roughPlan!.reason).toMatch(/low readiness/);
+      expect(ready.snapshot.lifts[firstLift]!.plan!.reason).not.toMatch(/low readiness/);
+    });
+
+    it('writes Rough, and the phone then shows exactly the rough day the watch started on', async () => {
+      const { ready, firstLift } = await readyWithHistory();
+      expect(await applyWatchEvent({ ...startOf(ready), readiness: 'low' })).toBe('applied');
+      expect((await db.workouts.get(ready.snapshot.workoutId))!.readiness).toBe('low');
+
+      const live = (await context()).live!;
+      const started = snapshotForReadiness(ready.snapshot, 'low');
+      expect(without(live)).toEqual(without(started));
+      // The Crown's ladder is the plain day's, which holds every rung of the rough day's.
+      for (const [id, lift] of Object.entries(live.lifts)) {
+        expect(started.lifts[id]!.ladder.slice(0, lift.ladder.length), id).toEqual(lift.ladder);
+      }
+      expect(live.sets.find((set) => set.exerciseId === firstLift)!.weight).toBe(
+        ready.snapshot.sets.find((set) => set.exerciseId === firstLift)!.rough!.weight,
+      );
+    });
+
+    it('writes OK and Good as answered, and neither changes a number', async () => {
+      for (const readiness of ['normal', 'high'] as const) {
+        await Promise.all(db.tables.map((table) => table.clear()));
+        await seedIfEmpty();
+        const { ready } = await readyWithHistory();
+        await applyWatchEvent({ ...startOf(ready), readiness });
+        expect((await db.workouts.get(ready.snapshot.workoutId))!.readiness, readiness).toBe(readiness);
+        expect(without((await context()).live!), readiness).toEqual(without(snapshotForReadiness(ready.snapshot, null)));
+      }
+    });
+
+    it('reads anything else as no answer, and still starts', async () => {
+      const { ready } = await readyWithHistory();
+      const odd = { ...startOf(ready), readiness: 'shattered' } as unknown as WatchEvent;
+      expect(await applyWatchEvent(odd)).toBe('applied');
+      expect((await db.workouts.get(ready.snapshot.workoutId))!.readiness).toBeNull();
+    });
   });
 
   it('writes the layout as it is: its IDs, the time Start was pressed, the slot it was offered, all queued', async () => {

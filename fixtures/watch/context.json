@@ -456,6 +456,14 @@
                 "upNext": {
                   "name": "Barbell Bench Press",
                   "detail": "Set 2 of 4 · 82.5 × 8"
+                },
+                "rough": {
+                  "weight": 72.5,
+                  "reps": 8,
+                  "upNext": {
+                    "name": "Barbell Bench Press",
+                    "detail": "Set 2 of 4 · 72.5 × 8"
+                  }
                 }
               },
               {
@@ -475,6 +483,14 @@
                 "upNext": {
                   "name": "Barbell Bench Press",
                   "detail": "Set 3 of 4 · 82.5 × 8"
+                },
+                "rough": {
+                  "weight": 72.5,
+                  "reps": 8,
+                  "upNext": {
+                    "name": "Barbell Bench Press",
+                    "detail": "Set 3 of 4 · 72.5 × 8"
+                  }
                 }
               },
               {
@@ -494,6 +510,14 @@
                 "upNext": {
                   "name": "Barbell Bench Press",
                   "detail": "Set 4 of 4 · 82.5 × 8"
+                },
+                "rough": {
+                  "weight": 72.5,
+                  "reps": 8,
+                  "upNext": {
+                    "name": "Barbell Bench Press",
+                    "detail": "Set 4 of 4 · 72.5 × 8"
+                  }
                 }
               },
               {
@@ -513,6 +537,14 @@
                 "upNext": {
                   "name": "Cable Crossover + Side Lateral Raise",
                   "detail": "Superset · Cable + Dumbbell"
+                },
+                "rough": {
+                  "weight": 72.5,
+                  "reps": 8,
+                  "upNext": {
+                    "name": "Cable Crossover + Side Lateral Raise",
+                    "detail": "Superset · Cable + Dumbbell"
+                  }
                 }
               },
               {
@@ -532,6 +564,14 @@
                 "upNext": {
                   "name": "Side Lateral Raise",
                   "detail": "Set 1 of 4"
+                },
+                "rough": {
+                  "weight": 20,
+                  "reps": 12,
+                  "upNext": {
+                    "name": "Side Lateral Raise",
+                    "detail": "Set 1 of 4"
+                  }
                 }
               },
               {
@@ -551,6 +591,14 @@
                 "upNext": {
                   "name": "Cable Crossover",
                   "detail": "Set 2 of 4 · 25 × 12"
+                },
+                "rough": {
+                  "weight": null,
+                  "reps": null,
+                  "upNext": {
+                    "name": "Cable Crossover",
+                    "detail": "Set 2 of 4 · 20 × 12"
+                  }
                 }
               },
               {
@@ -570,6 +618,14 @@
                 "upNext": {
                   "name": "Side Lateral Raise",
                   "detail": "Set 2 of 4"
+                },
+                "rough": {
+                  "weight": 20,
+                  "reps": 12,
+                  "upNext": {
+                    "name": "Side Lateral Raise",
+                    "detail": "Set 2 of 4"
+                  }
                 }
               },
               {
@@ -589,6 +645,14 @@
                 "upNext": {
                   "name": "Cable Crossover",
                   "detail": "Set 3 of 4 · 25 × 12"
+                },
+                "rough": {
+                  "weight": null,
+                  "reps": null,
+                  "upNext": {
+                    "name": "Cable Crossover",
+                    "detail": "Set 3 of 4 · 20 × 12"
+                  }
                 }
               },
               {
@@ -608,6 +672,14 @@
                 "upNext": {
                   "name": "Side Lateral Raise",
                   "detail": "Set 3 of 4"
+                },
+                "rough": {
+                  "weight": 20,
+                  "reps": 12,
+                  "upNext": {
+                    "name": "Side Lateral Raise",
+                    "detail": "Set 3 of 4"
+                  }
                 }
               },
               {
@@ -627,6 +699,14 @@
                 "upNext": {
                   "name": "Cable Crossover",
                   "detail": "Set 4 of 4 · 25 × 12"
+                },
+                "rough": {
+                  "weight": null,
+                  "reps": null,
+                  "upNext": {
+                    "name": "Cable Crossover",
+                    "detail": "Set 4 of 4 · 20 × 12"
+                  }
                 }
               },
               {
@@ -646,6 +726,14 @@
                 "upNext": {
                   "name": "Side Lateral Raise",
                   "detail": "Set 4 of 4"
+                },
+                "rough": {
+                  "weight": 20,
+                  "reps": 12,
+                  "upNext": {
+                    "name": "Side Lateral Raise",
+                    "detail": "Set 4 of 4"
+                  }
                 }
               },
               {
@@ -762,7 +850,12 @@
                     }
                   ]
                 },
-                "repLow": 6
+                "repLow": 6,
+                "roughPlan": {
+                  "kind": "add_weight",
+                  "verb": "Go up",
+                  "reason": "You hit 10 on every set at 80kg. Add 2.5kg. Scaled down 10% because you logged low readiness."
+                }
               },
               "ex-fly": {
                 "name": "Cable Crossover",
@@ -796,7 +889,12 @@
                   "reason": "Last time 25kg × 11. Go for 12."
                 },
                 "lastTime": null,
-                "repLow": 10
+                "repLow": 10,
+                "roughPlan": {
+                  "kind": "add_reps",
+                  "verb": "More reps",
+                  "reason": "Last time 25kg × 11. Go for 12. Scaled down 10% because you logged low readiness."
+                }
               },
               "ex-raise": {
                 "name": "Side Lateral Raise",
