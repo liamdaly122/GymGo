@@ -123,7 +123,7 @@ Each is written up there with how it would be built. Two were built on 21
 October 2026 and have left this list: readiness on the watch before Start,
 and effort after a workout saved to Apple Health (`CLAUDE.md`, "Readiness
 before Start, and effort after it"; device test list in
-`docs/ios-guide.md`, 9.11). The other two are not started:
+`docs/ios-guide.md`, 9.12). The other two are not started:
 
 - **Spot a lift stuck for three sessions and suggest a way out.** Coach brain 5.
   Rotating a main lift's variant to get out of a stall changes the block rule,

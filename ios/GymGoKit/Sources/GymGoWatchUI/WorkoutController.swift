@@ -409,18 +409,27 @@ public final class WorkoutController: NSObject {
 
     // MARK: - After the workout: how hard it felt
 
+    /// What became of an effort score.
+    public enum EffortWrite: Sendable, Equatable {
+        case saved
+        /// GymGo may not write effort scores: turned off in Health.
+        case notAllowed
+        /// No saved workout to relate it to yet, or Health did not answer.
+        case failed
+    }
+
     /// Saves how hard the workout felt (1–10) to Health as its effort score,
     /// related to the workout saved for this GymGo workout, where Fitness
-    /// shows it as it shows a rating made in Apple's own Workout app. The
-    /// score written before for it (`previous`) is taken off, so a change of
-    /// mind leaves one. The new sample's ID, or nil when Health would not
-    /// take it: not allowed, no saved workout to relate it to, or a failure.
-    public func saveEffort(score: Int, for workoutId: String, replacing previous: String?) async -> String? {
+    /// shows it as it shows a rating made in Apple's own Workout app. Every
+    /// other effort score GymGo wrote for that workout goes, so one stays
+    /// whatever came before: a change of mind, or a write that timed out
+    /// here and landed in Health all the same.
+    public func saveEffort(score: Int, for workoutId: String) async -> EffortWrite {
         #if os(watchOS)
-        guard HKHealthStore.isHealthDataAvailable() else { return nil }
+        guard HKHealthStore.isHealthDataAvailable() else { return .notAllowed }
         let type = HKQuantityType(.workoutEffortScore)
-        guard healthStore.authorizationStatus(for: type) == .sharingAuthorized,
-              let workout = await savedWorkout(workoutId) else { return nil }
+        guard healthStore.authorizationStatus(for: type) == .sharingAuthorized else { return .notAllowed }
+        guard let workout = await savedWorkout(workoutId) else { return .failed }
         // An effort score cannot be saved on its own: relating it to its
         // workout is what saves it.
         let sample = HKQuantitySample(
@@ -433,22 +442,12 @@ public final class WorkoutController: NSObject {
         }
         guard related else {
             lastError = "The effort score was not saved to Health"
-            return nil
+            return .failed
         }
-        if let previous, let old = await effortSample(previous) {
-            _ = await withTimeout(10, otherwise: false) {
-                do {
-                    _ = try await store.unrelateWorkoutEffortSample(old, from: workout, activity: nil)
-                    try await store.delete(old)
-                    return true
-                } catch {
-                    return false
-                }
-            }
-        }
-        return sample.uuid.uuidString
+        await removeEfforts(of: workout, keeping: sample.uuid)
+        return .saved
         #else
-        return nil
+        return .notAllowed
         #endif
     }
 
@@ -498,15 +497,27 @@ public final class WorkoutController: NSObject {
         return await withTimeout(5, otherwise: nil as HKWorkout?) { try? await query.result(for: store).first }
     }
 
-    /// An effort score this app saved, by its ID.
-    private func effortSample(_ id: String) async -> HKQuantitySample? {
-        guard let uuid = UUID(uuidString: id) else { return nil }
+    /// Every effort score GymGo wrote for this workout but `keep`, unrelated
+    /// and deleted: found by starting when the workout started, as each was
+    /// written, so one a timeout left unrelated goes too. Not by its end:
+    /// HealthKit's strict end is exclusive, and each ends when the workout
+    /// does. Another app's, or one typed in Fitness, is never touched.
+    private func removeEfforts(of workout: HKWorkout, keeping keep: UUID) async {
+        let ours = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForSamples(withStart: workout.startDate, end: workout.endDate, options: .strictStartDate),
+            HKQuery.predicateForObjects(from: .default()),
+        ])
         let query = HKSampleQueryDescriptor(
-            predicates: [.quantitySample(type: HKQuantityType(.workoutEffortScore), predicate: HKQuery.predicateForObject(with: uuid))],
-            sortDescriptors: [], limit: 1
+            predicates: [.quantitySample(type: HKQuantityType(.workoutEffortScore), predicate: ours)], sortDescriptors: []
         )
         let store = healthStore
-        return await withTimeout(5, otherwise: nil as HKQuantitySample?) { try? await query.result(for: store).first }
+        let found = await withTimeout(5, otherwise: [HKQuantitySample]()) { (try? await query.result(for: store)) ?? [] }
+        for old in found where old.uuid != keep {
+            _ = await withTimeout(10, otherwise: false) {
+                _ = try? await store.unrelateWorkoutEffortSample(old, from: workout, activity: nil)
+                return (try? await store.delete(old)) != nil
+            }
+        }
     }
 
     /// One kind of reading over a window, in `unit`.

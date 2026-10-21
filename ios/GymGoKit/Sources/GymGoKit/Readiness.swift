@@ -78,10 +78,13 @@ public struct ReadinessEvidence: Codable, Sendable, Equatable {
     /// Asleep spans this close together are one night: waking in the night
     /// does not end it.
     public static let nightGap: TimeInterval = 2 * 3600
+    /// Less sleep than this is a nap, not a night.
+    public static let nightAtLeast: TimeInterval = 3 * 3600
 
     /// When Health was read.
     public var readAt: Date
-    /// Seconds asleep, the longest night that ended in the 24 hours before.
+    /// Seconds asleep last night: the latest night that ended in the 24
+    /// hours before.
     public var sleep: Figure
     /// Heart rate variability (SDNN, ms), the average of the readings taken
     /// while asleep that night.
@@ -157,10 +160,11 @@ private func average(_ values: [Double]) -> Double? {
 extension ReadinessEvidence {
     /// Last night and the usual, from what Health holds for the last 31 days.
     ///
-    /// - Sleep: the night with the most sleep among those that ended in the
-    ///   24 hours before `now` (so a nap never stands in for the night), and
-    ///   the usual night's: each of the 30 days before it, the longest night
-    ///   that ended that day, averaged.
+    /// - Sleep: the latest night with three hours' sleep or more among those
+    ///   that ended in the 24 hours before `now`, so neither an afternoon nap
+    ///   nor yesterday's lie-in stands in for it (with none that long, the
+    ///   longest there is); and the usual night's: each of the 30 days before
+    ///   it, the longest night that ended that day, averaged.
     /// - Heart rate variability: the average of the readings taken during
     ///   last night, and of each earlier usual night's the same way. No night,
     ///   no figure: daytime readings are not comparable.
@@ -171,7 +175,8 @@ extension ReadinessEvidence {
         now: Date, timeZone: TimeZone = .current
     ) -> ReadinessEvidence {
         let all = nights(asleep, now: now)
-        let lastNight = all.filter { now.timeIntervalSince($0.end) <= 24 * 3600 }.max { $0.asleep < $1.asleep }
+        let recent = all.filter { now.timeIntervalSince($0.end) <= 24 * 3600 }
+        let lastNight = recent.last { $0.asleep >= nightAtLeast } ?? recent.max { $0.asleep < $1.asleep }
         let cutoff = lastNight?.start ?? now.addingTimeInterval(-24 * 3600)
         let since = cutoff.addingTimeInterval(-Double(usualDays) * 24 * 3600)
 

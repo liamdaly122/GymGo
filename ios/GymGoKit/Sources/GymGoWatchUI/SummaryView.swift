@@ -74,6 +74,9 @@ struct SummaryView: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// The rating picked for this workout, and whether Health has it.
+    private var rating: EffortRating? { store.state.rating(for: summary.workoutId) }
+
     /// How hard it felt: one rating for the whole session, saved to Health
     /// as the workout's effort score (Easy 3, Solid 6, Max 9), and nowhere else.
     private var effort: some View {
@@ -83,7 +86,7 @@ struct SummaryView: View {
                 .textCase(.uppercase)
                 .foregroundStyle(Theme.muted)
                 .accessibilityHidden(true)
-            ChoiceRow(choices: SessionEffort.allCases, picked: summary.effort, label: \.label, height: 30) {
+            ChoiceRow(choices: SessionEffort.allCases, picked: rating?.picked, label: \.label, height: 30) {
                 store.rateEffort($0)
             }
             .accessibilityElement(children: .contain)
@@ -96,11 +99,13 @@ struct SummaryView: View {
         switch summary.health {
         case .saving: return "Saving to Health…"
         case .saved:
-            if let effort = summary.effortInHealth { return "Saved to Health · effort \(effort.score)" }
-            if summary.effort != nil, store.effortNotSaved == summary.workoutId {
-                return "Saved to Health. Effort not saved: turn on Workout Effort for GymGo in the Health app."
+            if let rating, rating.isSettled { return "Saved to Health · effort \(rating.picked.score)" }
+            guard rating != nil, let problem = store.effortProblem, problem.workoutId == summary.workoutId else {
+                return "Saved to Health"
             }
-            return "Saved to Health"
+            return problem.write == .notAllowed
+                ? "Saved to Health. Effort not saved: turn on Workout Effort Score for GymGo in Health."
+                : "Saved to Health. Effort not saved yet: GymGo tries again next time it opens."
         case .notSaved: return "Not saved to Health. Your sets are safe on iPhone."
         case .off:
             switch store.workout.authorization {

@@ -114,23 +114,20 @@ public final class WatchSessionStore {
     /// Reads last night's figures; nil reads Health (`WorkoutController.readEvidence`).
     /// The tests, where HealthKit is compiled out, set it.
     @ObservationIgnored var readEvidence: (@MainActor (Date) async -> ReadinessEvidence?)?
-    /// When Health was last read for them, and whether a read is on its way.
+    /// When Health was last read for them, whether a read is on its way, and
+    /// whether another was asked for while it was.
     @ObservationIgnored private var evidenceReadAt: Date?
     @ObservationIgnored private var readingEvidence = false
+    @ObservationIgnored private var readEvidenceAgain = false
     /// Last night's figures are read again no more often than this.
     static let evidenceInterval: TimeInterval = 10 * 60
 
     /// Writes an effort score to Health; nil writes it through
     /// `WorkoutController.saveEffort`. The tests set it.
-    @ObservationIgnored var writeEffort: (@MainActor (_ score: Int, _ workoutId: String, _ replacing: String?) async -> String?)?
-    /// The workout whose rating Health would not take, for the Done page to say so.
-    public private(set) var effortNotSaved: String?
-    /// Ratings written to Health while the app runs, by workout: a write in
-    /// flight can land after Done has closed the summary that would record it.
-    @ObservationIgnored private var effortsWritten: [String: SavedEffort] = [:]
-    /// Summaries closed with a rating Health does not have yet, written once
-    /// the Health queue reaches them.
-    @ObservationIgnored private var closedWithEffort: [String: WatchSummary] = [:]
+    @ObservationIgnored var writeEffort: (@MainActor (_ score: Int, _ workoutId: String) async -> WorkoutController.EffortWrite)?
+    /// Why Health has not got a workout's rating, for the Done page to say:
+    /// the workout, and what the last write came to.
+    public private(set) var effortProblem: (workoutId: String, write: WorkoutController.EffortWrite)?
 
     // MARK: - What the screens read
 
@@ -407,14 +404,9 @@ public final class WatchSessionStore {
         reportIfChanged()
     }
 
-    /// Done on the Done page. A rating Health does not have yet is still
-    /// written: the summary goes, the rating waits its turn on the Health queue.
+    /// Done on the Done page. A rating Health does not have yet is kept in
+    /// the state apart from the summary, and still written.
     public func closeSummary() {
-        if let summary = state.summary, summary.effort != nil, summary.effortInHealth == nil {
-            closedWithEffort[summary.workoutId] = summary
-            let workoutId = summary.workoutId
-            health { await self.settleEffort(workoutId) }
-        }
         state.closeSummary()
         save()
     }
@@ -432,13 +424,24 @@ public final class WatchSessionStore {
     }
 
     /// Last night's figures, read again from Health while there is a session
-    /// to start, at most every 10 minutes. On the Health queue, so the first
-    /// read after the app asks for Health reads what was just allowed.
+    /// to start, at most every 10 minutes once there are figures to show. On
+    /// the Health queue, behind any permission question asked first. Asked
+    /// for while a read is on its way (the Today page can ask before the app
+    /// has put its permission question on the queue), it reads again after
+    /// that one, so what was just allowed is read.
     public func refreshEvidence() {
         let now = Date()
-        guard state.session == nil, state.home?.ready != nil, !readingEvidence else { return }
+        guard state.session == nil, state.todayCard(now: now).canStart else { return }
+        guard !readingEvidence else {
+            readEvidenceAgain = true
+            return
+        }
         if let last = evidenceReadAt, now.timeIntervalSince(last) < Self.evidenceInterval,
-           state.evidence?.isCurrent(now: now) == true { return }
+           state.evidence(now: now) != nil { return }
+        readLastNight()
+    }
+
+    private func readLastNight() {
         readingEvidence = true
         health {
             let read: ReadinessEvidence?
@@ -453,49 +456,46 @@ public final class WatchSessionStore {
             }
             self.evidenceReadAt = Date()
             self.readingEvidence = false
+            if self.readEvidenceAgain {
+                self.readEvidenceAgain = false
+                self.readLastNight()
+            }
         }
     }
 
     // MARK: - Effort, after the workout
 
-    /// Easy, Solid or Max on the Done page: kept on the summary, and saved to
+    /// Easy, Solid or Max on the Done page: kept in the state, and saved to
     /// Health as the workout's effort score once Health has the workout.
     public func rateEffort(_ effort: SessionEffort) {
         touched()
         guard let summary = state.summary, summary.canRateEffort else { return }
-        state.updateSummary { $0.effort = effort }
-        if effortNotSaved == summary.workoutId { effortNotSaved = nil }
+        state.rate(effort, workoutId: summary.workoutId, at: Date())
+        if effortProblem?.workoutId == summary.workoutId { effortProblem = nil }
         save()
         let workoutId = summary.workoutId
         health { await self.settleEffort(workoutId) }
     }
 
-    /// Writes the rating picked for a workout to Health, replacing the one
-    /// this app wrote for it before. Reads the pick when it runs, so a quick
-    /// change of mind is written once.
+    /// Writes a workout's rating to Health until Health has the latest pick:
+    /// one changed while a write was on its way is written next, over it.
+    /// Stops at the first write Health will not take, which the Done page
+    /// says, and which is tried again when the app next comes to the front.
     private func settleEffort(_ workoutId: String) async {
-        let showing = state.summary?.workoutId == workoutId ? state.summary : nil
-        guard let summary = showing ?? closedWithEffort[workoutId], let effort = summary.effort else { return }
-        let written = effortsWritten[workoutId] ?? summary.savedEffort
-        guard written?.effort != effort else {
-            closedWithEffort[workoutId] = nil
-            return
-        }
-        let sampleId: String?
-        if let writeEffort {
-            sampleId = await writeEffort(effort.score, workoutId, written?.sampleId)
-        } else {
-            sampleId = await workout.saveEffort(score: effort.score, for: workoutId, replacing: written?.sampleId)
-        }
-        closedWithEffort[workoutId] = nil
-        guard let sampleId else {
-            if state.summary?.workoutId == workoutId { effortNotSaved = workoutId }
-            return
-        }
-        let saved = SavedEffort(effort: effort, sampleId: sampleId)
-        effortsWritten[workoutId] = saved
-        if state.summary?.workoutId == workoutId {
-            state.updateSummary { $0.savedEffort = saved }
+        while let rating = state.rating(for: workoutId), !rating.isSettled {
+            let picked = rating.picked
+            let write: WorkoutController.EffortWrite
+            if let writeEffort {
+                write = await writeEffort(picked.score, workoutId)
+            } else {
+                write = await workout.saveEffort(score: picked.score, for: workoutId)
+            }
+            guard write == .saved else {
+                effortProblem = (workoutId, write)
+                return
+            }
+            if effortProblem?.workoutId == workoutId { effortProblem = nil }
+            state.ratingSaved(picked, workoutId: workoutId)
             save()
         }
     }
@@ -564,8 +564,8 @@ public final class WatchSessionStore {
                 await self.startHealth(for: session.workoutId)
             }
             await self.settleSavingSummary()
-            // A rating Health would not take, or that a relaunch cut off.
-            if let summary = self.state.summary { await self.settleEffort(summary.workoutId) }
+            // Ratings Health would not take, or that a relaunch cut off.
+            for rating in self.state.unsettledRatings(now: Date()) { await self.settleEffort(rating.workoutId) }
             await self.restAlerts.requestPermissionOnce()
             await self.restAlerts.refreshPermission()
         }
@@ -611,9 +611,13 @@ public final class WatchSessionStore {
         }
     }
 
-    /// Waits for everything on the Health queue so far. Internal for the tests.
+    /// Waits until the Health queue is empty, including work the queue
+    /// itself put on it. Internal for the tests.
     func healthQueueIdle() async {
-        await healthChain?.value
+        while let chain = healthChain {
+            await chain.value
+            if healthChain == chain { return }
+        }
     }
 
     #if !os(watchOS)

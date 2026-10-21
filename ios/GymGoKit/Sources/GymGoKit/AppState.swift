@@ -35,11 +35,6 @@ public struct WatchSummary: Codable, Sendable, Equatable {
     public var averageHeartRate: Double?
     public var activeKcal: Double?
     public var health: Health
-    /// How hard it felt, picked on the Done page. Nil until picked, and in
-    /// a summary saved before build 10.
-    public var effort: SessionEffort?
-    /// The rating Health holds for this workout, once written.
-    public var savedEffort: SavedEffort?
 
     public var duration: TimeInterval {
         max(0, WatchSession.date(endedAt).timeIntervalSince(WatchSession.date(startedAt)))
@@ -175,6 +170,9 @@ public struct WatchAppState: Codable, Sendable, Equatable {
     /// readiness question. Kept so the page opens with them rather than
     /// moving Start down a moment later; shown only on the day they were read.
     public private(set) var evidence: ReadinessEvidence?
+    /// Ratings from the Done page, oldest first (`Effort.swift`): kept apart
+    /// from the summary until Health has them, and a while after.
+    public private(set) var ratings: [EffortRating] = []
 
     public init() {}
 
@@ -205,7 +203,7 @@ public struct WatchAppState: Codable, Sendable, Equatable {
     enum CodingKeys: String, CodingKey {
         case lastSentAt, home, settings, phoneClaim, liveWorkoutId, session, owner, seenPhoneClaim, usedReadyKeys
         case endedWorkouts, discardedHere, startedFrom, lastEnded, lastEndedStartedAt, pending, rest, lastRecord, summary, seq, undo
-        case handOffFrom, readinessPick, evidence
+        case handOffFrom, readinessPick, evidence, ratings
     }
 
     /// Reads a state saved by any earlier build: fields added since default.
@@ -234,6 +232,7 @@ public struct WatchAppState: Codable, Sendable, Equatable {
         handOffFrom = try c.decodeIfPresent(String.self, forKey: .handOffFrom)
         readinessPick = try c.decodeIfPresent(ReadinessPick.self, forKey: .readinessPick)
         evidence = try c.decodeIfPresent(ReadinessEvidence.self, forKey: .evidence)
+        ratings = try c.decodeIfPresent([EffortRating].self, forKey: .ratings) ?? []
     }
 
     // MARK: - What the screens read
@@ -569,6 +568,23 @@ public struct WatchAppState: Codable, Sendable, Equatable {
 
     public mutating func closeSummary() {
         summary = nil
+    }
+
+    // MARK: - Effort, after the workout
+
+    /// Easy, Solid or Max picked for a workout: the newest pick wins, and
+    /// what Health has is kept until it is written over.
+    public mutating func rate(_ effort: SessionEffort, workoutId: String, at date: Date) {
+        let saved = rating(for: workoutId)?.saved
+        ratings.removeAll { $0.workoutId == workoutId }
+        ratings.append(EffortRating(workoutId: workoutId, picked: effort, saved: saved, pickedAt: date))
+        if ratings.count > EffortRating.kept { ratings.removeFirst(ratings.count - EffortRating.kept) }
+    }
+
+    /// Health has this rating for the workout now.
+    public mutating func ratingSaved(_ effort: SessionEffort, workoutId: String) {
+        guard let index = ratings.lastIndex(where: { $0.workoutId == workoutId }) else { return }
+        ratings[index].saved = effort
     }
 
     // MARK: - Readiness, before Start

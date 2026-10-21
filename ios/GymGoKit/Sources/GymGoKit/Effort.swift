@@ -32,18 +32,33 @@ public enum SessionEffort: String, Codable, Sendable, CaseIterable {
     }
 }
 
-/// The effort score Health holds for a workout, written by this app: which
-/// rating, and its sample, so a change of mind replaces it rather than adding
-/// a second.
-public struct SavedEffort: Codable, Sendable, Equatable {
-    public var effort: SessionEffort
-    /// The Health sample's UUID.
-    public var sampleId: String
+/// One workout's rating: what was picked, and what Health has. Kept in the
+/// watch's state apart from the Done page's summary, so neither Done nor a
+/// new session starting can lose a rating Health does not have yet.
+public struct EffortRating: Codable, Sendable, Equatable {
+    public var workoutId: String
+    /// The latest pick on the Done page.
+    public var picked: SessionEffort
+    /// What Health holds, as far as the watch knows; nil until written.
+    public var saved: SessionEffort?
+    /// When it was last picked: one Health would not take is tried again
+    /// for `EffortRating.retryFor`.
+    public var pickedAt: Date
 
-    public init(effort: SessionEffort, sampleId: String) {
-        self.effort = effort
-        self.sampleId = sampleId
+    public init(workoutId: String, picked: SessionEffort, saved: SessionEffort? = nil, pickedAt: Date) {
+        self.workoutId = workoutId
+        self.picked = picked
+        self.saved = saved
+        self.pickedAt = pickedAt
     }
+
+    /// Health has the latest pick.
+    public var isSettled: Bool { saved == picked }
+
+    /// How long a rating Health would not take is tried again.
+    public static let retryFor: TimeInterval = 7 * 24 * 3600
+    /// How many ratings the state keeps.
+    public static let kept = 20
 }
 
 extension WatchSummary {
@@ -51,10 +66,17 @@ extension WatchSummary {
     /// being saved, or saved. A rating picked while it saves is written once
     /// it has.
     public var canRateEffort: Bool { health == .saving || health == .saved }
+}
 
-    /// The rating Health has now, when it is the one picked.
-    public var effortInHealth: SessionEffort? {
-        guard let effort, savedEffort?.effort == effort else { return nil }
-        return effort
+extension WatchAppState {
+    /// The rating picked for a workout, if any.
+    public func rating(for workoutId: String) -> EffortRating? {
+        ratings.last { $0.workoutId == workoutId }
+    }
+
+    /// Ratings Health does not have yet, picked in the last week: tried
+    /// again whenever the app comes to the front.
+    public func unsettledRatings(now: Date) -> [EffortRating] {
+        ratings.filter { !$0.isSettled && now.timeIntervalSince($0.pickedAt) <= EffortRating.retryFor }
     }
 }

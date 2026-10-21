@@ -485,14 +485,17 @@ through `HKHealthStore.startWatchApp`.
   nothing about today. The Action button's start uses the pick.
 - **Last night's sleep, HRV and resting heart rate sit under the answers**,
   each over its 30-day usual (`ReadinessEvidence.from` in GymGoKit): the
-  night with the most sleep that ended in the last 24 hours, the HRV
-  readings taken during it, and Health's latest resting heart rate. They are
+  latest night of three hours' sleep or more that ended in the last 24 hours
+  (neither a nap nor yesterday's lie-in), the HRV readings taken during it,
+  and Health's latest resting heart rate. They are
   shown and never acted on. The watch never picks for the lifter: a session
   called rough is left out of the failure count, so a pick made for them
   could hold a deload off. They are kept in the watch's state so Today opens
   with them, shown only on the day they were read, and a read that finds
-  nothing keeps that day's. Below a 45 mm screen the usuals give way, and on
-  a 40 mm the figures, so Start stays whole.
+  nothing keeps that day's. Read at most every 10 minutes once there are
+  figures to show; one asked for while a read is on its way runs after it,
+  behind the app's Health question. Below a 45 mm screen the usuals give
+  way, and on a 40 mm the figures, so Start stays whole.
 - **Easy, Solid and Max on the Done page rate the whole session**, saved to
   Apple Health as the workout's effort score: 3, 6 and 9 (Fitness labels 1–3
   Easy, 4–6 Moderate, 7–8 Hard, 9–10 All Out, and adds it to Training Load).
@@ -500,10 +503,15 @@ through `HKHealthStore.startWatchApp`.
   and never `sets.rir`, which `loggedRir` reads set by set. An effort score
   cannot be saved on its own: relating it to the saved workout
   (`relateWorkoutEffortSample`, activity nil) is what saves it, and that needs
-  the type shared and read. A change of mind unrelates and deletes the score
-  written before, so one stays; a rating made while the workout saves waits
-  its turn on the Health queue; Done never loses one; a refusal says so and
-  is tried again on the next wake.
+  the type shared and read. Each write then unrelates and deletes every other
+  effort score GymGo wrote for that workout (found by the workout's span and
+  GymGo's source), so one stays, even after a write that timed out and
+  landed anyway. A rating lives in the watch's state apart from the summary
+  (`EffortRating`) and is written until Health has the latest pick: a pick
+  changed while a write is on its way is written next, and neither Done nor
+  a new session loses one. One Health will not take is tried again whenever
+  the app comes to the front, for a week, and the Done page says why
+  (Health turned off for it, or not yet).
 - Health asks again on the first foreground after an update that adds a
   type (`statusForAuthorizationRequest`). watchOS 27 also asks how much
   history to share: 30 days is enough for the usuals.

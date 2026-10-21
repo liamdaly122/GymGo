@@ -200,7 +200,7 @@ private let restingReadings: [HealthReading] = [
     reading(-40 * 24, 70, lasting: 23),           // too old
 ]
 
-@Test func lastNightIsTheLongestNightToEndInTheDayBefore() {
+@Test func lastNightIsTheLatestNightToEndInTheDayBefore() {
     let evidence = ReadinessEvidence.from(asleep: spans, hrv: hrvReadings, restingHeartRate: restingReadings, now: base, timeZone: london)
     #expect(evidence.sleep.last == 6 * hour + 10 * 60)
     #expect(evidence.sleep.usual == 7 * hour + 20 * 60)
@@ -213,6 +213,23 @@ private let restingReadings: [HealthReading] = [
     #expect(evidence.lastTexts == ["6:10", "38", "58"])
     #expect(evidence.usualLine == "usual 7:20 · 52 · 54")
     #expect(evidence.spoken == "Last night. Slept 6 hours 10 minutes, usual 7 hours 20 minutes. Heart rate variability 38 milliseconds, usual 52 milliseconds. Resting heart rate 58 beats a minute, usual 54 beats a minute")
+}
+
+/// Read on a Monday morning: Sunday's 10-hour lie-in ended 22 hours before,
+/// inside the day, but last night is Sunday night's short one.
+@Test func lastNightIsNotYesterdaysLieIn() {
+    let lieIn = asleep(-32, -22)
+    let sundayNight = asleep(-8, -1.25)
+    let evidence = ReadinessEvidence.from(
+        asleep: [lieIn, sundayNight], hrv: [reading(-30, 70), reading(-4, 40)], restingHeartRate: [], now: base, timeZone: london
+    )
+    #expect(evidence.sleep.last == 6.75 * hour)
+    #expect(evidence.hrv.last == 40)
+    #expect(evidence.lastTexts[0] == "6:45")
+
+    // A night too short to be one is still shown when it is all there is.
+    let short = ReadinessEvidence.from(asleep: [asleep(-6, -4)], hrv: [], restingHeartRate: [], now: base, timeZone: london)
+    #expect(short.sleep.last == 2 * hour)
 }
 
 @Test func spansCloseTogetherAreOneNightAndOverlapsCountOnce() {
@@ -321,22 +338,29 @@ private func storeOffering() throws -> WatchSessionStore {
     #expect(store.setInHand?.weight == 72.5)
 }
 
+/// Last night's figures as Health gives them now, for the store's own clock.
+private func figuresNow() -> ReadinessEvidence {
+    ReadinessEvidence(
+        readAt: Date(), sleep: .init(last: 22200, usual: 26400), hrv: .init(last: 38, usual: 52),
+        restingHeartRate: .init(last: 58, usual: 54)
+    )
+}
+
 @MainActor
 @Test func lastNightIsReadWhileThereIsASessionToStartAndNotOverAndOver() async throws {
     let store = try storeOffering()
     var reads = 0
-    let figures = ReadinessEvidence.from(asleep: spans, hrv: hrvReadings, restingHeartRate: restingReadings, now: Date())
+    let figures = figuresNow()
     store.readEvidence = { _ in
         reads += 1
         return figures
     }
     store.refreshEvidence()
-    store.refreshEvidence()
     await store.healthQueueIdle()
     #expect(reads == 1)
-    #expect(store.state.evidence == figures)
+    #expect(store.state.evidence(now: Date()) == figures)
 
-    // Read a moment ago: not again.
+    // Read a moment ago, with figures to show: not again.
     store.refreshEvidence()
     await store.healthQueueIdle()
     #expect(reads == 1)
@@ -351,4 +375,38 @@ private func storeOffering() throws -> WatchSessionStore {
     running.refreshEvidence()
     await running.healthQueueIdle()
     #expect(reads == 1)
+}
+
+/// The Today page can ask before the app has put its Health question on the
+/// queue: that read finds nothing, and the one asked for meanwhile runs after
+/// the question, so what was just allowed shows. Nothing found never holds
+/// the next read back.
+@MainActor
+@Test func aReadAskedForWhileOneIsOnItsWayRunsAfterItAndNothingFoundNeverWaits() async throws {
+    let store = try storeOffering()
+    let nothing = ReadinessEvidence.from(asleep: [], hrv: [], restingHeartRate: [], now: Date())
+    let figures = figuresNow()
+    var answers = [nothing, figures]
+    var reads = 0
+    store.readEvidence = { _ in
+        reads += 1
+        return answers.isEmpty ? figures : answers.removeFirst()
+    }
+    store.refreshEvidence()
+    store.refreshEvidence()
+    await store.healthQueueIdle()
+    #expect(reads == 2)
+    #expect(store.state.evidence(now: Date()) == figures)
+
+    let empty = try storeOffering()
+    var emptyReads = 0
+    empty.readEvidence = { _ in
+        emptyReads += 1
+        return nothing
+    }
+    empty.refreshEvidence()
+    await empty.healthQueueIdle()
+    empty.refreshEvidence()
+    await empty.healthQueueIdle()
+    #expect(emptyReads == 2)
 }

@@ -879,7 +879,7 @@ Health. On **both** the App and the GymGo Watch App targets, click the
 Claude can add the wording instead if you prefer. Ask it.
 
 *21 October 2026: Claude changed the watch's two sentences in
-`GymGo-Watch-App-Info.plist` for readiness and effort (9.11). They now say
+`GymGo-Watch-App-Info.plist` for readiness and effort (9.12). They now say
 GymGo reads last night's sleep, heart rate variability and resting heart
 rate, and saves how hard each workout felt. The App target's are unchanged.*
 
@@ -1049,7 +1049,7 @@ In the gym:
       send Claude a screenshot: the small line under the button says what
       went wrong.
 
-### 9.11 Readiness before Start, and effort after it (You)
+### 9.12 Readiness before Start, and effort after it (You)
 
 Two of your picks, built 21 October 2026: Rough / OK / Good on the watch's
 Today page, with last night's sleep and heart figures under it, and Easy /
@@ -1106,8 +1106,11 @@ After a session (the Done page on the watch):
       look for **Effort**. It should say the number you picked (Solid shows
       as "6 Moderate"). Tell Claude what Fitness shows: how it shows an effort
       from another app can only be seen on your phone.
-- [ ] If the line says **Effort not saved**, turn on **Workout Effort Score**
-      for GymGo (the iPhone path above) and rate it again.
+- [ ] If the line says **Effort not saved: turn on Workout Effort Score for
+      GymGo in Health**, turn it on (the iPhone path above). GymGo tries
+      again the next time you open it; you don't need to rate again. If it
+      says **Effort not saved yet**, it also tries again by itself: tell
+      Claude if that line stays.
 
 The rating stays in Apple Health only: it never goes to the phone or the
 backup, and it never changes a suggestion.

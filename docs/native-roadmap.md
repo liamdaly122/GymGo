@@ -92,7 +92,7 @@ TestFlight builds expire 90 days after upload: build 8 around 13 January
 3. Xcode Cloud (Phase 2, guide 7.4), before build 8 expires.
 4. Candidates Liam has seen. On 20 October Liam picked four they love
    (`docs/backlog.md`). Two are built (21 October) for the first build after
-   build 9, with their device test list in guide 9.11: readiness on the
+   build 9, with their device test list in guide 9.12: readiness on the
    watch before Start, with last night's sleep and heart figures, and effort
    after a workout, saved to Health as the effort score (decisions 25–28).
    Still to build: spotting a stalled lift, and training-day reminders. Still waiting: the rest of the smart
@@ -1144,7 +1144,7 @@ build 6.
 
 Liam's answers before two of their 20 October picks were built
 (`CLAUDE.md`, "Readiness before Start, and effort after it"; device test
-list in guide 9.11):
+list in guide 9.12):
 
 25. **Rough / OK / Good sit above Start on the watch's Today page**, and
     nothing picked is as planned. The phone sends each offered session's

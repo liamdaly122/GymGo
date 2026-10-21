@@ -375,17 +375,21 @@ main actor.
   (`appleEffortScore` unit, the workout's own start and end) and related to
   the saved workout with `relateWorkoutEffortSample(_:with:activity: nil)`,
   which is what saves it: Health refuses one saved on its own. The workout is
-  the one just saved, or found by its sync identifier after a relaunch. A
-  change of mind unrelates and deletes the score written before
-  (`WatchSummary.savedEffort` holds its sample ID). Nothing about it crosses
-  to the phone.
+  the one just saved, or found by its sync identifier after a relaunch. Each
+  write then unrelates and deletes every other effort score GymGo wrote for
+  that workout (the workout's own span, GymGo's source), so a change of mind
+  or a write that timed out and landed anyway leaves one. The rating waits
+  in `WatchAppState.ratings` until Health has the latest pick, and one Health
+  would not take is tried again on each foreground for a week. Nothing about
+  it crosses to the phone.
 - **Last night, before the workout.** Today reads the last 31 days of
   sleep (`sleepAnalysis`, the asleep stages only), heart rate variability
   (`heartRateVariabilitySDNN`, ms) and resting heart rate, and
   `ReadinessEvidence.from` works out last night's figures and the 30-day
-  usuals. Read at most every 10 minutes while there is a session to start,
-  on the Health queue after any permission question. Health returns nothing
-  it may not read, so a refusal shows as no figures.
+  usuals. Read while there is a session to start, at most every 10 minutes
+  once there are figures to show, on the Health queue after any permission
+  question; one asked for while a read is on its way runs after it. Health
+  returns nothing it may not read, so a refusal shows as no figures.
 - **Permissions.** Shared: workouts, active energy, heart rate and the
   effort score. Read: those, body mass, activity summaries, sleep, heart
   rate variability and resting heart rate. Relating an effort score needs it
