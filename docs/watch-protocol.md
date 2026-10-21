@@ -498,6 +498,29 @@ alerts: the rest's one cue stays the watch's.
   GymGo, and the watch gets a quiet small view.
 - Not in build 7: a countdown for a rest the phone logs with no watch.
 
+## Training-day reminders on the iPhone
+
+The phone's training-day reminders (`CLAUDE.md`, "Training-day reminders")
+are booked by the web app, which is frozen while the phone is locked. So
+two of the watch's events also reach native code as they land:
+`WatchLink.onEventNative`, set in `AppDelegate` before
+`WatchLink.shared.start()`, hands every event newly filed in the inbox to
+`TrainingReminders` in GymGoKit, before the web app hears of it.
+
+- `startWorkout` of the routine the web app's plan names (the session up
+  next, which is what `home.ready` offers) swaps in the plan's `afterStart`
+  reminders, from the day after the start, and notes the swap.
+- `discard` of that workout swaps the plan's own back. A `discard` of the
+  workout the plan counted as under way leaves no reminder waiting.
+- Every other event changes nothing.
+
+The plan is the web app's, in UserDefaults under
+`CapacitorStorage.gymgo.reminderPlan` (`StoredReminderPlan` in
+`src/domain/reminders.ts`, `ReminderPlan` in GymGoKit). It is the phone's
+own native rule, not the watch's, but it is held to the TypeScript the same
+way: `remindersAfterWatchEvent` against `ReminderRules`, over
+`fixtures/watch/reminders.json`. Nothing on the wire changes.
+
 ## Phone bugs this round fixes (from build 4)
 
 - The workout screen follows `finished_at`: when a workout it is showing

@@ -19,6 +19,7 @@ import { onConnectionLost } from './db/connection';
 import { reloadToRecover } from './lib/recover';
 import { startSync } from './sync/engine';
 import { restoreDurableKeys } from './platform/durable';
+import { startReminders } from './platform/notifications';
 import { startWatchLink } from './platform/watch';
 
 const root = document.getElementById('root');
@@ -36,6 +37,8 @@ void restoreDurableKeys().then(() => {
   startSync();
   // Inside the app, the link with the watch. Nothing on the website.
   startWatchLink();
+  // Inside the app, the training-day reminders, when switched on. Nothing on the website.
+  startReminders();
 
   createRoot(root).render(
     <StrictMode>

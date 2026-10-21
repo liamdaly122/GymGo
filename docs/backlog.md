@@ -134,6 +134,3 @@ written up there with how it would be built; none is started.
   after a workout rather than after each set: a rating for the whole session
   does not feed `sets.rir` (`loggedRir` reads every working set), so where it
   is kept has to be decided, and a new column is a migration Liam runs by hand.
-- **Training-day reminders.** Nice to have 13: local notifications that know
-  about roll-forward and the streak, off by default. Needs a notifications
-  plugin, which means a new build.

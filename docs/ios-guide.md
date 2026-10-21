@@ -6,8 +6,9 @@ The plan behind it: `docs/native-roadmap.md`
 
 **Where you are, 21 October 2026.** Parts 2, 3, 5 and 6, 7.1 to 7.3, and
 9.2, 9.3 and 9.8 are done: builds 1 to 9 were archived and uploaded by hand,
-3 to 9 from `dev`. Next: the build 8 and 9 device tests (9.9, 9.10), then
-Xcode Cloud (7.4) and checking your history moved across (7.5). Part 8 was built
+3 to 9 from `dev`. Training-day reminders come in build 10, with their test
+list in 9.11. Next: the build 8 and 9 device tests (9.9, 9.10), then Xcode
+Cloud (7.4) and checking your history moved across (7.5). Part 8 was built
 differently from its steps, and Part 10 is not built; each says so at its
 top. Claude leads: it tells you when to do a numbered step here (for example
 "do 7.4"), and you tell it when you have. A fresh Claude chat starts in
@@ -1042,6 +1043,50 @@ In the gym:
 - [ ] If a screen saying **Something broke** ever shows, tap **Reload**, and
       send Claude a screenshot: the small line under the button says what
       went wrong.
+
+### 9.11 Training-day reminders: the test list (You)
+
+Training-day reminders come in the first build made after 21 October 2026.
+They add a notifications plugin, so Claude runs `npm run ios` before you
+archive (as before every build), and nothing else changes in Xcode: there is
+no capability to add and no setting to tick. Archive and upload as in 7.3,
+then install it from TestFlight. Once it is installed:
+
+- [ ] Open GymGo and tap the **gear** on Today to open **Settings**. Scroll
+      down to **Reminders**.
+- [ ] Switch on **Training-day reminders**. iOS asks whether **GymGo** may
+      send you notifications: tap **Allow**. The **Time** row appears,
+      showing **12:00**, with a **Streak nudge** switch under it (off).
+- [ ] To see one now: check that Today has a session up for today. Tap the
+      **Time**, set it to **two minutes from now**, and tap anywhere else
+      to close the picker. Then press the side button to lock the phone.
+- [ ] Within two minutes a notification arrives: the session's name and
+      **today** on the first line ("Push A today"), and the week, the number
+      of exercises and the minutes under it. If the session was missed on
+      its own day, it reads "…, moved from Monday" over "Still to do · …".
+      With the watch on your wrist and the phone locked, the watch shows
+      it too.
+- [ ] Tap the notification: GymGo opens on **Today**.
+- [ ] Set the time to two minutes from now again, then tap **Start** on
+      Today's session and lock the phone. No reminder comes: the session is
+      under way. Finish or discard that session as you like afterwards.
+- [ ] The watch: on a training day, set the time to five minutes from now,
+      lock the phone and put it away, and start today's session **on the
+      watch**. No reminder comes for today, and on the next training day the
+      reminder names the next session, even if you never opened GymGo on
+      the phone in between.
+- [ ] Set the time back to when you want it (**12:00** if unsure). From now
+      on a reminder comes on each day a session is due, and again each day a
+      missed one rolls forward.
+- [ ] The **Streak nudge** only comes when you have a streak going and the
+      week is short, on the last day the week can still be made. Switch it
+      on if you want it; it shows up in a real week, not on demand.
+- [ ] If you tapped **Don't Allow** by mistake: Settings shows **Notifications
+      are off for GymGo**. Open the iPhone's **Settings** app → **Notifications**
+      → **GymGo**, switch on **Allow Notifications**, come back to GymGo, and
+      switch **Training-day reminders** on again.
+- [ ] A Focus or Do Not Disturb holds reminders back like any app's. To
+      stop them, switch **Training-day reminders** off.
 
 ## Part 10: Phase 6, Apple Health
 
