@@ -7,6 +7,7 @@ import { buildPlan, type GeneratedPlan } from './plan';
 import { prescribe, roleForPrescription } from './prescribe';
 import { liftFamily } from '../search';
 import { rotateAccessories, type Rotation, type RotationRow } from './rotation';
+import type { LiftTrend } from '../progression';
 
 /** The real seeded library, with the sync fields the app stamps on insert. */
 const EXERCISES: Exercise[] = (seedData as unknown as Array<Record<string, unknown>>).map(
@@ -229,6 +230,155 @@ describe('rotating the accessories for the next block', () => {
     ];
     // A library with one calf raise in it.
     const rotations = rotateAccessories('hypertrophy', rows, [squat, calf]);
+    expect(rotations).toEqual([]);
+  });
+});
+
+/**
+ * How each accessory has been going decides whether it may stay. A stalled
+ * one rotates, since a new lift is the way out of a stall a whole block could
+ * not break; one still climbing rotates too unless the lifter keeps it.
+ */
+describe('stalled and climbing accessories at the end of a block', () => {
+  const upperLower = buildPlan(
+    { goalId: 'build_muscle', splitId: 'upper_lower', days: 4 },
+    EXERCISES,
+    { equipment: COMMERCIAL },
+  );
+  const rows = rowsOf(upperLower);
+  const accessories = rows.flat().filter((row) => roleOf(upperLower, row.id) === 'accessory');
+  const STALLED: LiftTrend = { mark: { weight_kg: 20, reps: 12 }, sessions: 3, stalled: true, climbing: false };
+  const CLIMBING: LiftTrend = { mark: { weight_kg: 22.5, reps: 11 }, sessions: 1, stalled: false, climbing: true };
+  const HOLDING: LiftTrend = { mark: { weight_kg: 20, reps: 12 }, sessions: 2, stalled: false, climbing: false };
+
+  const [stalled, climbing, holding] = accessories;
+  const trends = new Map<string, LiftTrend | null>([
+    [stalled!.exercise.id, STALLED],
+    [climbing!.exercise.id, CLIMBING],
+    [holding!.exercise.id, HOLDING],
+  ]);
+  const rotate = (keep: string[]) =>
+    rotateAccessories('hypertrophy', rows, EXERCISES, { equipment: COMMERCIAL, trends, keep: new Set(keep) });
+
+  it('says how each outgoing lift was going, and rotates them all by default', () => {
+    const rotations = rotate([]);
+    const byRow = new Map(rotations.map((rotation) => [rotation.rowId, rotation]));
+    expect(byRow.get(stalled!.id)).toMatchObject({ trend: STALLED, kept: false });
+    expect(byRow.get(climbing!.id)).toMatchObject({ trend: CLIMBING, kept: false });
+    expect(byRow.get(holding!.id)).toMatchObject({ trend: HOLDING, kept: false });
+    expect(rotations.every((rotation) => !rotation.kept && rotation.to.id !== rotation.from.id)).toBe(true);
+  });
+
+  it('keeps one still climbing when the lifter asks', () => {
+    const kept = rotate([climbing!.id]).find((rotation) => rotation.rowId === climbing!.id);
+    expect(kept).toMatchObject({ kept: true, trend: CLIMBING });
+    expect(kept!.to.id).toBe(climbing!.exercise.id);
+  });
+
+  it('never keeps a stalled one, or one that is not climbing', () => {
+    const rotations = rotate([stalled!.id, holding!.id]);
+    for (const row of [stalled!, holding!]) {
+      const rotation = rotations.find((candidate) => candidate.rowId === row.id)!;
+      expect(rotation.kept, row.exercise.name).toBe(false);
+      expect(rotation.to.id).not.toBe(row.exercise.id);
+    }
+  });
+
+  it('rotates nothing else into the session a kept lift stays in', () => {
+    const allClimbing = new Map(accessories.map((row) => [row.exercise.id, CLIMBING]));
+    const keep = new Set(accessories.filter((_row, index) => index % 2 === 0).map((row) => row.id));
+    const rotations = rotateAccessories('hypertrophy', rows, EXERCISES, { equipment: COMMERCIAL, trends: allClimbing, keep });
+    expect(rotations.filter((rotation) => rotation.kept).map((rotation) => rotation.rowId).sort()).toEqual([...keep].sort());
+    const next = applied(rows, rotations.filter((rotation) => !rotation.kept));
+    for (const session of next) {
+      const ids = session.map((row) => row.exercise.id);
+      expect(new Set(ids).size, session.map((row) => row.exercise.name).join(', ')).toBe(ids.length);
+    }
+  });
+});
+
+/**
+ * A main lift is what the block measures, and a new version starts its
+ * history again, so it never changes on its own. One that stalled is offered
+ * another version of itself, and changes only when the lifter turns it on.
+ */
+describe('a main lift that stalled', () => {
+  const upperLower = buildPlan(
+    { goalId: 'build_muscle', splitId: 'upper_lower', days: 4 },
+    EXERCISES,
+    { equipment: COMMERCIAL },
+  );
+  const rows = rowsOf(upperLower);
+  const primaries = rows.flat().filter((row) => roleOf(upperLower, row.id) === 'primary' && liftFamily(row.exercise.name) !== null);
+  const main = primaries[0]!;
+  const STALLED: LiftTrend = { mark: { weight_kg: 100, reps: 8 }, sessions: 4, stalled: true, climbing: false };
+  const CLIMBING: LiftTrend = { mark: { weight_kg: 102.5, reps: 6 }, sessions: 1, stalled: false, climbing: true };
+  const stalledTrends = new Map<string, LiftTrend | null>([[main.exercise.id, STALLED]]);
+  const offerFor = (rotations: Rotation[]) => rotations.find((rotation) => rotation.rowId === main.id);
+
+  it('is offered another version of itself, off until the lifter turns it on', () => {
+    const offer = offerFor(rotateAccessories('hypertrophy', rows, EXERCISES, { equipment: COMMERCIAL, trends: stalledTrends }));
+    expect(offer).toMatchObject({ main: true, kept: true, trend: STALLED });
+    expect(offer!.to.id).not.toBe(main.exercise.id);
+    expect(liftFamily(offer!.to.name), `${main.exercise.name} → ${offer!.to.name}`).toBe(liftFamily(main.exercise.name));
+    // The same kit where the gym has it: a barbell lift stays as fine to load.
+    expect(offer!.to.equipment).toBe(main.exercise.equipment);
+  });
+
+  it('becomes that version when turned on, and nothing lands twice in a session', () => {
+    const off = offerFor(rotateAccessories('hypertrophy', rows, EXERCISES, { equipment: COMMERCIAL, trends: stalledTrends }))!;
+    const rotations = rotateAccessories('hypertrophy', rows, EXERCISES, {
+      equipment: COMMERCIAL,
+      trends: stalledTrends,
+      rotateMain: new Set([main.id]),
+    });
+    expect(offerFor(rotations)).toMatchObject({ main: true, kept: false, to: off.to });
+    const next = applied(rows, rotations.filter((rotation) => !rotation.kept));
+    for (const session of next) {
+      const ids = session.map((row) => row.exercise.id);
+      expect(new Set(ids).size, session.map((row) => row.exercise.name).join(', ')).toBe(ids.length);
+    }
+    // Nor anything else the plan already holds.
+    const before = new Set(rows.flat().map((row) => row.exercise.id));
+    expect(before.has(off.to.id)).toBe(false);
+  });
+
+  it('offers the same version whichever accessories rotate or stay', () => {
+    const accessories = rows.flat().filter((row) => roleOf(upperLower, row.id) === 'accessory');
+    const climbing = new Map<string, LiftTrend | null>([
+      ...stalledTrends,
+      ...accessories.map((row) => [row.exercise.id, CLIMBING] as const),
+    ]);
+    const keepAll = new Set(accessories.map((row) => row.id));
+    const rotated = offerFor(rotateAccessories('hypertrophy', rows, EXERCISES, { equipment: COMMERCIAL, trends: climbing }));
+    const keptAll = offerFor(rotateAccessories('hypertrophy', rows, EXERCISES, { equipment: COMMERCIAL, trends: climbing, keep: keepAll }));
+    expect(keptAll!.to.id).toBe(rotated!.to.id);
+  });
+
+  it('is never offered while it is climbing, or when it was added by hand', () => {
+    const climbing = new Map<string, LiftTrend | null>([[main.exercise.id, CLIMBING]]);
+    expect(offerFor(rotateAccessories('hypertrophy', rows, EXERCISES, { equipment: COMMERCIAL, trends: climbing }))).toBeUndefined();
+
+    const byHand = rows.map((session) => session.map((row) => (row.id === main.id ? { ...row, target_rir: null } : row)));
+    const offered = rotateAccessories('hypertrophy', byHand, EXERCISES, {
+      equipment: COMMERCIAL,
+      trends: stalledTrends,
+      rotateMain: new Set([main.id]),
+    });
+    expect(offered.some((rotation) => rotation.rowId === main.id)).toBe(false);
+  });
+
+  it('is never offered a different lift: with no other version, nothing', () => {
+    const squat = byName('Barbell Squat');
+    const primary = prescribe('hypertrophy', 'primary');
+    const only: RotationRow[][] = [[
+      { id: 'squat', exercise: squat, rep_range_low: primary.repLow, rep_range_high: primary.repHigh, target_rir: primary.targetRir },
+    ]];
+    // A library with one squat and a leg press: the same muscles, not the same lift.
+    const rotations = rotateAccessories('hypertrophy', only, [squat, byName('Leg Press')], {
+      trends: new Map([[squat.id, STALLED]]),
+      rotateMain: new Set(['squat']),
+    });
     expect(rotations).toEqual([]);
   });
 });

@@ -1384,15 +1384,22 @@ export async function completePlan(planId: string): Promise<void> {
  * Choosing a different split is what the Plans tab is for.
  *
  * The main lifts stay and the accessories rotate (`rotateAccessories`),
- * unless `rotate` is false. A rotated row is repointed in place, as a swap
- * is, so it keeps its place, superset and prescription, and no finished
- * workout can be reached: starting a routine copied it.
+ * unless `rotate` is false, except those in `keep` that are still climbing.
+ * A stalled main lift in `rotateMain` becomes another version of itself,
+ * whether or not the accessories rotate. A rotated row is repointed in
+ * place, as a swap is, so it keeps its place, superset and prescription, and
+ * no finished workout can be reached: starting a routine copied it.
  */
-export async function startNextBlock(planId: string, options: { rotate?: boolean } = {}): Promise<string> {
+export async function startNextBlock(
+  planId: string,
+  options: { rotate?: boolean; keep?: ReadonlySet<string>; rotateMain?: ReadonlySet<string> } = {},
+): Promise<string> {
   const previous = await db.plans.get(planId);
   if (!previous) throw new Error(`Plan ${planId} not found`);
 
-  const rotations = options.rotate === false ? [] : await nextBlockRotation(previous);
+  const rotations = (
+    await nextBlockRotation(previous, { keep: options.keep, rotateMain: options.rotateMain })
+  ).filter((rotation) => !rotation.kept && (rotation.main || options.rotate !== false));
   const now = nowIso();
   await db.transaction('rw', db.routine_exercises, async () => {
     for (const rotation of rotations) {

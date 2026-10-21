@@ -97,11 +97,11 @@ public struct WatchLift: Codable, Sendable, Equatable {
 
 /// The engine's plan for a lift. Mirrors `WatchPlan` in `src/domain/watch.ts`.
 public struct LiftPlan: Codable, Sendable, Equatable {
-    /// `add_weight`, `add_reps`, `repeat`, `deload` or `estimate`. A String, so
-    /// a kind a newer phone adds still decodes.
+    /// `add_weight`, `add_reps`, `repeat`, `deload`, `reset` or `estimate`. A
+    /// String, so a kind a newer phone adds still decodes.
     public var kind: String
     /// The phone's own word for it ("Go up", "More reps", "Hold", "Back off",
-    /// "Estimate"). The watch shows this, never a wording of its own.
+    /// "Reset", "Estimate"). The watch shows this, never a wording of its own.
     public var verb: String
     /// Plain English, at most 320 characters.
     public var reason: String

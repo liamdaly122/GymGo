@@ -71,7 +71,7 @@ function report(overrides: Partial<BlockReportInput> & Pick<BlockReportInput, 'h
     plan: makePlan(),
     sessionsPlanned: 10,
     sessionsDone: 10,
-    mainLiftIds: [SQUAT.id, BENCH.id],
+    mainLifts: [SQUAT, BENCH],
     ...overrides,
   });
 }
@@ -124,8 +124,31 @@ describe('how the main lifts moved', () => {
 
   it('leaves out a main lift the block never trained, and keeps the plan’s order', () => {
     const history = [session(1, [[BENCH, sets([80, 8])], [CURL, sets([30, 10])]])];
-    const lifts = report({ history, mainLiftIds: [SQUAT.id, BENCH.id] }).mainLifts;
+    const lifts = report({ history, mainLifts: [SQUAT, BENCH] }).mainLifts;
     expect(lifts.map((lift) => lift.exercise.id)).toEqual([BENCH.id]);
+  });
+
+  /**
+   * A main lift that stalled can be rotated to another version of itself when
+   * the next block starts, and the routines are shared, so its row now names
+   * a lift this block never trained.
+   */
+  it('finds a main lift rotated out of a stall by the version the block trained', () => {
+    const incline = makeExercise({ id: 'incline', name: 'Barbell Incline Bench Press', primary_muscle: 'chest', movement_pattern: 'horizontal_push' });
+    const dumbbell = makeExercise({
+      id: 'db-incline',
+      name: 'Incline Dumbbell Press',
+      equipment: 'dumbbell',
+      primary_muscle: 'chest',
+      movement_pattern: 'horizontal_push',
+    });
+    const history = [
+      session(1, [[SQUAT, sets([100, 5])], [BENCH, sets([80, 8])], [dumbbell, sets([30, 10])]]),
+      session(2, [[SQUAT, sets([102.5, 5])], [BENCH, sets([80, 8])], [dumbbell, sets([30, 10])]]),
+    ];
+    const lifts = report({ history, mainLifts: [SQUAT, incline] }).mainLifts;
+    // The flat bench, on the kit of the lift that replaced it, not the dumbbell press beside it.
+    expect(lifts.map((lift) => lift.exercise.id)).toEqual([SQUAT.id, BENCH.id]);
   });
 
   it('falls back to the compound lifts trained most when the plan names none', () => {
@@ -133,7 +156,7 @@ describe('how the main lifts moved', () => {
       session(1, [[SQUAT, sets([100, 5])], [CURL, sets([30, 10])]]),
       session(2, [[SQUAT, sets([100, 5])], [BENCH, sets([80, 8])]]),
     ];
-    const lifts = report({ history, mainLiftIds: [] }).mainLifts;
+    const lifts = report({ history, mainLifts: [] }).mainLifts;
     expect(lifts.map((lift) => lift.exercise.id)).toEqual([SQUAT.id, BENCH.id]);
   });
 });
@@ -177,7 +200,7 @@ describe('records', () => {
       session(1, [[CURL, sets([30, 10])], [BENCH, sets([80, 8])], [SQUAT, sets([100, 5])]]),
       session(2, [[CURL, sets([32.5, 10])], [BENCH, sets([82.5, 8])], [SQUAT, sets([102.5, 5])]]),
     ];
-    const ids = report({ history, mainLiftIds: [SQUAT.id, BENCH.id] }).records.map((record) => record.exercise.id);
+    const ids = report({ history, mainLifts: [SQUAT, BENCH] }).records.map((record) => record.exercise.id);
     expect(ids).toEqual([SQUAT.id, BENCH.id, CURL.id]);
   });
 

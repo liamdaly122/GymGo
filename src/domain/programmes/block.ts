@@ -100,6 +100,15 @@ export function weekModifier(week: number, totalWeeks = DEFAULT_BLOCK_WEEKS): We
   return { ...source, week: index + 1, totalWeeks: total };
 }
 
+/**
+ * Whether a session filed under `week` of a block was its deload: lighter on
+ * purpose, so the block report and the progression engine leave it out. False
+ * for a session filed under no week, such as a freestyle one.
+ */
+export function isDeloadWeek(week: number | null, totalWeeks = DEFAULT_BLOCK_WEEKS): boolean {
+  return week !== null && weekModifier(week, totalWeeks).isDeload;
+}
+
 /** Every week of a block, for rendering the whole plan at a glance. */
 export function blockWeeks(totalWeeks = DEFAULT_BLOCK_WEEKS): WeekModifier[] {
   const total = Math.max(1, Math.round(totalWeeks));

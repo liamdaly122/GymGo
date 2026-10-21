@@ -18,9 +18,10 @@
  */
 import type { Exercise, Plan, Workout, WorkoutSet } from '@/db/schema';
 import type { Muscle } from './types';
-import { weekModifier } from './programmes/block';
+import { isDeloadWeek } from './programmes/block';
 import { WEEKLY_SET_TARGET } from './programmes/prescribe';
 import { marksBroken, mergeMarks, personalRecords, recordMarks, type RecordMarks } from './prs';
+import { liftFamily } from './search';
 import { countsTowardVolume } from './sets';
 import { bestEstimated1RM, setsPerMuscle, totalTonnage, totalWorkingSets } from './volume';
 
@@ -36,8 +37,12 @@ export interface BlockReportInput {
   sessionsDone: number;
   /** Every finished workout, this block's and everything before, oldest first. */
   history: ReportSession[];
-  /** The block's main lifts, in the order it runs them. */
-  mainLiftIds: readonly string[];
+  /**
+   * The plan's main lifts as its routines name them now, in the order it runs
+   * them. A block that has ended may have trained another version of one
+   * (`mainLiftsOf`).
+   */
+  mainLifts: ReadonlyArray<Pick<Exercise, 'id' | 'name' | 'equipment'>>;
 }
 
 export interface MainLiftChange {
@@ -102,13 +107,12 @@ export function buildBlockReport(input: BlockReportInput): BlockReport {
   const inBlock = (session: ReportSession) => session.workout.plan_id === plan.id;
   const block = input.history.filter(inBlock);
 
-  const isDeload = (session: ReportSession) =>
-    session.workout.plan_week !== null && weekModifier(session.workout.plan_week, plan.block_weeks).isDeload;
+  const isDeload = (session: ReportSession) => isDeloadWeek(session.workout.plan_week, plan.block_weeks);
   const training = block.filter((session) => !isDeload(session));
   // A block ended in its deload week still has to say something.
   const compared = training.length > 0 ? training : block;
 
-  const mainLifts = mainLiftChanges(block, isDeload, mainLiftsOf(block, input.mainLiftIds));
+  const mainLifts = mainLiftChanges(block, isDeload, mainLiftsOf(block, input.mainLifts));
   // The main lifts' records first, in the order the block runs them.
   const order = mainLifts.map((lift) => lift.exercise.id);
   const rank = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length);
@@ -136,20 +140,52 @@ const allSets = (session: ReportSession) => session.exercises.flatMap((entry) =>
 /**
  * The lifts the plan names as its main ones, or, when it names none — every
  * row re-prescribed by hand — the compound lifts trained most often.
+ *
+ * A main lift that stalled may have been rotated to another version of itself
+ * when the next block started, and the routines are shared from block to
+ * block, so its row now names the version this block never trained. The block
+ * then reports the version of the same lift it did train, on the same kit
+ * first, then the one trained most: never a lift the plan names already.
  */
-function mainLiftsOf(block: ReportSession[], named: readonly string[]): string[] {
-  if (named.length > 0) return [...new Set(named)];
-  const sessions = new Map<string, number>();
+function mainLiftsOf(
+  block: ReportSession[],
+  named: ReadonlyArray<Pick<Exercise, 'id' | 'name' | 'equipment'>>,
+): string[] {
+  const trained = new Map<string, { exercise: Exercise; sessions: number }>();
   for (const session of block) {
     for (const { exercise, sets } of setsByExercise(session).values()) {
-      if (!exercise.is_compound || bestEstimated1RM(sets) === 0) continue;
-      sessions.set(exercise.id, (sessions.get(exercise.id) ?? 0) + 1);
+      if (bestEstimated1RM(sets) === 0) continue;
+      const entry = trained.get(exercise.id);
+      if (entry) entry.sessions += 1;
+      else trained.set(exercise.id, { exercise, sessions: 1 });
     }
   }
-  return [...sessions.entries()]
-    .sort((a, b) => b[1] - a[1])
+
+  if (named.length > 0) {
+    const namedIds = new Set(named.map((lift) => lift.id));
+    return [
+      ...new Set(
+        named.map((lift) => {
+          const family = liftFamily(lift.name);
+          if (trained.has(lift.id) || family === null) return lift.id;
+          const versions = [...trained.values()]
+            .filter(({ exercise }) => !namedIds.has(exercise.id) && liftFamily(exercise.name) === family)
+            .sort(
+              (a, b) =>
+                Number(b.exercise.equipment === lift.equipment) - Number(a.exercise.equipment === lift.equipment) ||
+                b.sessions - a.sessions,
+            );
+          return versions[0]?.exercise.id ?? lift.id;
+        }),
+      ),
+    ];
+  }
+
+  return [...trained.values()]
+    .filter(({ exercise }) => exercise.is_compound)
+    .sort((a, b) => b.sessions - a.sessions)
     .slice(0, FALLBACK_MAIN_LIFTS)
-    .map(([id]) => id);
+    .map(({ exercise }) => exercise.id);
 }
 
 function mainLiftChanges(

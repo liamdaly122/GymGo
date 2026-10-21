@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { WorkoutSet } from '@/db/schema';
 import { carryForward } from './carry';
-import { incrementFor, suggestNextSet } from './progression';
+import { describeStall, incrementFor, liftTrend, suggestNextSet } from './progression';
+import type { LoadingProfile } from './plates';
 import { makeDropSet, makeExercise, makeSet } from './testFactories';
 import type { ExerciseSession } from './previousPerformance';
 import type { Readiness } from './types';
@@ -762,5 +763,245 @@ describe('an open-ended set is not a target', () => {
     // An AMRAP is taken to failure by definition, so its RIR 0 says nothing
     // about how the prescribed work felt. The weight should still go up.
     expect(suggestion.kind).toBe('add_weight');
+  });
+});
+
+/**
+ * A lift that stalls without failing used to say "Match 100kg × 8" forever:
+ * never short of the range, so no deload, and never the top of it on every
+ * set, so no jump. Three judgeable sessions at one weight with no new best is
+ * a stall, and the suggestion says so and offers a way out.
+ */
+describe('a stalled lift', () => {
+  const HYPERTROPHY = { low: 6, high: 10 };
+  const ACCESSORY = { low: 10, high: 15 };
+  const STACK = { mode: 'fixed_step' as const, step: 5 };
+  const FREE = { mode: 'free' as const };
+  const pushdown = makeExercise({ name: 'Cable Pushdown', equipment: 'cable', movement_pattern: 'isolation', is_compound: false });
+  const pullUp = makeExercise({ name: 'Pull-up', equipment: 'bodyweight', movement_pattern: 'vertical_pull' });
+
+  /** A session of straight sets at one weight. */
+  const at = (weight: number, reps: number[], options: { readiness?: Readiness | null; deload?: boolean } = {}) => {
+    const done = session(reps.map((count) => ({ weight, reps: count })), options);
+    return options.deload ? { ...done, deload: true } : done;
+  };
+  const suggest = (history: ExerciseSession[], overrides: Partial<Parameters<typeof suggestNextSet>[0]> = {}) =>
+    suggestNextSet({ exercise: squat, repRange: HYPERTROPHY, loading: BAR, history, ...overrides })!;
+  const trend = (history: ExerciseSession[], range: typeof HYPERTROPHY | null = HYPERTROPHY, loading: LoadingProfile = BAR) =>
+    liftTrend(history, range, loading);
+
+  it('says so after three sessions at one weight with nothing gained, and resets', () => {
+    const history = [at(100, [8, 8, 8]), at(100, [8, 8, 8]), at(100, [8, 8, 8])];
+    expect(trend(history)).toEqual({ mark: { weight_kg: 100, reps: 8 }, sessions: 3, stalled: true, climbing: false });
+
+    const suggestion = suggest(history);
+    expect(suggestion).toMatchObject({ kind: 'reset', weight_kg: 90, reps: 8, scaled_down: false });
+    expect(suggestion.reason).toBe('Stuck at 100kg × 8 for 3 sessions. Reset to 90kg × 8 and build back up, or swap it.');
+  });
+
+  it('is not a stall after two', () => {
+    const suggestion = suggest([at(100, [8, 8, 8]), at(100, [8, 8, 8])]);
+    expect(suggestion).toMatchObject({ kind: 'add_reps', weight_kg: 100, reps: 9 });
+    expect(suggestion.reason).toBe('Last time 100kg × 8. Go for 9.');
+  });
+
+  it('keeps counting while nothing moves', () => {
+    const history = [at(100, [8, 8, 8]), at(100, [8, 8, 8]), at(100, [8, 8, 7]), at(100, [8, 8, 8])];
+    expect(suggest(history).reason).toMatch(/^Stuck at 100kg × 8 for 4 sessions\./);
+  });
+
+  describe('a slow climber is not stuck', () => {
+    it('one more rep on any set is movement', () => {
+      const history = [at(100, [8, 8, 7]), at(100, [8, 8, 8]), at(100, [9, 8, 8])];
+      expect(trend(history)).toMatchObject({ sessions: 1, stalled: false, climbing: true });
+      expect(suggest(history).kind).toBe('add_reps');
+    });
+
+    it('even when the top set holds and the sets behind it catch up', () => {
+      // "Match 100kg × 10 on every set": the top set cannot climb, the others can.
+      const history = [at(100, [10, 9, 8]), at(100, [10, 10, 8]), at(100, [10, 10, 9])];
+      expect(trend(history)?.stalled).toBe(false);
+      expect(suggest(history).reason).toBe('Match 100kg × 10 on every set to earn the next jump.');
+    });
+
+    it('or gains a rep every other session', () => {
+      const history = [at(100, [8, 8, 7]), at(100, [8, 8, 7]), at(100, [8, 8, 8])];
+      expect(trend(history)).toMatchObject({ sessions: 1, stalled: false });
+    });
+
+    it('and a heavier weight is movement by itself', () => {
+      const history = [at(100, [10, 10, 10]), at(100, [10, 10, 10]), at(102.5, [6, 6, 6])];
+      expect(trend(history)).toMatchObject({ mark: { weight_kg: 102.5, reps: 6 }, sessions: 1, climbing: true });
+    });
+  });
+
+  it('judges over the sets both sessions have, as a block adds sets each week', () => {
+    // Weeks 1 to 3 add a set each, and the extra ones come out shorter.
+    const flat = [at(100, [8, 8, 8]), at(100, [8, 8, 8, 7]), at(100, [8, 8, 8, 7, 7])];
+    expect(trend(flat)?.stalled).toBe(true);
+    // The same week 2 with one more rep on its best three sets is movement.
+    const climbing = [at(100, [8, 8, 8]), at(100, [9, 8, 8, 6]), at(100, [9, 9, 8, 7, 6])];
+    expect(trend(climbing)?.stalled).toBe(false);
+  });
+
+  it('names the best set since anything moved, and resets from it', () => {
+    const history = [at(100, [9, 8, 8]), at(100, [8, 8, 8]), at(100, [8, 8, 8])];
+    const suggestion = suggest(history);
+    expect(suggestion.reason).toMatch(/^Stuck at 100kg × 9 for 3 sessions\. Reset to 90kg × 9/);
+    expect(suggestion.reps).toBe(9);
+  });
+
+  it('starts counting again from a lighter weight: the reset already happened', () => {
+    const history = [at(100, [8, 8, 8]), at(100, [8, 8, 8]), at(100, [8, 8, 8]), at(90, [8, 8, 8])];
+    expect(trend(history)).toEqual({ mark: { weight_kg: 90, reps: 8 }, sessions: 1, stalled: false, climbing: false });
+    expect(suggest(history).reason).toBe('Last time 90kg × 8. Go for 9.');
+  });
+
+  describe('what is not a judgeable session', () => {
+    it('a deload week neither counts towards a stall', () => {
+      const history = [at(100, [8, 8, 8]), at(100, [8, 8, 8]), at(100, [8, 8], { deload: true })];
+      expect(trend(history)).toMatchObject({ sessions: 2, stalled: false });
+    });
+
+    it('nor ends one', () => {
+      const history = [at(100, [8, 8, 8]), at(100, [8, 8, 8]), at(90, [10, 10], { deload: true }), at(100, [8, 8, 8])];
+      expect(trend(history)).toMatchObject({ mark: { weight_kg: 100, reps: 8 }, sessions: 3, stalled: true });
+    });
+
+    it('a bad day neither counts towards a stall', () => {
+      const history = [at(100, [8, 8, 8]), at(100, [8, 8, 8]), at(100, [8, 8, 8], { readiness: 'low' })];
+      expect(trend(history)?.stalled).toBe(false);
+      expect(suggest(history).kind).toBe('add_reps');
+    });
+
+    it('nor ends one', () => {
+      const history = [at(100, [8, 8, 8]), at(90, [8, 8, 8], { readiness: 'low' }), at(100, [8, 8, 8]), at(100, [8, 8, 8])];
+      expect(trend(history)).toMatchObject({ sessions: 3, stalled: true });
+    });
+  });
+
+  describe('the deload week, as history', () => {
+    it('is not what the next block builds on', () => {
+      // Week 4 at 100kg, then the deload's lighter half: block two opens on week 4.
+      const history = [at(100, [8, 8, 8, 8]), at(90, [8, 8], { deload: true })];
+      expect(suggest(history)).toMatchObject({ kind: 'add_reps', weight_kg: 100, reps: 9 });
+    });
+
+    it('is still built on when there is nothing else', () => {
+      // A lift first done in a deload week, or only ever on bad days.
+      expect(suggest([at(90, [8, 8], { deload: true })])).toMatchObject({ weight_kg: 90, reps: 9 });
+      expect(suggest([at(90, [8, 8], { readiness: 'low' })])).toMatchObject({ weight_kg: 90, reps: 9 });
+      expect(trend([at(90, [8, 8], { deload: true })])).toBeNull();
+    });
+  });
+
+  describe('the way out on coarse kit is reps', () => {
+    it('chases two more reps first where the next plate is a big jump', () => {
+      const history = [at(30, [12, 12, 11]), at(30, [12, 12, 11]), at(30, [12, 12, 11])];
+      const suggestion = suggest(history, { exercise: pushdown, repRange: ACCESSORY, loading: STACK });
+      expect(suggestion).toMatchObject({ kind: 'add_reps', weight_kg: 30, reps: 14 });
+      expect(suggestion.reason).toBe('Stuck at 30kg × 12 for 3 sessions. 35kg is a big jump from 30kg, so chase 14 first, or swap it.');
+    });
+
+    it('past the top of the range, when the jump is what keeps not coming', () => {
+      // Every set at the top, three times, and the 5kg jump never taken.
+      const history = [at(30, [15, 15, 15]), at(30, [15, 15, 15]), at(30, [15, 15, 15])];
+      const suggestion = suggest(history, { exercise: pushdown, repRange: ACCESSORY, loading: STACK });
+      expect(suggestion).toMatchObject({ kind: 'add_reps', weight_kg: 30, reps: 17 });
+    });
+
+    it('catches a jump that failed and stepped back down to the same weight', () => {
+      // 30kg × 15 earned the jump; 35kg × 9 fell short and stepped down to 30kg,
+      // which then asked for 11. Back where it was, and climbing towards the
+      // same wall: a stall, and the way past it is reps.
+      const earned = at(30, [15, 15, 15]);
+      const failedJump = session([{ weight: 35, reps: 9 }, { weight: 30, reps: 10 }, { weight: 30, reps: 10 }]);
+      const history = [earned, failedJump, at(30, [11, 11, 11])];
+      const suggestion = suggest(history, { exercise: pushdown, repRange: ACCESSORY, loading: STACK });
+      expect(suggestion.reason).toMatch(/^Stuck at 30kg × 15 for 3 sessions\. 35kg is a big jump from 30kg, so chase 17 first/);
+    });
+
+    it('where there is nothing lighter to reset to', () => {
+      const tiny = { mode: 'barbell' as const, barWeight: 20, plates: [1] };
+      const history = [at(20, [8, 8, 8]), at(20, [8, 8, 8]), at(20, [8, 8, 8])];
+      const suggestion = suggest(history, { loading: tiny });
+      expect(suggestion).toMatchObject({ kind: 'add_reps', weight_kg: 20, reps: 10 });
+      expect(suggestion.reason).toBe('Stuck at 20kg × 8 for 3 sessions. Nothing lighter to reset to, so chase 10 at 20kg first, or swap it.');
+    });
+
+    it('and on unloaded bodyweight work', () => {
+      const history = [at(0, [8, 8, 8]), at(0, [8, 8, 8]), at(0, [8, 8, 8])];
+      const suggestion = suggest(history, { exercise: pullUp, loading: FREE });
+      expect(suggestion).toMatchObject({ kind: 'add_reps', weight_kg: 0, reps: 10 });
+      expect(suggestion.reason).toBe('Stuck at 8 reps for 3 sessions. Chase 10 first, or swap it.');
+    });
+
+    it('but a fine barbell resets instead', () => {
+      expect(suggest([at(60, [8, 8, 8]), at(60, [8, 8, 8]), at(60, [8, 8, 8])]).kind).toBe('reset');
+    });
+  });
+
+  describe('what a stall never does', () => {
+    it('reset a fine lift that hit the top of the range on every set: the jump is the way on', () => {
+      const history = [at(100, [10, 10, 10]), at(100, [10, 10, 10]), at(100, [10, 10, 10])];
+      expect(suggest(history)).toMatchObject({ kind: 'add_weight', weight_kg: 102.5 });
+    });
+
+    it('take over from the deload when the lift is failing', () => {
+      const history = [at(100, [5, 5, 5]), at(100, [5, 5, 5]), at(100, [5, 5, 5])];
+      const suggestion = suggest(history);
+      expect(suggestion.kind).toBe('deload');
+      expect(suggestion.reason).not.toMatch(/stuck/i);
+    });
+
+    it('speak on a day that is lighter on purpose', () => {
+      const history = [at(100, [8, 8, 8]), at(100, [8, 8, 8]), at(100, [8, 8, 8])];
+      const rough = suggest(history, { readiness: 'low' });
+      expect(rough.reason).not.toMatch(/stuck/i);
+      expect(rough.weight_kg).toBe(90);
+      const deload = suggest(history, { week: { loadMultiplier: 0.9, isDeload: true } });
+      expect(deload.reason).not.toMatch(/stuck/i);
+    });
+
+    it('add load: a reset is lighter and a chase holds the weight', () => {
+      const fine = suggest([at(100, [8, 8, 8]), at(100, [8, 8, 8]), at(100, [8, 8, 8])]);
+      expect(fine.weight_kg).toBeLessThan(100);
+      const coarse = suggest([at(30, [12, 12, 11]), at(30, [12, 12, 11]), at(30, [12, 12, 11])], {
+        exercise: pushdown,
+        repRange: ACCESSORY,
+        loading: STACK,
+      });
+      expect(coarse.weight_kg).toBe(30);
+    });
+
+    it('read a drop set as the session it hangs off', () => {
+      // The same top set three times, with drops off the last one at 40kg.
+      const { parent, children } = makeDropSet({ weight_kg: 100, reps: 8, set_index: 2 }, [80, 60]);
+      day += 1;
+      const withDrops: ExerciseSession = {
+        workout_id: `w-${day}`,
+        performed_at: new Date(Date.UTC(2026, 6, day)).toISOString(),
+        sets: [makeSet({ weight_kg: 100, reps: 8, set_index: 0 }), makeSet({ weight_kg: 100, reps: 8, set_index: 1 }), parent, ...children],
+        readiness: null,
+      };
+      expect(trend([at(100, [8, 8, 8]), at(100, [8, 8, 8]), withDrops])).toMatchObject({ mark: { weight_kg: 100, reps: 8 }, stalled: true });
+    });
+  });
+
+  it('keeps a reset inside the prescribed range', () => {
+    const NARROW = { low: 8, high: 12 };
+    const history = [at(100, [12, 11, 11]), at(100, [12, 11, 11]), at(100, [12, 11, 11])];
+    expect(suggest(history, { repRange: NARROW })).toMatchObject({ kind: 'reset', weight_kg: 90, reps: 12 });
+  });
+
+  it('works without a prescribed range too', () => {
+    const history = [at(100, [8, 8, 7]), at(100, [8, 8, 7]), at(100, [8, 8, 7])];
+    const suggestion = suggest(history, { repRange: null });
+    expect(suggestion).toMatchObject({ kind: 'reset', weight_kg: 90, reps: 8 });
+    expect(trend(history, null)?.stalled).toBe(true);
+  });
+
+  it('describes a stall in one line', () => {
+    expect(describeStall({ mark: { weight_kg: 32.5, reps: 12 }, sessions: 4 })).toBe('Stuck at 32.5kg × 12 for 4 sessions.');
   });
 });
