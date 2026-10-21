@@ -4,9 +4,10 @@ Author: Liam Daly
 Date: 7 October 2026
 The plan behind it: `docs/native-roadmap.md`
 
-**Where you are, 15 October 2026.** Parts 2, 3, 5 and 6, 7.1 to 7.3, and
+**Where you are, 21 October 2026.** Parts 2, 3, 5 and 6, 7.1 to 7.3, and
 9.2, 9.3 and 9.8 are done: builds 1 to 8 were archived and uploaded by hand,
-3 to 8 from `dev`. Next: the build 8 device test (9.9), then Xcode Cloud
+3 to 8 from `dev`. Build 9 is ready to archive (7.3), with its test list in
+9.10. Next: the build 8 and 9 device tests (9.9, 9.10), then Xcode Cloud
 (7.4) and checking your history moved across (7.5). Part 8 was built
 differently from its steps, and Part 10 is not built; each says so at its
 top. Claude leads: it tells you when to do a numbered step here (for example
@@ -1012,6 +1013,36 @@ In the gym:
 - [ ] If the iPhone's Live Activity card pops up over GymGo on the watch:
       the Watch app on the iPhone > **Smart Stack** > **Live Activities** >
       turn off **Auto-Launch** for GymGo.
+
+### 9.10 Build 9: the black screen and the Pro tour (You)
+
+Build 9 fixes the black screen after unlocking mid-session and adds the Pro
+tour (prepared 21 October 2026). It changes nothing on the watch. Archive and
+upload it as in 7.3, then install it from TestFlight. Once it is installed:
+
+- [ ] Open **Settings** (the gear on Today). Under **Mode**, tap **Pro**. If
+      you are already in Pro, tap **Beginner** first, then **Pro**.
+- [ ] The tour opens by itself: five cards, each replaying a moment of the
+      workout screen. Swipe or tap **Next**; on the last card, **Got it**
+      closes it.
+- [ ] Tap **Beginner** and then **Pro** again: the tour does not open a
+      second time. **How Pro works**, just under the Mode switch, plays it
+      whenever you want.
+
+In the gym:
+
+- [ ] Mid-session, with music playing, lock the phone for ten minutes or
+      more. Unlock it and log a set. GymGo may blink once as it reloads
+      itself, then shows the same set, and **Done** moves on as normal.
+- [ ] Do that a few times in the session: during a rest, and between
+      exercises. The black screen came from iOS clearing memory while the
+      phone was locked, which does not happen every time, so the test is
+      several sessions with no black screen.
+- [ ] If a black screen ever comes back, tell Claude how long the phone was
+      locked and what was on screen before.
+- [ ] If a screen saying **Something broke** ever shows, tap **Reload**, and
+      send Claude a screenshot: the small line under the button says what
+      went wrong.
 
 ## Part 10: Phase 6, Apple Health
 

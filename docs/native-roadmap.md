@@ -68,9 +68,11 @@ TestFlight builds expire 90 days after upload: build 8 around 13 January
 
 ### What is next
 
-1. **Build 9**, for two changes made on 20 October and not on the phone yet.
-   Both are web code only, so the build is `npm run ios` and the build
-   number raised in all eight configurations, nothing more.
+1. **Build 9**, for two changes made on 20 October. Both are web code only.
+   Prepared on 21 October: the build number is 9 in all eight
+   configurations, every check under "Shipping a build" in `CLAUDE.md` was
+   run, and `npm run ios` synced the bundle on `dev`. It waits for Liam to
+   archive and upload it (guide 7.3); the device test list is guide 9.10.
    - **The black screen after unlocking mid-session is fixed.** Liam saw
      the app go black after the phone was locked for a few minutes during a
      workout, and only closing it brought it back. iOS had ended the web

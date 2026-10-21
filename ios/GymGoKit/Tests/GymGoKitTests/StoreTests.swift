@@ -216,7 +216,10 @@ private func resting(appActive: Bool, notificationSounds: Bool = true) throws ->
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: folder) }
     var session = WatchSession(snapshot: try decodeSnapshot(snapshotObject("two straight lifts", workoutId: "w-old")))
-    _ = session.logSetInHand(weight: 100, reps: 5, at: minute(-3000), eventId: "old-set")
+    // Fifty hours ago by the real clock, as the set was when this was written.
+    // The store drops an unsent set seven days old (`eventLifetime`) by the
+    // real clock, so a fixed date failed this test from 19 October 2026.
+    _ = session.logSetInHand(weight: 100, reps: 5, at: now(plus: -3000 * 60), eventId: "old-set")
     let old = folder.appendingPathComponent("session.json")
     try JSONEncoder().encode(session).write(to: old)
 
