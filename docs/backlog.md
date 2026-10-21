@@ -122,3 +122,42 @@ changes. The app is fine. Until it is fixed, run it at night as
 `TZ=Pacific/Honolulu npm run test:rewards`. The fix gives the suite's browser
 a fixed clock or time zone in `e2e/rewards.mjs`. A separate task to fix it
 was offered to Liam.
+
+## 21 October 2026: holiday mode (Liam's idea)
+
+**Asked:** when going away, pause the block or the workout suggestions for a
+set period.
+
+**What happens today:** nothing is ever missed, so each session not trained
+rolls forward to the next day (`buildSchedule` in `src/domain/schedule.ts`).
+While away:
+- Today keeps showing the rolled session as due.
+- Training-day reminders name it every day (`src/domain/reminders.ts`).
+- A week short of its sessions breaks the weekly streak unless a banked free
+  week covers it (`src/domain/rewards/streak.ts`), so two weeks away breaks it.
+- The first session back suggests progressing from the last numbers as if no
+  time had passed: `src/domain/progression.ts` has no rule for time away. Only
+  the rewards notice, with the comeback after `COMEBACK_DAYS` (14).
+
+**A sketch:** pick the dates you are away. For those days:
+- The schedule pauses: nothing is due and nothing rolls into the pause. The
+  rest of the block picks up after it and ends that much later.
+- Reminders stay silent.
+- The streak is frozen: weeks inside the pause neither count nor break it.
+- Today, and the watch's Today page and complications, say "On holiday until
+  …", with a way to end it early.
+- The first session back eases in, lighter, and says why. Effort may lower
+  load but never add it, and a session just after the break should not count
+  towards a deload.
+
+**For Liam to decide:**
+- Where it is kept:
+  - on the phone only, mirrored like the reminder settings, with no Supabase
+    step but not in the backup;
+  - or synced, which needs a new column and a one-off SQL step Liam runs in
+    Supabase.
+- How much lighter the first session back is, and after how long away; and
+  whether that applies after any long gap or only after a holiday.
+- Whether sessions trained while away, at a hotel gym, count as normal for
+  history, the streak and progression.
+- Whether a holiday can be planned ahead, or only started on the day.
