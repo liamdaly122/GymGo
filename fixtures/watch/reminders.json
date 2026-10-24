@@ -768,5 +768,80 @@
     },
     "now": "2026-10-05T10:40:00.000Z",
     "expected": null
+  },
+  {
+    "name": "a rating changes nothing",
+    "plan": {
+      "v": 1,
+      "madeAt": "2026-10-05T07:00:00.000Z",
+      "routineId": "routine-push",
+      "underWay": null,
+      "pending": [
+        {
+          "id": 202610051,
+          "kind": "session",
+          "day": "2026-10-05",
+          "at": "2026-10-05T11:00:00.000Z",
+          "title": "Push A today",
+          "body": "Week 1 of 5 · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610061,
+          "kind": "session",
+          "day": "2026-10-06",
+          "at": "2026-10-06T11:00:00.000Z",
+          "title": "Push A, moved from Monday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610071,
+          "kind": "session",
+          "day": "2026-10-07",
+          "at": "2026-10-07T11:00:00.000Z",
+          "title": "Push A, moved from Monday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        }
+      ],
+      "afterStart": [
+        {
+          "id": 202610071,
+          "kind": "session",
+          "day": "2026-10-07",
+          "at": "2026-10-07T11:00:00.000Z",
+          "title": "Pull A today",
+          "body": "Week 1 of 5 · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610081,
+          "kind": "session",
+          "day": "2026-10-08",
+          "at": "2026-10-08T11:00:00.000Z",
+          "title": "Pull A, moved from Wednesday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610112,
+          "kind": "streak",
+          "day": "2026-10-11",
+          "at": "2026-10-11T11:00:00.000Z",
+          "title": "Keep your 6-week streak",
+          "body": "One more session this week does it."
+        }
+      ]
+    },
+    "event": {
+      "id": "00000000-0000-4000-8000-000000000811",
+      "kind": "rateSet",
+      "workoutId": "00000000-0000-4000-8000-000000000800",
+      "at": "2026-10-05T10:41:00.000Z",
+      "setId": "a-s0",
+      "rir": 2
+    },
+    "swap": {
+      "madeAt": "2026-10-05T07:00:00.000Z",
+      "workoutId": "00000000-0000-4000-8000-000000000800"
+    },
+    "now": "2026-10-05T10:41:00.000Z",
+    "expected": null
   }
 ]

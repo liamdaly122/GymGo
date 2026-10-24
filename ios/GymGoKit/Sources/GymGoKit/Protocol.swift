@@ -140,7 +140,7 @@ public enum Readiness: String, Codable, Sendable, CaseIterable { case low, norma
 /// What the watch tells the phone. Each carries its own ID, so a copy that
 /// arrives twice is applied once. Times are ISO 8601 in UTC.
 public struct WatchEvent: Codable, Sendable, Equatable, Identifiable {
-    public enum Kind: String, Codable, Sendable { case completeSet, skipRest, finish, discard, startWorkout }
+    public enum Kind: String, Codable, Sendable { case completeSet, skipRest, finish, discard, startWorkout, rateSet }
 
     public var id: String
     public var kind: Kind
@@ -148,6 +148,10 @@ public struct WatchEvent: Codable, Sendable, Equatable, Identifiable {
     public var setId: String?
     public var weight: Double?
     public var reps: Int?
+    /// rateSet: reps in reserve on `setId`, 0 to 4 (4 meaning 4 or more),
+    /// answered on the rest after the lift's last set (`asksForRir`). Nil on
+    /// every other kind, and in an event saved by build 11.
+    public var rir: Int?
     public var at: String
     /// startWorkout: the ready session's routine and its layout, echoed back
     /// (re-minted after a Discard on the wrist: see `WatchReady.layout`).
@@ -156,12 +160,13 @@ public struct WatchEvent: Codable, Sendable, Equatable, Identifiable {
     /// startWorkout: Rough, OK or Good, picked on the Today page before
     /// Start; nil when nothing was. The phone writes it to the workout.
     public var readiness: Readiness?
-    /// finish: the unconfirmed completeSet events for this workout, in order.
+    /// finish: the unconfirmed completeSet and rateSet events for this
+    /// workout, in order.
     public var sets: [WatchEvent]?
 
     public init(
         id: String, kind: Kind, workoutId: String, setId: String? = nil, weight: Double? = nil,
-        reps: Int? = nil, at: String, routineId: String? = nil, layout: String? = nil,
+        reps: Int? = nil, rir: Int? = nil, at: String, routineId: String? = nil, layout: String? = nil,
         readiness: Readiness? = nil, sets: [WatchEvent]? = nil
     ) {
         self.id = id
@@ -170,6 +175,7 @@ public struct WatchEvent: Codable, Sendable, Equatable, Identifiable {
         self.setId = setId
         self.weight = weight
         self.reps = reps
+        self.rir = rir
         self.at = at
         self.routineId = routineId
         self.layout = layout

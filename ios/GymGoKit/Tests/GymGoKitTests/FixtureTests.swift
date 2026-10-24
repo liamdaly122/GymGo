@@ -121,6 +121,20 @@ private struct CarryCase: Decodable {
     #expect(cases.contains { $0.expected == nil })
 }
 
+/// Rule 6. `earlier` is the lift's other sets done today; the set just logged
+/// is among `today` too, as `WatchSession.history(of:)` gives it.
+@Test func asksForRirMatchesTypeScript() throws {
+    struct Case: Decodable { var name: String; var earlier: [Logged]; var set: Logged; var leftToDo: Int; var expected: Bool }
+    let cases = try load("rir.json", as: [Case].self)
+    #expect(cases.count > 8)
+    for c in cases {
+        let earlier = c.earlier.enumerated().map { $1.asSet("e\($0)") }
+        let logged = c.set.asSet("now")
+        #expect(asksForRir(logged, today: earlier + [logged], leftToDo: c.leftToDo) == c.expected, "\(c.name)")
+    }
+    #expect(cases.contains { $0.expected } && cases.contains { !$0.expected })
+}
+
 /// Rule 5.
 @Test func upNextMatchesTypeScript() throws {
     struct Next: Decodable { var station: Int; var name: String; var label: String; var weight: Double?; var reps: Int? }

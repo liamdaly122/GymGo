@@ -50,14 +50,22 @@ describe('the protocol fixtures', () => {
   });
 
   it('hold one event of every kind, the start echoing the ready layout and the finish carrying its sets', () => {
-    expect(events.map((event) => event.kind).sort()).toEqual(['completeSet', 'discard', 'finish', 'skipRest', 'startWorkout']);
+    expect(events.map((event) => event.kind).sort()).toEqual(['completeSet', 'discard', 'finish', 'rateSet', 'skipRest', 'startWorkout']);
     const ready = contexts.find(({ context }) => context.home.ready)!.context.home.ready!;
     const start = events.find((event) => event.kind === 'startWorkout')!;
     expect(start.layout).toBe(ready.layout);
     expect(start.workoutId).toBe(ready.snapshot.workoutId);
     const finish = events.find((event) => event.kind === 'finish')!;
     expect(finish.sets!.length).toBeGreaterThan(0);
-    expect(finish.sets!.every((set) => set.kind === 'completeSet' && set.workoutId === finish.workoutId)).toBe(true);
+    expect(finish.sets!.every((set) => (set.kind === 'completeSet' || set.kind === 'rateSet') && set.workoutId === finish.workoutId)).toBe(true);
+    // A rating follows its set, and names a set the ready session lays out, with an answer the phone offers.
+    const setIds = ready.snapshot.sets.map((set) => set.id);
+    for (const rating of [...events, ...finish.sets!].filter((event) => event.kind === 'rateSet')) {
+      expect(setIds, rating.id).toContain(rating.setId);
+      expect([0, 1, 2, 3, 4], rating.id).toContain(rating.rir);
+    }
+    const carried = finish.sets!.map((set) => set.kind);
+    expect(carried.indexOf('completeSet')).toBeLessThan(carried.indexOf('rateSet'));
     for (const event of [...events, ...finish.sets!]) expect(Number.isNaN(Date.parse(event.at)), event.id).toBe(false);
   });
 

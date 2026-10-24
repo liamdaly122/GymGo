@@ -4,7 +4,8 @@ import Foundation
 // cannot ask. Each is a port of one TypeScript function, held to it by the
 // cases in fixtures/watch/ (scripts/watchFixtures.ts). Rules 1 to 3 are here;
 // rules 4 and 5, where the session goes and how Up next words it, are in
-// Stations.swift. A new rule on the watch needs a fixture too, or it does not
+// Stations.swift; rule 6, when to ask how many reps were left, is at the end
+// of this file. A new rule on the watch needs a fixture too, or it does not
 // go in.
 
 /// A set as the rules need it: what was logged, and what kind of set it was.
@@ -210,4 +211,28 @@ public func setBreaksRecord(_ set: LoggedSet, prior: RecordMarks?, earlier: [Log
     if broken.contains(.e1rm) { return SetRecord(kind: .e1rm, value: now.e1rm, previous: before.e1rm) }
     if broken.contains(.reps) { return SetRecord(kind: .reps, value: Double(now.unloadedReps), previous: Double(before.unloadedReps)) }
     return nil
+}
+
+// MARK: - Rule 6: asking how many reps were left
+
+/// The answers offered: `RIR_VALUES` in `src/domain/rir.ts`. 4 stands for 4 or more.
+public let rirValues = [0, 1, 2, 3, 4]
+
+/// `RIR_MIN_SETS`: one readable set on its own is never read.
+public let rirMinSets = 2
+
+/// `readsRir` in `src/domain/rir.ts`: a top-level working set that is not AMRAP.
+public func readsRir(_ set: LoggedSet) -> Bool {
+    set.isTopWorkingSet && set.isAmrap != true
+}
+
+/// `asksForRir` in `src/domain/rir.ts`: whether to ask how many reps were left,
+/// having just logged `logged`. Nothing of its lift is left to do (`leftToDo`:
+/// the lift's sets neither done nor skipped), the phone's engine reads that set,
+/// and with it the lift has `rirMinSets` or more such sets today, so the answer
+/// will be read. `today` is every set of the lift done today, `logged` among
+/// them (`WatchSession.history(of:)`).
+public func asksForRir(_ logged: LoggedSet, today: [LoggedSet], leftToDo: Int) -> Bool {
+    guard leftToDo == 0, readsRir(logged) else { return false }
+    return today.filter(readsRir).count >= rirMinSets
 }

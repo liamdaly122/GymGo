@@ -61,6 +61,7 @@ import Testing
         WatchEvent(id: "sk", kind: .skipRest, workoutId: "w-1", at: iso(minute(2))),
         WatchEvent(id: "fi", kind: .finish, workoutId: "w-1", at: iso(minute(3)), sets: [set]),
         WatchEvent(id: "di", kind: .discard, workoutId: "w-2", at: iso(minute(4))),
+        WatchEvent(id: "ra", kind: .rateSet, workoutId: "w-1", setId: "a-s0", rir: 2, at: iso(minute(1.5))),
     ]
     for event in events {
         let json = try event.json()
@@ -73,6 +74,11 @@ import Testing
     #expect(start["routineId"] as? String == "r-1")
     let finish = try #require(try JSONSerialization.jsonObject(with: Data(events[3].json().utf8)) as? [String: Any])
     #expect((finish["sets"] as? [[String: Any]])?.first?["setId"] as? String == "a-s0")
+    // A rating carries its answer; every other kind leaves the key out.
+    let rating = try #require(try JSONSerialization.jsonObject(with: Data(events[5].json().utf8)) as? [String: Any])
+    #expect(rating["rir"] as? Int == 2 && rating["setId"] as? String == "a-s0")
+    let logged = try #require(try JSONSerialization.jsonObject(with: Data(set.json().utf8)) as? [String: Any])
+    #expect(logged["rir"] == nil)
 }
 
 @Test func eventsShapedAsTheTypeScriptTypesDecode() throws {
@@ -83,10 +89,12 @@ import Testing
      {"id":"e3","kind":"skipRest","workoutId":"w-1","at":"2026-10-14T17:02:00.000Z"},
      {"id":"e4","kind":"finish","workoutId":"w-1","at":"2026-10-14T17:30:00.000Z",
       "sets":[{"id":"e1","kind":"completeSet","workoutId":"w-1","at":"2026-10-14T17:01:00.000Z","setId":"a-s0","weight":102.5,"reps":6}]},
-     {"id":"e5","kind":"discard","workoutId":"w-2","at":"2026-10-14T17:31:00.000Z"}]
+     {"id":"e5","kind":"discard","workoutId":"w-2","at":"2026-10-14T17:31:00.000Z"},
+     {"id":"e6","kind":"rateSet","workoutId":"w-1","at":"2026-10-14T17:02:30.000Z","setId":"a-s0","rir":0}]
     """
     let events = try JSONDecoder().decode([WatchEvent].self, from: Data(json.utf8))
-    #expect(events.map(\.kind) == [.completeSet, .startWorkout, .skipRest, .finish, .discard])
+    #expect(events.map(\.kind) == [.completeSet, .startWorkout, .skipRest, .finish, .discard, .rateSet])
+    #expect(events[5].rir == 0 && events[5].setId == "a-s0" && events[0].rir == nil)
     #expect(events[0].weight == 102.5 && events[0].reps == 6)
     #expect(events[1].setId == nil && events[1].layout == "{}")
     #expect(events[3].sets?.first == events[0])

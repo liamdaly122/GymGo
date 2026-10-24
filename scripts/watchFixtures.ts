@@ -3,8 +3,9 @@
  *
  * The watch keeps rules of its own because the phone may be locked: carry
  * forward (with its step-down), the back-off target, the record check, where
- * the session goes after a station, and how Up next words what follows
- * (docs/watch-protocol.md, "The watch's own rules"). Each is ported to Swift
+ * the session goes after a station, how Up next words what follows, and when
+ * to ask how many reps were left (docs/watch-protocol.md, "The watch's own
+ * rules"). Each is ported to Swift
  * in ios/GymGoKit. These cases run the TypeScript functions and record their
  * answers; `npm run fixtures:watch` writes them to fixtures/watch/, Vitest
  * fails if the files fall behind the TypeScript, and GymGoKit's tests run the
@@ -21,6 +22,7 @@ import { loadableWeight, nextLoadableBelow, type LoadingProfile } from '../src/d
 import { weekModifier } from '../src/domain/programmes/block';
 import { LOW_READINESS_MULTIPLIER, suggestNextSet, type RepRange, type SuggestionKind } from '../src/domain/progression';
 import { setBreaksRecord, type RecordMarks } from '../src/domain/prs';
+import { asksForRir } from '../src/domain/rir';
 import {
   REMINDER_PLAN_VERSION,
   reminderId,
@@ -263,6 +265,38 @@ function recordCases() {
     const earlier = c.earlier.map((l, i) => asSet(`e${i}`, l, i));
     const record = setBreaksRecord(asSet('now', c.set, earlier.length), c.prior, earlier);
     return { ...c, expected: record };
+  });
+}
+
+/**
+ * Rule 6, `asksForRir` in src/domain/rir.ts: whether the watch asks how many
+ * reps were left, having just logged `set`. `earlier` is the lift's other sets
+ * done today, the phone's and the wrist's; `leftToDo` the lift's sets neither
+ * done nor skipped. The watch reads a set the phone logged as a top-level
+ * working set (`WatchSession.history(of:)`), as `doneToday` holds only those.
+ */
+function rirCases() {
+  const t = (minute: number) => `2026-10-14T17:${String(minute).padStart(2, '0')}:00.000Z`;
+  const set = (minute: number, more: Partial<Logged> = {}): Logged => ({ weight: 100, reps: 8, at: t(minute), ...more });
+  const cases: Array<{ name: string; earlier: Logged[]; set: Logged; leftToDo: number }> = [
+    { name: 'the last of three working sets asks', earlier: [set(1), set(4)], set: set(7), leftToDo: 0 },
+    { name: 'the last of two asks', earlier: [set(1)], set: set(4), leftToDo: 0 },
+    { name: 'not while a set of the lift is left to do', earlier: [set(1)], set: set(4), leftToDo: 1 },
+    { name: 'a lift with one working set does not ask: one reading is never read', earlier: [], set: set(4), leftToDo: 0 },
+    { name: 'warm-ups do not count towards two', earlier: [set(1, { type: 'warmup', weight: 60 }), set(2, { type: 'warmup', weight: 80 })], set: set(4), leftToDo: 0 },
+    { name: 'an AMRAP last set does not ask', earlier: [set(1), set(4)], set: set(7, { amrap: true, reps: 12 }), leftToDo: 0 },
+    { name: 'an earlier AMRAP set does not count towards two', earlier: [set(1, { amrap: true, reps: 12 })], set: set(4), leftToDo: 0 },
+    { name: 'a drop logged last does not ask', earlier: [set(1), set(4)], set: set(5, { type: 'drop', parent: true, weight: 80 }), leftToDo: 0 },
+    { name: 'a reverse pyramid ends on a back-off, which does not ask', earlier: [set(1, { reps: 5 })], set: set(4, { type: 'back_off', weight: 90, reps: 7 }), leftToDo: 0 },
+    { name: 'a pyramid ends on its one working set, which does not ask', earlier: [set(1, { type: 'back_off', weight: 80, reps: 9 }), set(4, { type: 'back_off', weight: 90, reps: 7 })], set: set(7, { reps: 5 }), leftToDo: 0 },
+    { name: 'a warm-up logged last does not ask', earlier: [set(1), set(4)], set: set(6, { type: 'warmup', weight: 60 }), leftToDo: 0 },
+    { name: 'unloaded bodyweight work asks too', earlier: [set(1, { weight: 0, reps: 10 })], set: set(4, { weight: 0, reps: 8 }), leftToDo: 0 },
+    { name: 'a working set after a drop asks', earlier: [set(1), set(2, { type: 'drop', parent: true, weight: 80 })], set: set(5), leftToDo: 0 },
+  ];
+  return cases.map((c) => {
+    const earlier = c.earlier.map((l, i) => asSet(`e${i}`, l, i));
+    const logged = asSet('now', c.set, earlier.length);
+    return { ...c, expected: asksForRir(logged, [...earlier, logged], c.leftToDo) };
   });
 }
 
@@ -650,9 +684,13 @@ function eventCases(): WatchEvent[] {
     },
     logged(701, first, 82.5, 8, '2026-10-14T17:09:40.000Z'),
     { id: uuid(702), kind: 'skipRest', workoutId, at: '2026-10-14T17:11:02.000Z' },
+    { id: uuid(706), kind: 'rateSet', workoutId, at: '2026-10-14T17:10:31.000Z', setId: first!.id, rir: 2 },
     {
       id: uuid(703), kind: 'finish', workoutId, at: '2026-10-14T17:58:30.000Z',
-      sets: [logged(704, second, 82.5, 7, '2026-10-14T17:13:15.500Z')],
+      sets: [
+        logged(704, second, 82.5, 7, '2026-10-14T17:13:15.500Z'),
+        { id: uuid(707), kind: 'rateSet', workoutId, at: '2026-10-14T17:13:42.000Z', setId: second!.id, rir: 0 },
+      ],
     },
     { id: uuid(705), kind: 'discard', workoutId: uuid(503), at: '2026-10-14T19:02:00.000Z' },
   ];
@@ -769,6 +807,7 @@ function reminderCases(): Array<{
     { name: 'the workout the plan counted as under way thrown away: nothing waits', plan: { ...plan, underWay: workoutId }, event: discard(807, '2026-10-05T10:45:00.000Z'), swap: null, now: '2026-10-05T10:45:00.000Z' },
     { name: 'a finish changes nothing', plan, event: { id: uuid(808), kind: 'finish', workoutId, at: '2026-10-05T11:30:00.000Z', sets: [] }, swap: swapped, now: '2026-10-05T11:30:00.000Z' },
     { name: 'a set changes nothing', plan, event: { id: uuid(809), kind: 'completeSet', workoutId, at: '2026-10-05T10:40:00.000Z', setId: 'a-s0', weight: 100, reps: 5 }, swap: swapped, now: '2026-10-05T10:40:00.000Z' },
+    { name: 'a rating changes nothing', plan, event: { id: uuid(811), kind: 'rateSet', workoutId, at: '2026-10-05T10:41:00.000Z', setId: 'a-s0', rir: 2 }, swap: swapped, now: '2026-10-05T10:41:00.000Z' },
   ] satisfies Array<{ name: string; plan: StoredReminderPlan; event: WatchEvent; swap: ReminderSwap | null; now: string }>;
 
   return cases.map((testCase) => {
@@ -784,6 +823,7 @@ export function watchFixtures(): Record<string, unknown> {
     'records.json': recordCases(),
     'stations.json': stationCases(),
     'upnext.json': upNextCases(),
+    'rir.json': rirCases(),
     'snapshots.json': snapshotCases(),
     'readiness.json': readinessCases(),
     'context.json': contextCases(),

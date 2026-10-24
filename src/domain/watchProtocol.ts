@@ -114,7 +114,7 @@ export interface WatchWeekDay {
 // definitely skipped. A deferred event is not acknowledged.
 // ---------------------------------------------------------------------------
 
-export type WatchEventKind = 'completeSet' | 'skipRest' | 'finish' | 'discard' | 'startWorkout';
+export type WatchEventKind = 'completeSet' | 'skipRest' | 'finish' | 'discard' | 'startWorkout' | 'rateSet';
 
 export interface WatchEvent {
   /** A UUID made on the watch. */
@@ -123,10 +123,19 @@ export interface WatchEvent {
   workoutId: string;
   /** Watch clock, ISO: when it happened on the wrist. */
   at: string;
-  /** completeSet. */
+  /** completeSet, and rateSet: the set. */
   setId?: string | null;
+  /** completeSet. */
   weight?: number | null;
   reps?: number | null;
+  /**
+   * rateSet: reps in reserve on `setId`, a whole number from 0 to 4 (4 meaning
+   * 4 or more), as the lifter answered on the rest after the lift's last set
+   * (`asksForRir` in src/domain/rir.ts). One per answer: sent once the
+   * question closes, never while its set is held for Undo. Absent from a
+   * build 11 watch, which never asks.
+   */
+  rir?: number | null;
   /** startWorkout: the ready session's routine and its layout, echoed back (see WatchReady.layout). */
   routineId?: string | null;
   layout?: string | null;
@@ -140,9 +149,10 @@ export interface WatchEvent {
    */
   readiness?: Readiness | null;
   /**
-   * finish: every completeSet for this workout the watch has not had
-   * confirmed, in the order they were logged, so a Finish that overtakes its
-   * last sets cannot tidy them away.
+   * finish: every completeSet and rateSet for this workout the watch has not
+   * had confirmed, in the order they were made, so a Finish that overtakes its
+   * last sets cannot tidy them away, and the last lift's rating lands before
+   * the workout is finished. A build 11 phone skips the rateSets in here.
    */
   sets?: WatchEvent[] | null;
 }

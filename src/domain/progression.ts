@@ -16,6 +16,7 @@ import { isHeavier, isTopWorkingSet } from './sets';
 import { loadableWeight, nextLoadableAbove, nextLoadableBelow, type LoadingProfile } from './plates';
 import { carryForward } from './carry';
 import { isComeback } from './comeback';
+import { loggedRir } from './rir';
 
 export type SuggestionKind = 'add_weight' | 'add_reps' | 'repeat' | 'deload' | 'reset' | 'estimate';
 
@@ -368,37 +369,6 @@ export function describeStall(trend: Pick<LiftTrend, 'mark' | 'sessions'>): stri
   return `Stuck at ${weight > 0 ? `${formatWeight(weight)} × ${reps}` : `${reps} reps`} for ${trend.sessions} sessions.`;
 }
 
-/**
- * How much was left in the tank — but only when the lifter actually said.
- *
- * Two things make a reading untrustworthy, and both are common.
- *
- * Beginner mode never logs RIR at all, so null is the normal case and every
- * rule built on this has to fall through to the unaided behaviour.
- *
- * And plan sessions used to arrive with the block week's PRESCRIBED rir already
- * stamped on every set. Those rows are still in the database. An identical
- * value across every set is the fingerprint of that stamping — nobody assesses
- * four sets and finds exactly the same answer each time — so it is not read
- * back. The cost is that a genuinely uniform session is ignored, which errs
- * conservative, and conservative is the only safe direction for a number the
- * lifter reports about themselves.
- *
- * AMRAP sets are excluded: an open-ended set is taken to failure by definition,
- * so its RIR says nothing about how the prescribed work felt.
- */
-function loggedRir(sets: WorkoutSet[]): number | null {
-  const assessed = sets.filter((set) => !set.is_amrap);
-  if (assessed.length < 2) return null;
-  if (assessed.some((set) => set.rir === null)) return null;
-
-  const values = assessed.map((set) => set.rir!);
-  if (new Set(values).size === 1) return null;
-
-  // The easiest set flatters the session; take the hardest reading.
-  return Math.min(...values);
-}
-
 /** By how much an open-ended final set beat the top of the range. */
 function amrapOvershoot(sets: WorkoutSet[], repRange: RepRange): number {
   const amrap = sets.filter((set) => set.is_amrap);
@@ -462,10 +432,10 @@ export function suggestNextSet(input: ProgressionInput): Suggestion | null {
   /*
    * What the lifter told us about last session, beyond the numbers.
    *
-   * Both are logged today and neither was ever read back. They only ever make
-   * the suggestion braver or more cautious by one step, and both are absent in
-   * Beginner mode, so the unaided behaviour is the default rather than a
-   * fallback.
+   * RIR (`loggedRir`, in rir.ts with the watch's rule for asking) and an
+   * AMRAP's overshoot. They only ever make the suggestion braver or more
+   * cautious by one step, and both are usually absent, so the unaided
+   * behaviour is the default rather than a fallback.
    */
   const rir = loggedRir(lastWorking);
   const overshoot = prescribed ? amrapOvershoot(lastWorking, prescribed) : 0;

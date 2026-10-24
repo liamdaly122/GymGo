@@ -83,7 +83,7 @@ public enum ReminderRules {
             }
             if plan.underWay == event.workoutId { return ([], nil) }
             return nil
-        case .completeSet, .skipRest, .finish:
+        case .completeSet, .rateSet, .skipRest, .finish:
             return nil
         }
     }
