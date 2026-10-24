@@ -443,13 +443,13 @@ public struct WatchSession: Codable, Sendable, Equatable {
     }
 
     /// Undo inside its window (`WatchAppState.undoLastSet`): the set is no
-    /// longer logged, its event never leaves, and its station is where the
-    /// wrist is, so it is back in hand.
+    /// longer logged, its event never leaves, nor does a rating of it (held
+    /// with it), and its station is where the wrist is, so it is back in hand.
     mutating func unlog(_ setId: String, eventId: String, wasRecord: Bool) -> Bool {
         guard logged[setId] != nil, outbox.contains(where: { $0.id == eventId }) else { return false }
         logged[setId] = nil
         loggedHere[setId] = nil
-        outbox.removeAll { $0.id == eventId }
+        outbox.removeAll { $0.id == eventId || ($0.kind == .rateSet && $0.setId == setId) }
         if wasRecord { records = max(0, records - 1) }
         if let station = snapshot.sets.first(where: { $0.id == setId })?.station {
             focus = focusKey(ofStation: station) ?? focus
@@ -464,14 +464,28 @@ public struct WatchSession: Codable, Sendable, Equatable {
         return event
     }
 
+    /// Reps in reserve on a set logged here, answered on the rest after its
+    /// lift's last set (`WatchAppState.rirAsks`), once the lifter has moved
+    /// on: a rateSet, after the set's own completeSet in the outbox. Nil for
+    /// a set not logged here, or once the session is over.
+    @discardableResult
+    mutating func rate(_ setId: String, rir: Int, at date: Date, eventId: String = UUID().uuidString) -> WatchEvent? {
+        guard !isOver, loggedHere[setId] != nil else { return nil }
+        let event = WatchEvent(id: eventId, kind: .rateSet, workoutId: snapshot.workoutId, setId: setId, rir: rir, at: Self.isoString(date))
+        outbox.append(event)
+        return event
+    }
+
     /// Finish and save. The event carries every set logged on the wrist that
-    /// the phone has not confirmed, in the order they were logged, so a Finish
-    /// that overtakes its last sets cannot tidy them away.
+    /// the phone has not confirmed, and every rating of one, in the order
+    /// they were made (a rating after its set), so a Finish that overtakes
+    /// its last sets cannot tidy them away, and the last lift's rating lands
+    /// before the workout is finished.
     @discardableResult
     public mutating func finish(at date: Date = Date(), eventId: String = UUID().uuidString) -> WatchEvent? {
         guard !isOver else { return nil }
         finished = true
-        let sets = outbox.filter { $0.kind == .completeSet && $0.workoutId == snapshot.workoutId }
+        let sets = outbox.filter { ($0.kind == .completeSet || $0.kind == .rateSet) && $0.workoutId == snapshot.workoutId }
         let event = WatchEvent(id: eventId, kind: .finish, workoutId: snapshot.workoutId, at: Self.isoString(date), sets: sets)
         outbox.append(event)
         return event

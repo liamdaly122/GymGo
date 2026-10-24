@@ -77,6 +77,18 @@ extension SetInHand {
     }
 }
 
+extension RirAsk {
+    /// The question over the chips on the rest: "Reps left · Bench Press".
+    /// Upper-cased on screen, by the view.
+    public var heading: String { "Reps left · \(name)" }
+
+    /// What VoiceOver calls the row of chips: "Reps in reserve, Bench Press".
+    public var spokenQuestion: String { "Reps in reserve, \(name)" }
+
+    /// What VoiceOver calls one chip: "Bench Press, reps in reserve 2".
+    public func spokenChoice(_ value: Int) -> String { "\(name), reps in reserve \(value)" }
+}
+
 extension LastTime {
     /// "Last time · 3 Oct", or the weekday within the last week, on the
     /// watch's own calendar: the phone sends the day, never relative words.

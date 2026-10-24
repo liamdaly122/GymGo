@@ -14,6 +14,7 @@ import {
   createRoutinesFromPlan,
   discardWorkout,
   finishWorkout,
+  rateSetFromWatch,
   removeExerciseFromRoutine,
   removeExerciseFromWorkout,
   removeSet,
@@ -298,8 +299,8 @@ describe('finishing a workout', () => {
   });
 
   /**
-   * The one write a finished workout takes: a set Finish itself tidied away,
-   * done before that Finish (a late set from the watch). Nothing else.
+   * One of the two writes a finished workout takes: a set Finish itself
+   * tidied away, done before that Finish (a late set from the watch).
    */
   it('takes back only a set its own Finish tidied away, done before it', async () => {
     const workoutId = await startFreestyleWorkout();
@@ -328,6 +329,59 @@ describe('finishing a workout', () => {
     // Once back, it is a finished set like any other.
     expect(await reviveTidiedSet(tidied, { weight_kg: 90, reps: 4 }, before)).toBe(false);
     await expect(updateSet(tidied, { weight_kg: 90 })).rejects.toThrow(ImmutableWorkoutError);
+  });
+
+  /**
+   * The other write a finished workout takes: how many reps were left on a
+   * set done and live, answered on the watch before that Finish. Only the
+   * rating moves; nothing logged does.
+   */
+  it('takes a rating from the watch only on a set done and live, answered before that Finish', async () => {
+    const workoutId = await startFreestyleWorkout();
+    const we = await addExerciseToWorkout(workoutId, EXERCISE_A);
+    const done = await addSet(we);
+    const tidied = await addSet(we);
+    const deleted = await addSet(we);
+    const before = new Date(Date.now() - 60_000).toISOString();
+    await completeSetWith(done, { weight_kg: 100, reps: 8 }, { completedAt: before });
+    await completeSetWith(deleted, { weight_kg: 100, reps: 8 }, { completedAt: before });
+
+    // Open: a set not done yet waits for its log.
+    expect(await rateSetFromWatch(workoutId, tidied, 2, before)).toBe('deferred');
+    expect(await rateSetFromWatch(workoutId, done, 4, before)).toBe('applied');
+    await removeSet(deleted);
+    expect(await rateSetFromWatch(workoutId, deleted, 2, before)).toBe('skipped');
+
+    await finishWorkout(workoutId);
+    const finished = (await db.sets.get(done))!;
+    const finishedAt = (await db.workouts.get(workoutId))!.finished_at!;
+    const later = new Date(Date.parse(finishedAt) + 1000).toISOString();
+
+    expect(await rateSetFromWatch(workoutId, done, 3, later)).toBe('skipped');
+    expect(await rateSetFromWatch(workoutId, deleted, 3, before)).toBe('skipped');
+    expect(await rateSetFromWatch(workoutId, tidied, 3, later)).toBe('skipped');
+    // Tidied by that Finish: its late log puts it back first.
+    expect(await rateSetFromWatch(workoutId, tidied, 3, before)).toBe('deferred');
+    expect(await rateSetFromWatch(crypto.randomUUID(), done, 3, before)).toBe('deferred');
+    expect((await db.sets.get(done))!.rir).toBe(4);
+
+    expect(await rateSetFromWatch(workoutId, done, 0, before)).toBe('revived');
+    const { rir, updated_at: _updated, ...rest } = (await db.sets.get(done))!;
+    const { rir: _was, updated_at: _then, ...was } = finished;
+    expect(rir).toBe(0);
+    expect(rest).toEqual(was);
+    // A tap on a finished set is still refused.
+    await expect(updateSet(done, { rir: 1 })).rejects.toThrow(ImmutableWorkoutError);
+  });
+
+  it('refuses a rating it cannot store, and writes nothing', async () => {
+    const workoutId = await startFreestyleWorkout();
+    const setId = await addSet(await addExerciseToWorkout(workoutId, EXERCISE_A));
+    await completeSetWith(setId, { weight_kg: 100, reps: 8 });
+    const now = new Date().toISOString();
+    for (const rir of [5, -1, 2.5, Number.NaN]) await expect(rateSetFromWatch(workoutId, setId, rir, now)).rejects.toThrow();
+    await expect(rateSetFromWatch(workoutId, setId, 2, 'after lunch')).rejects.toThrow();
+    expect((await db.sets.get(setId))!.rir).toBeNull();
   });
 
   /**
@@ -408,7 +462,12 @@ describe('the outbox', () => {
 
     await removeSet(sets[1]!.id);
     await removeExerciseFromWorkout(second!.id);
+    // Rated on the wrist, once while the session is open and once arriving
+    // after Finish on the phone, given before it.
+    expect(await rateSetFromWatch(workoutId, sets[0]!.id, 2, new Date().toISOString())).toBe('applied');
+    const answered = new Date(Date.now() - 1000).toISOString();
     await finishWorkout(workoutId);
+    expect(await rateSetFromWatch(workoutId, sets[0]!.id, 1, answered)).toBe('revived');
 
     const queued = await queuedNow();
     const missed: string[] = [];

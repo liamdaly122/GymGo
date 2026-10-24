@@ -153,25 +153,42 @@ struct HeartRateBadge: View {
 /// Nothing left to log: "All sets logged", or "Nothing left · 2 skipped"
 /// when what is left was skipped (`WatchSession.nothingLeftTitle`), and
 /// Finish. The last set of a session often has no rest after it, so this is
-/// where its "Logged · Undo" shows, in the place of the explanation.
+/// where its "Logged · Undo" shows, in the place of the explanation, and
+/// where "Reps left" asks about the last lift: Finish closes it, the answer
+/// inside the finish.
 struct AllLoggedView: View {
     let store: WatchSessionStore
     @State private var confirming = false
+    @Environment(\.isLuminanceReduced) private var dimmed
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        // As on the rest: not wrist-down. It takes the explanation's room,
+        // the heading keeps to one line, smaller on a screen under 41 mm's
+        // 215 points, and the gaps close up, so Finish stays whole on a 40 mm
+        // screen even paused inside the Undo window: by the fonts about 195
+        // points of its 197 (the pause 19, the heading 26, Undo 40, the
+        // question 41, Finish 44, 24 of space), and 172 without the pause.
+        let ask = dimmed ? nil : store.state.shownRirAsk
+        VStack(alignment: .leading, spacing: ask == nil ? 6 : 4) {
             if store.workout.isPaused { PausedLine(store: store) }
             Text(store.session?.nothingLeftTitle ?? "All sets logged")
-                .font(Theme.display(26, extraBold: true))
+                .font(Theme.display(ask != nil && Theme.screenHeight < 215 ? 22 : 26, extraBold: true))
                 .textCase(.uppercase)
                 .foregroundStyle(Theme.chalk)
+                .lineLimit(ask == nil ? nil : 1)
+                .minimumScaleFactor(ask == nil ? 1 : 0.6)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             UndoOr(store: store, height: 40) {
-                Text("Finish to save it on your iPhone and in Health.")
-                    .font(Theme.text(13))
-                    .foregroundStyle(Theme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
+                if ask == nil {
+                    Text("Finish to save it on your iPhone and in Health.")
+                        .font(Theme.text(13))
+                        .foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            if let ask {
+                RirQuestion(store: store, ask: ask)
             }
             Spacer(minLength: 4)
             Button {

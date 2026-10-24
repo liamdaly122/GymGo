@@ -7,6 +7,14 @@ import SwiftUI
 /// so this works with the phone locked in a bag. Turning the Crown or tapping
 /// "Up next" folds it into a blue countdown on the set screen, so the next
 /// set can be dialled in while resting. Wrist-down it keeps only the clock.
+///
+/// After a lift's last set it also asks how many reps were left (`RirAsk`),
+/// 0 to 4 under the record line. To fit a 40 mm screen (162 × 197 points)
+/// with a record line too, the clock shrinks and Up next keeps only the next
+/// lift's name while it asks. By the fonts, at 1.2 times their size a line,
+/// the tallest case there is about 189 points: the top row 17, the clock 43,
+/// the record 14, the question 41, the name 19, Skip 40 and 14 of spacing,
+/// a little under the 194 a record line alone takes.
 struct RestView: View {
     let store: WatchSessionStore
     let rest: RestState
@@ -18,6 +26,8 @@ struct RestView: View {
 
     var body: some View {
         let record = store.state.lastRecord
+        // Not wrist-down, when nothing here can be tapped.
+        let ask = dimmed ? nil : store.state.shownRirAsk
         VStack(spacing: 2) {
             // The clock's row: what this is, and the heart rate.
             HStack(spacing: 6) {
@@ -39,7 +49,7 @@ struct RestView: View {
             TimelineView(.explicit([Date(), rest.endsAt.addingTimeInterval(-10)].sorted())) { context in
                 let closing = context.date >= rest.endsAt.addingTimeInterval(-10)
                 countdown(to: rest.endsAt)
-                    .font(Theme.number(record == nil ? 64 : 54))
+                    .font(Theme.number(clockSize(record: record != nil, asking: ask != nil)))
                     .foregroundStyle(closing ? Theme.hot : Theme.chalk)
                     .monospacedDigit()
                     .multilineTextAlignment(.center)
@@ -58,21 +68,30 @@ struct RestView: View {
                     .accessibilityLabel("New record. \(recordLine(record))")
             }
 
+            if let ask {
+                RirQuestion(store: store, ask: ask)
+            }
+
             Button {
                 store.touched()
                 showSets()
             } label: {
+                // While it asks, only the next lift's name: the set screen
+                // says the rest a tap away.
                 VStack(spacing: 0) {
-                    Text("Up next · \(upNextDetail)")
-                        .font(Theme.text(11))
-                        .foregroundStyle(Theme.muted)
-                        .lineLimit(1)
+                    if ask == nil {
+                        Text("Up next · \(upNextDetail)")
+                            .font(Theme.text(11))
+                            .foregroundStyle(Theme.muted)
+                            .lineLimit(1)
+                    }
                     Text(rest.upNext.name)
                         .font(Theme.display(16))
                         .textCase(.uppercase)
                         .foregroundStyle(Theme.chalk)
                         .lineLimit(1)
-                    if let note = store.setInHand?.restNote(after: rest) {
+                        .accessibilityLabel(ask == nil ? rest.upNext.name : "Up next, \(rest.upNext.name), \(upNextDetail)")
+                    if ask == nil, let note = store.setInHand?.restNote(after: rest) {
                         Text(note)
                             .font(Theme.text(11))
                             .foregroundStyle(Theme.muted)
@@ -135,6 +154,47 @@ struct RestView: View {
     /// screen will start at now; from another, the station's outline.
     private var upNextDetail: String {
         store.setInHand?.upNextDetail(after: rest) ?? rest.upNext.detail
+    }
+
+    /// The countdown: smaller under a record line, and smaller again while
+    /// "Reps left" asks, most on a screen under 41 mm's 215 points, so Skip
+    /// stays whole on screen. It scales down further by itself, never wraps.
+    private func clockSize(record: Bool, asking: Bool) -> CGFloat {
+        guard asking else { return record ? 54 : 64 }
+        if Theme.screenHeight < 215 { return 36 }
+        return record ? 48 : 54
+    }
+}
+
+/// "Reps left · Bench Press" and 0 to 4, after a lift's last set: a tap
+/// picks (blue), the same again takes it back, and leaving it records
+/// nothing. The answer goes to the phone once the lifter moves on, into that
+/// set's reps in reserve, where the progression engine reads it. On the rest,
+/// and where Finish is when no rest followed the set. Raised chips: Skip, or
+/// Finish, stays the one chalk button.
+struct RirQuestion: View {
+    let store: WatchSessionStore
+    let ask: RirAsk
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(ask.heading)
+                .font(Theme.text(11, semiBold: true))
+                .textCase(.uppercase)
+                .foregroundStyle(Theme.muted)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .accessibilityHidden(true)
+            ChoiceRow(
+                choices: rirValues, picked: ask.picked, label: { String($0) }, spoken: ask.spokenChoice, clears: true,
+                height: Theme.screenWidth < 190 ? 26 : 28
+            ) {
+                store.pickRir($0)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(ask.spokenQuestion)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

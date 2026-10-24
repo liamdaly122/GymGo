@@ -227,6 +227,18 @@ describe('the link with the watch, inside the app', () => {
     expect(snapshotEverything).toHaveBeenCalledTimes(1);
   });
 
+  it('hands a rating from the wrist to the drain whole, and writes the snapshot again when it reached a finished workout', async () => {
+    resetCelebrations();
+    const rated = { id: 'rate', kind: 'rateSet', workoutId: 'w-1', at: '2026-10-14T18:05:00.000Z', setId: 's-1', rir: 3 };
+    h.state.inbox = [JSON.stringify(rated)];
+    applyMock.mockResolvedValue({ acknowledge: ['rate'], keep: [], finished: [], revived: ['w-1'] });
+    await drainWatchInbox();
+    expect(applyMock.mock.calls[0]![0]).toEqual([rated]);
+    expect(h.state.acknowledged.at(-1)).toEqual(['rate']);
+    expect(snapshotEverything).toHaveBeenCalledTimes(1);
+    expect(finishedOnWatch()).toEqual([]);
+  });
+
   it('acknowledges nothing when nothing was applied, and survives a drain that throws', async () => {
     const before = h.state.acknowledged.length;
     h.state.inbox = [event('t')];

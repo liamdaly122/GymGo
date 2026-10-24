@@ -30,9 +30,10 @@ interface Card {
  * fingertip taps where you would. With Reduce Motion on, every card holds
  * its last frame, and the words carry the rest.
  *
- * The claims are the engine's, so they stay true: RIR only counts when every
- * working set is rated (`loggedRir`), 3 left at the top of the range or an
- * AMRAP 3 past it doubles the next jump, 0 left holds the weight, and drops
+ * The claims are the engine's, so they stay true: RIR counts once a lift's
+ * last working set is rated (`loggedRir`; the set the watch asks about on
+ * its rest, `asksForRir`), 3 left at the top of the range or an AMRAP 3
+ * past it doubles the next jump, 0 left holds the weight, and drops
  * and back-offs count toward volume but never records. Change those rules
  * and this copy changes with them.
  */
@@ -46,7 +47,7 @@ const CARDS: Card[] = [
   {
     kicker: 'Before you tap Done',
     title: 'Reps in reserve',
-    body: 'Tap how many more reps you had in you. Rate every working set and GymGo acts on it: 3 left at the top of your range doubles the next jump, and 0 holds the weight until you own it.',
+    body: "Tap how many more reps you had in you. Rate a lift's last set and GymGo acts on it; the watch asks on the rest. 3 left at the top of your range doubles the next jump, and 0 holds the weight until you own it.",
     stage: <StageRir />,
   },
   {

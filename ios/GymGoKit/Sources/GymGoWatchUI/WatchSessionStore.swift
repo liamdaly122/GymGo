@@ -140,15 +140,17 @@ public final class WatchSessionStore {
 
     /// The phone's context, as JSON under "context".
     public func receive(_ context: WatchContext) {
+        let ratingsBefore = sendableRatings()
         let change = state.apply(context)
         guard change.applied else { return }
         haptics.enabled = state.settings.vibrate
         // The session ended, or the phone logs now: a set held for its Undo
-        // window goes at once.
+        // window goes at once, and then the answers given on the wrist.
         if let released = change.released {
             undoTask?.cancel()
             sendEvent(released)
         }
+        sendRatings(since: ratingsBefore)
         if change.claimed, workout.isPaused {
             // "Log on this phone": training carries on there, and a set
             // logged on the phone never passes through `done`, so nothing
@@ -226,15 +228,18 @@ public final class WatchSessionStore {
     /// Undo window closes (`resumeAfterUndo`). Its event waits out the Undo
     /// window ("Logged · Undo", 5 s) before it goes to the phone; the set
     /// before it, if still waiting, goes now, and so does any resume it held.
+    /// A set at another station sends the answers given at the one before.
     public func done(weight: Double, reps: Int) {
         touched()
         // Paused, and not already on the way back from a set logged earlier.
         let pausedBefore = workout.isPaused && resumeAfterUndo == nil
+        let ratingsBefore = sendableRatings()
         guard let result = state.logSet(weight: weight, reps: reps, at: Date()) else { return }
         draft = nil
         settleHeldResume()
         if pausedBefore { resumeAfterUndo = result.outcome.set.id }
         if let released = result.released { sendEvent(released) }
+        sendRatings(since: ratingsBefore)
         scheduleUndo()
         repeatTask?.cancel()
         haptics.play(result.cue)
@@ -278,13 +283,31 @@ public final class WatchSessionStore {
     }
 
     /// The Undo window, if its time is up by `now`, closes: the set's event
-    /// goes, and the resume it held.
+    /// goes, then any rating of it the window held, and the resume it held.
     private func releaseUndo(now: Date) {
+        let ratingsBefore = sendableRatings()
         let held = state.closeUndo(ifOverAt: now)
         settleHeldResume()
         guard let held else { return }
         sendEvent(held)
+        sendRatings(since: ratingsBefore)
         save()
+    }
+
+    /// The ratings that may go to the phone now, by event ID: taken before a
+    /// change, so `sendRatings(since:)` sends only those it made sendable.
+    private func sendableRatings() -> Set<String> {
+        Set(state.sendable(now: Date()).lazy.filter { $0.kind == .rateSet }.map(\.id))
+    }
+
+    /// Sends the ratings a change made sendable, in the order they were
+    /// made: answers to the questions it closed, and those an Undo window
+    /// held until it closed. Called after the set a window released has
+    /// gone, so a rating never reaches the phone before its set.
+    private func sendRatings(since before: Set<String>) {
+        for event in state.sendable(now: Date()) where event.kind == .rateSet && !before.contains(event.id) {
+            sendEvent(event)
+        }
     }
 
     /// The resume a set logged while paused held (`resumeAfterUndo`) goes
@@ -344,10 +367,14 @@ public final class WatchSessionStore {
         reportIfChanged()
     }
 
+    /// Skip on the rest: the answer given on it goes (`sendRatings`), held
+    /// back with its set while that is still in its Undo window.
     public func skipRest() {
         touched()
+        let ratingsBefore = sendableRatings()
         guard let event = state.skipRest(at: Date()) else { return }
         sendEvent(event)
+        sendRatings(since: ratingsBefore)
         scheduleRest()
         haptics.play(.restAdjusted)
         save()
@@ -364,15 +391,29 @@ public final class WatchSessionStore {
         reportIfChanged()
     }
 
+    /// A chip under "Reps left": the answer to the question shown
+    /// (`WatchAppState.shownRirAsk`); the one already picked, tapped again,
+    /// takes it back. Nothing goes to the phone until the lifter moves on.
+    public func pickRir(_ value: Int) {
+        touched()
+        guard let ask = state.shownRirAsk,
+              state.pickRir(ask.picked == value ? nil : value, setId: ask.setId, at: Date()) else { return }
+        save()
+    }
+
     /// Finish and save, after the screen has asked. A set still in its Undo
-    /// window goes at once, ahead of the finish that carries it.
+    /// window goes at once, then the answers given on the wrist, ahead of
+    /// the finish that carries them all.
     public func finish() {
         touched()
         guard state.session?.isOver == false else { return }
         undoTask?.cancel()
+        let ratingsBefore = sendableRatings()
         if let held = state.closeUndo() { sendEvent(held) }
         settleHeldResume()
-        guard let event = state.finish(at: Date()) else { return }
+        let finished = state.finish(at: Date())
+        sendRatings(since: ratingsBefore)
+        guard let event = finished else { return }
         sendEvent(event)
         stopRestCues()
         scheduleRest()
@@ -542,7 +583,9 @@ public final class WatchSessionStore {
         screenChanged(awake: true)
         // An Undo window that ran out while the app was suspended.
         releaseUndo(now: Date())
+        let ratingsBefore = sendableRatings()
         if state.expireRest(now: Date()) {
+            sendRatings(since: ratingsBefore)
             save()
             reportIfChanged()
         }
@@ -763,14 +806,17 @@ public final class WatchSessionStore {
     /// session it belonged to is over. From the rest's own timer, or from its
     /// notification while the app is in front, active or not: whichever comes
     /// first decides who plays the cue, the app or the notification
-    /// (`RestAlert.cuer`), and the other stays quiet. Returns whether the
-    /// notification, arriving now, plays the system's sound and haptic.
+    /// (`RestAlert.cuer`), and the other stays quiet. The answer given on the
+    /// rest goes now, as after a skip. Returns whether the notification,
+    /// arriving now, plays the system's sound and haptic.
     @discardableResult
     func restRanOut(id: String) -> Bool {
+        let ratingsBefore = sendableRatings()
         guard state.restRanOut(id: id) else {
             // Over already: the notification sounds if it was handed the cue.
             return restOverCue == RestOverCue(restId: id, by: .system)
         }
+        sendRatings(since: ratingsBefore)
         let by = RestAlert.cuer(appActive: isForeground, notificationSounds: restAlerts.sounds(for: id))
         restOverCue = RestOverCue(restId: id, by: by)
         if by == .app {

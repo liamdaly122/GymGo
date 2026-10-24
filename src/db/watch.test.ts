@@ -3,14 +3,17 @@ import Dexie from 'dexie';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from './db';
 import {
+  addExerciseToRoutine,
   addExerciseToWorkout,
   addSet,
   completeSet,
   completeSetWith,
+  createRoutine,
   createRoutinesFromPlan,
   discardWorkout,
   finishWorkout,
   planRoutineStart,
+  removeExerciseFromWorkout,
   removeSet,
   startFreestyleWorkout,
   startWorkoutFromRoutine,
@@ -369,6 +372,229 @@ describe('a set logged on the wrist', () => {
   });
 });
 
+/** How many reps were left, answered on the wrist after a lift's last set. */
+const rating = (overrides: Partial<WatchEvent>): WatchEvent => event({ kind: 'rateSet', ...overrides });
+
+/** The ratings the backup was told about, set by set. */
+async function ratingsQueued(): Promise<Array<{ setId: string; rir: unknown }>> {
+  return (await db.outbox.toArray()).flatMap((entry) =>
+    entry.table_name === 'sets' && entry.payload && typeof entry.payload === 'object' && 'rir' in entry.payload
+      ? [{ setId: entry.row_id, rir: (entry.payload as { rir: unknown }).rir }]
+      : [],
+  );
+}
+
+describe('a rating from the wrist', () => {
+  it('lands on a set done in an open workout, logged on the wrist or the phone, and is queued for backup', async () => {
+    const { workoutId, sets } = await session();
+    await applyWatchEvent(event({ workoutId, setId: sets[0], weight: 100, reps: 8, at: minutesAgo(6) }));
+    await completeSetWith(sets[1]!, { weight_kg: 100, reps: 8 }, { completedAt: minutesAgo(3) });
+    await db.outbox.clear();
+    const drained = Date.now();
+
+    const result = await applyWatchEvents([
+      rating({ workoutId, setId: sets[0], rir: 3, at: minutesAgo(5) }),
+      rating({ workoutId, setId: sets[1], rir: 0, at: minutesAgo(2) }),
+    ]);
+
+    expect(result).toMatchObject({ keep: [], finished: [], revived: [] });
+    expect(result.acknowledge).toHaveLength(2);
+    expect(await db.sets.get(sets[0]!)).toMatchObject({ rir: 3, completed: true, weight_kg: 100, reps: 8 });
+    expect(await db.sets.get(sets[1]!)).toMatchObject({ rir: 0, completed: true });
+    // Changed now, so it syncs forward; the time it was done is the wrist's still.
+    expect(Date.parse((await db.sets.get(sets[1]!))!.updated_at)).toBeGreaterThanOrEqual(drained);
+    expect((await db.sets.get(sets[0]!))!.completed_at).not.toBe(null);
+    expect(await ratingsQueued()).toEqual([
+      { setId: sets[0], rir: 3 },
+      { setId: sets[1], rir: 0 },
+    ]);
+  });
+
+  it('is replaced by a later answer, in the order they were given whatever order they arrive in', async () => {
+    const { workoutId, sets } = await session();
+    await completeSetWith(sets[2]!, { weight_kg: 100, reps: 8 }, { completedAt: minutesAgo(9) });
+    await applyWatchEvents([rating({ workoutId, setId: sets[2], rir: 4, at: minutesAgo(8) })]);
+    expect((await db.sets.get(sets[2]!))!.rir).toBe(4);
+
+    await applyWatchEvents([
+      rating({ workoutId, setId: sets[2], rir: 1, at: minutesAgo(6) }),
+      rating({ workoutId, setId: sets[2], rir: 2, at: minutesAgo(7) }),
+    ]);
+    expect((await db.sets.get(sets[2]!))!.rir).toBe(1);
+  });
+
+  it('waits for the log of its set, and lands once the log has', async () => {
+    const { workoutId, sets } = await session();
+    const answer = rating({ workoutId, setId: sets[0], rir: 2, at: minutesAgo(4) });
+
+    expect(await applyWatchEvents([answer])).toEqual({ acknowledge: [], keep: [answer.id], finished: [], revived: [] });
+    expect((await db.sets.get(sets[0]!))!.rir).toBeNull();
+
+    // The log comes in, and the rating still waiting in the inbox goes with it.
+    const log = event({ workoutId, setId: sets[0], weight: 100, reps: 8, at: minutesAgo(5) });
+    const result = await applyWatchEvents([answer, log]);
+    expect(result.acknowledge.sort()).toEqual([answer.id, log.id].sort());
+    expect(result.keep).toEqual([]);
+    expect(await db.sets.get(sets[0]!)).toMatchObject({ completed: true, reps: 8, rir: 2 });
+  });
+
+  it('waits for a workout the phone does not have yet', async () => {
+    expect(await applyWatchEvent(rating({ workoutId: crypto.randomUUID(), setId: crypto.randomUUID(), rir: 2 }))).toBe('deferred');
+  });
+
+  it('is skipped, not retried, when it cannot be read', async () => {
+    const { workoutId, sets } = await session();
+    await completeSetWith(sets[0]!, { weight_kg: 100, reps: 8 });
+    await db.outbox.clear();
+
+    for (const bad of [
+      { setId: null, rir: 2 },
+      { setId: sets[0], rir: 5 },
+      { setId: sets[0], rir: -1 },
+      { setId: sets[0], rir: 2.5 },
+      { setId: sets[0], rir: null },
+      { setId: sets[0], rir: '3' as unknown as number },
+      { setId: sets[0], rir: Number.NaN },
+    ]) {
+      expect(await applyWatchEvent(rating({ workoutId, ...bad })), JSON.stringify(bad)).toBe('skipped');
+    }
+    expect(await applyWatchEvent(rating({ workoutId, setId: sets[0], rir: 2, at: 'teatime' }))).toBe('skipped');
+    const result = await applyWatchEvents([rating({ workoutId, setId: sets[0], rir: 7 })]);
+    expect(result.keep).toEqual([]);
+    expect(result.acknowledge).toHaveLength(1);
+    expect((await db.sets.get(sets[0]!))!.rir).toBeNull();
+    expect(await db.outbox.count()).toBe(0);
+  });
+
+  it('is skipped for a set the phone deleted, with its exercise or alone, or a set of another workout', async () => {
+    const { workoutId, we, sets } = await session();
+    await completeSetWith(sets[0]!, { weight_kg: 100, reps: 8 });
+    await completeSetWith(sets[1]!, { weight_kg: 100, reps: 8 });
+    await removeSet(sets[1]!);
+    const other = await session();
+    await completeSetWith(other.sets[0]!, { weight_kg: 100, reps: 8 });
+    await db.outbox.clear();
+
+    expect(await applyWatchEvent(rating({ workoutId, setId: sets[1], rir: 2 }))).toBe('skipped');
+    expect(await applyWatchEvent(rating({ workoutId, setId: other.sets[0], rir: 2 }))).toBe('skipped');
+    expect(await applyWatchEvent(rating({ workoutId, setId: crypto.randomUUID(), rir: 2 }))).toBe('skipped');
+    await removeExerciseFromWorkout(we);
+    await db.outbox.clear();
+    expect(await applyWatchEvent(rating({ workoutId, setId: sets[0], rir: 2 }))).toBe('skipped');
+
+    expect((await db.sets.get(sets[0]!))!.rir).toBeNull();
+    expect((await db.sets.get(other.sets[0]!))!.rir).toBeNull();
+    expect(await db.outbox.count()).toBe(0);
+  });
+
+  it('stays out of a workout thrown away', async () => {
+    const { workoutId, sets } = await session();
+    await completeSetWith(sets[0]!, { weight_kg: 100, reps: 8 });
+    await discardWorkout(workoutId);
+    expect(await applyWatchEvent(rating({ workoutId, setId: sets[0], rir: 2, at: minutesAgo(1) }))).toBe('skipped');
+    expect((await db.sets.get(sets[0]!))!.rir).toBeNull();
+  });
+
+  /**
+   * Answered on the wrist during the rest after a lift's last set, and Finish
+   * pressed on the phone before the answer was delivered. It belongs to the
+   * session as performed, so it lands: the one narrow write a finished
+   * workout takes beside a tidied set put back.
+   */
+  describe('arriving after Finish on the phone', () => {
+    it('lands when it was given before that Finish, queued, and has the snapshot written again', async () => {
+      const { workoutId, sets } = await session();
+      await completeSetWith(sets[0]!, { weight_kg: 100, reps: 8 }, { completedAt: minutesAgo(8) });
+      await completeSetWith(sets[1]!, { weight_kg: 100, reps: 8 }, { completedAt: minutesAgo(5) });
+      const late = rating({ workoutId, setId: sets[1], rir: 3, at: minutesAgo(4) });
+      await finishWorkout(workoutId);
+      const before = await rowsOf(workoutId);
+      await db.outbox.clear();
+
+      expect(await applyWatchEvents([late])).toEqual({ acknowledge: [late.id], keep: [], finished: [], revived: [workoutId] });
+
+      expect(await db.sets.get(sets[1]!)).toMatchObject({ rir: 3, completed: true, weight_kg: 100, reps: 8, deleted_at: null });
+      expect(await ratingsQueued()).toEqual([{ setId: sets[1], rir: 3 }]);
+      expect(await db.outbox.count()).toBe(1);
+      // Nothing else about the finished workout moves.
+      const after = await rowsOf(workoutId);
+      expect(after.workout).toEqual(before.workout);
+      expect(after.exercises).toEqual(before.exercises);
+      expect(after.sets.filter((set) => set.id !== sets[1])).toEqual(before.sets.filter((set) => set.id !== sets[1]));
+      const { rir: _rir, updated_at: _updated, ...rest } = after.sets.find((set) => set.id === sets[1])!;
+      const { rir: _was, updated_at: _then, ...was } = before.sets.find((set) => set.id === sets[1])!;
+      expect(rest).toEqual(was);
+    });
+
+    it('stays out when given after that Finish, or on a set the lifter deleted', async () => {
+      const { workoutId, sets } = await session();
+      await completeSetWith(sets[0]!, { weight_kg: 100, reps: 8 }, { completedAt: minutesAgo(9) });
+      await completeSetWith(sets[2]!, { weight_kg: 100, reps: 8 }, { completedAt: minutesAgo(7) });
+      await removeSet(sets[2]!);
+      await finishWorkout(workoutId);
+      const finishedAt = (await db.workouts.get(workoutId))!.finished_at!;
+      const after = new Date(Date.parse(finishedAt) + 1000).toISOString();
+      await db.outbox.clear();
+
+      const result = await applyWatchEvents([
+        rating({ workoutId, setId: sets[0], rir: 2, at: after }),
+        // Tidied away by that Finish, but answered after it.
+        rating({ workoutId, setId: sets[1], rir: 2, at: after }),
+        rating({ workoutId, setId: sets[2], rir: 2, at: minutesAgo(6) }),
+      ]);
+
+      expect(result).toMatchObject({ keep: [], revived: [] });
+      expect(result.acknowledge).toHaveLength(3);
+      for (const id of sets) expect((await db.sets.get(id))!.rir).toBeNull();
+      expect(await db.outbox.count()).toBe(0);
+    });
+
+    it('waits for its set, tidied away by that Finish, to be put back by its late log first', async () => {
+      const { workoutId, sets } = await session();
+      await completeSetWith(sets[0]!, { weight_kg: 100, reps: 8 }, { completedAt: minutesAgo(9) });
+      const log = event({ workoutId, setId: sets[1], weight: 100, reps: 7, at: minutesAgo(5) });
+      const answer = rating({ workoutId, setId: sets[1], rir: 0, at: minutesAgo(4) });
+      await finishWorkout(workoutId);
+
+      expect(await applyWatchEvents([answer])).toEqual({ acknowledge: [], keep: [answer.id], finished: [], revived: [] });
+      expect((await db.sets.get(sets[1]!))!.rir).toBeNull();
+
+      const result = await applyWatchEvents([answer, log]);
+      expect(result.acknowledge.sort()).toEqual([answer.id, log.id].sort());
+      expect(result).toMatchObject({ keep: [], revived: [workoutId] });
+      expect(await db.sets.get(sets[1]!)).toMatchObject({ completed: true, reps: 7, rir: 0, deleted_at: null });
+    });
+
+    /**
+     * Finish pressed on the phone while a drain applies the answer. However
+     * it interleaves, the answer was given before that Finish, so it is on
+     * its set at the end and in the backup, never acknowledged and lost.
+     */
+    it('ends up on its set wherever a Finish on the phone lands while it is applied', async () => {
+      let landings = 0;
+      for (let read = 0; read < 10; read += 1) {
+        const { workoutId, sets } = await session();
+        await completeSetWith(sets[0]!, { weight_kg: 100, reps: 8 }, { completedAt: minutesAgo(6) });
+        const answer = rating({ workoutId, setId: sets[0], rir: 1, at: minutesAgo(5) });
+        const finish = finishOnRead(read, workoutId);
+
+        const first = await applyWatchEvents([answer]);
+        if (!(await finish.landed())) break;
+        landings += 1;
+        const second = first.keep.includes(answer.id) ? await applyWatchEvents([answer]) : null;
+
+        const where = `Finish pressed at read ${read}`;
+        expect([...first.acknowledge, ...(second?.acknowledge ?? [])], where).toContain(answer.id);
+        expect((await db.workouts.get(workoutId))!.finished_at, where).not.toBeNull();
+        expect((await db.sets.get(sets[0]!))!.rir, where).toBe(1);
+        expect((await ratingsQueued()).filter((entry) => entry.setId === sets[0]).at(-1), where).toEqual({ setId: sets[0], rir: 1 });
+      }
+      // The rating reads the workout, the set and its exercise.
+      expect(landings).toBeGreaterThanOrEqual(3);
+    });
+  });
+});
+
 describe('a batch from the watch', () => {
   it('applies every set before Finish, so Finish never tidies a wrist set away', async () => {
     const { workoutId, sets } = await session();
@@ -449,6 +675,118 @@ describe('a batch from the watch', () => {
   it('acknowledges an event it cannot read, rather than keeping it for ever', async () => {
     const garbled = event({ workoutId: crypto.randomUUID(), at: 'yesterday-ish' });
     expect(await applyWatchEvents([garbled])).toEqual({ acknowledge: [garbled.id], keep: [], finished: [], revived: [] });
+  });
+
+  it('lands the rating a Finish carries after the log it rates, before the workout is finished', async () => {
+    const { workoutId, sets } = await session();
+    await db.outbox.clear();
+    const carried = [
+      event({ workoutId, setId: sets[0], weight: 100, reps: 8, at: minutesAgo(8) }),
+      event({ workoutId, setId: sets[1], weight: 100, reps: 8, at: minutesAgo(5) }),
+      rating({ workoutId, setId: sets[1], rir: 0, at: minutesAgo(4) }),
+    ];
+    const finish = event({ workoutId, kind: 'finish', at: minutesAgo(1), sets: carried });
+
+    const result = await applyWatchEvents([finish]);
+
+    expect(result.finished).toEqual([workoutId]);
+    expect(result.revived).toEqual([]);
+    expect(result.acknowledge.sort()).toEqual([finish.id, ...carried.map((entry) => entry.id)].sort());
+    expect(await db.sets.get(sets[1]!)).toMatchObject({ completed: true, rir: 0, deleted_at: null });
+    expect((await db.workouts.get(workoutId))!.finished_at).not.toBeNull();
+    expect(await ratingsQueued()).toEqual([{ setId: sets[1], rir: 0 }]);
+  });
+
+  it('lands a rating once when it arrives on its own and inside the Finish', async () => {
+    const { workoutId, sets } = await session();
+    const log = event({ workoutId, setId: sets[0], weight: 100, reps: 8, at: minutesAgo(5) });
+    const answer = rating({ workoutId, setId: sets[0], rir: 3, at: minutesAgo(4) });
+    const finish = event({ workoutId, kind: 'finish', at: minutesAgo(1), sets: [log, answer] });
+    await db.outbox.clear();
+
+    const result = await applyWatchEvents([finish, answer, log]);
+
+    expect(result.acknowledge.sort()).toEqual([finish.id, log.id, answer.id].sort());
+    expect(await ratingsQueued()).toEqual([{ setId: sets[0], rir: 3 }]);
+    expect((await db.sets.get(sets[0]!))!.rir).toBe(3);
+  });
+
+  it('lands a rating that waited on its own from inside the Finish, and lets the watch forget it', async () => {
+    const { workoutId, sets } = await session();
+    await db.outbox.clear();
+    const log = event({ workoutId, setId: sets[0], weight: 100, reps: 8, at: minutesAgo(5) });
+    const answer = rating({ workoutId, setId: sets[0], rir: 1, at: minutesAgo(4) });
+    const finish = event({ workoutId, kind: 'finish', at: minutesAgo(1), sets: [log, answer] });
+
+    // The log only in the Finish: on its own, the rating has no set done to land on yet.
+    const result = await applyWatchEvents([answer, finish]);
+
+    expect(result.keep).toEqual([]);
+    expect(result.acknowledge.sort()).toEqual([finish.id, log.id, answer.id].sort());
+    expect(await db.sets.get(sets[0]!)).toMatchObject({ completed: true, rir: 1, deleted_at: null });
+    expect(await ratingsQueued()).toEqual([{ setId: sets[0], rir: 1 }]);
+  });
+
+  /** What a build 11 phone does with a rating, and this one with whatever a later watch sends. */
+  it('acknowledges a kind it does not know, and carries on with the batch', async () => {
+    const { workoutId, sets } = await session();
+    const unknown = event({ workoutId, kind: 'pourProtein' as unknown as WatchEvent['kind'], setId: sets[0] });
+    const log = event({ workoutId, setId: sets[0], weight: 100, reps: 8, at: minutesAgo(2) });
+    const carriedUnknown = event({ workoutId, kind: 'pourProtein' as unknown as WatchEvent['kind'], at: minutesAgo(1) });
+    const finish = event({ workoutId, kind: 'finish', at: new Date().toISOString(), sets: [carriedUnknown] });
+
+    expect(await applyWatchEvent(unknown)).toBe('skipped');
+    const result = await applyWatchEvents([unknown, log, finish]);
+
+    expect(result.acknowledge.sort()).toEqual([unknown.id, log.id, finish.id, carriedUnknown.id].sort());
+    expect(result).toMatchObject({ keep: [], finished: [workoutId] });
+    expect(await db.sets.get(sets[0]!)).toMatchObject({ completed: true, reps: 8 });
+  });
+});
+
+/**
+ * The whole way round: three sets logged on the wrist at the top of the range,
+ * the last one rated on its rest, finished on the wrist, and the next session's
+ * suggestion. What the watch asks is read by the engine exactly as a tap on
+ * the phone's set sheet would be.
+ */
+describe('what the engine makes of a rating from the wrist', () => {
+  async function nextAfter(rir: number | null) {
+    const routineId = await createRoutine('Squat day');
+    await addExerciseToRoutine(routineId, exerciseIds[0]!, { target_sets: 3, rep_range_low: 5, rep_range_high: 8 });
+    const workoutId = await startWorkoutFromRoutine(routineId);
+    await db.workouts.update(workoutId, { started_at: minutesAgo(40) });
+    const { sets } = await rowsOf(workoutId);
+    expect(sets).toHaveLength(3);
+
+    const logged = sets.map((set, index) => event({ workoutId, setId: set.id, weight: 100, reps: 8, at: minutesAgo(30 - index * 5) }));
+    const rated = rir === null ? [] : [rating({ workoutId, setId: sets.at(-1)!.id, rir, at: minutesAgo(19) })];
+    const result = await applyWatchEvents([...logged, ...rated, event({ workoutId, kind: 'finish', at: minutesAgo(15) })]);
+    expect(result.keep).toEqual([]);
+    expect(result.finished).toEqual([workoutId]);
+
+    const next = await startWorkoutFromRoutine(routineId);
+    return (await setSuggestion(next, exerciseIds[0]!))!;
+  }
+
+  it('makes a 3 on the last set, with every set at the top of the range, a double jump', async () => {
+    const unrated = await nextAfter(null);
+    await Promise.all(db.tables.map((table) => table.clear()));
+    await seedIfEmpty();
+    const rated = await nextAfter(3);
+
+    expect(unrated).toMatchObject({ kind: 'add_weight' });
+    expect(unrated.weight_kg).toBeGreaterThan(100);
+    expect(unrated.reason).not.toMatch(/double jump/i);
+    expect(rated.kind).toBe('add_weight');
+    expect(rated.weight_kg).toBeGreaterThan(unrated.weight_kg);
+    expect(rated.reason).toMatch(/3 left in the tank, so this is a double jump/i);
+  });
+
+  it('holds the weight on a 0', async () => {
+    const rated = await nextAfter(0);
+    expect(rated).toMatchObject({ kind: 'repeat', weight_kg: 100, reps: 8 });
+    expect(rated.reason).toMatch(/went to failure/i);
   });
 });
 

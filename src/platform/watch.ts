@@ -29,11 +29,12 @@ import { getWatchState, phoneClaim, reportFromWatch, subscribeWatchState } from 
  *    and always before Finish on the phone, because Finish tidies away every
  *    unticked set and a set logged on the wrist must be ticked before that.
  *    One that reaches the phone only after that Finish is put back
- *    (`reviveTidiedSet`). Only what was applied, or skipped for good, is
+ *    (`reviveTidiedSet`), and a rating given on the wrist before it still
+ *    lands (`rateSetFromWatch`). Only what was applied, or skipped for good, is
  *    acknowledged; anything deferred or that threw stays for the next drain.
- *    A drain that finished a workout, or put a set back into one, writes the
- *    phone's snapshot, as Finish on the phone does. One that finished a
- *    workout also notes it for Today's "Finished on your watch".
+ *    A drain that finished a workout, or put a set or a rating into one,
+ *    writes the phone's snapshot, as Finish on the phone does. One that
+ *    finished a workout also notes it for Today's "Finished on your watch".
  *  - **The context goes out** a moment after anything it is built from
  *    changes, and at launch, on resume, at local midnight and when the phone
  *    takes logging back, but never while a drain is running: a stale `ready`
@@ -135,7 +136,8 @@ async function drainOnce(): Promise<void> {
   const ids = [...result.acknowledge, ...unreadable];
   if (ids.length > 0) await WatchBridge.acknowledge({ ids });
   // Finish on the watch is a Finish: the phone keeps its own copy, as after Finish on the phone.
-  // So is a set put back into a finished workout: the copy taken at Finish lacks it.
+  // So is a set put back into a finished workout, or a rating that reached one
+  // late: the copy taken at Finish lacks it.
   // Late sets land a drain apiece, seconds apart; each copy replaces one under a
   // minute old (`writeSnapshot`), so they leave one copy, not one each.
   if (result.finished.length > 0 || result.revived.length > 0) await snapshotEverything();

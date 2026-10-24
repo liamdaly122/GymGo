@@ -12,8 +12,8 @@
  * picking another station, a swap, the details folded in Beginner and open in
  * Pro, every way logging comes back to the phone (the watch's session ending,
  * five minutes of silence, an hour of a pause, another workout, "Log on this
- * phone"), "Paused" in the watch bar, the watch reclaiming, Finish from the
- * companion and from the watch, Today's "Finished on your watch" for a wrist
+ * phone"), "Paused" in the watch bar, the watch reclaiming, a rating from the
+ * wrist landing on its set, Finish from the companion and from the watch, Today's "Finished on your watch" for a wrist
  * Finish no screen showed (and none for one that was), a workout deleted from
  * under the screen, and the routine editor refusing a second open workout.
  *
@@ -497,6 +497,36 @@ await step("the watch's 'Log here instead' wins after it has seen the claim", as
   await p.getByRole('status').filter({ hasText: /back on your watch/i }).waitFor({ timeout: 3000 });
   const stored = await p.evaluate(() => localStorage.getItem('gymgo.watch.takeBack'));
   if (stored !== null) throw new Error(`the spent claim was kept: ${stored}`);
+});
+
+await step("a rating from the wrist shows on its set's sheet, pressed", async () => {
+  // What the phone's drain does with the watch's log of bench set 2 and the
+  // reps left, answered on the rest after it.
+  const ago = (seconds) => new Date(Date.now() - seconds * 1000).toISOString();
+  const events = [
+    { id: crypto.randomUUID(), kind: 'completeSet', workoutId, at: ago(60), setId: sets[BENCH][1], weight: 60, reps: 8 },
+    { id: crypto.randomUUID(), kind: 'rateSet', workoutId, at: ago(30), setId: sets[BENCH][1], rir: 3 },
+  ];
+  const result = await p.evaluate(async (batch) => (await import('/src/db/watch.ts')).applyWatchEvents(batch), events);
+  if (result.acknowledge.length !== 2 || result.keep.length !== 0) throw new Error(`not applied: ${JSON.stringify(result)}`);
+  // The watch moves on to the squat; the bench, done, is a row away.
+  await report({ workoutId, setId: sets[SQUAT][0] });
+  await watching().getByRole('heading', { name: SQUAT }).waitFor({ timeout: 5000 });
+  await sessionRegion().getByRole('button').first().click();
+  await p.getByRole('heading', { name: BENCH }).first().waitFor({ timeout: 5000 });
+
+  await p.getByRole('button', { name: /^Edit set 2, 60kg × 8, done/ }).click();
+  const sheet = p.getByRole('dialog', { name: 'Edit set 2' });
+  await sheet.waitFor({ timeout: 5000 });
+  const pressed = async (value) => sheet.getByRole('button', { name: `Set 2 reps in reserve ${value}` }).getAttribute('aria-pressed');
+  if ((await pressed(3)) !== 'true') throw new Error('the rating from the wrist is not pressed');
+  for (const value of [0, 1, 2, 4]) {
+    if ((await pressed(value)) !== 'false') throw new Error(`reps in reserve ${value} is pressed too`);
+  }
+  await sheet.getByRole('button', { name: 'Done', exact: true }).click();
+  await sheet.waitFor({ state: 'detached', timeout: 5000 });
+  await p.getByRole('button', { name: "Back to the watch's exercise" }).click();
+  await watching().getByRole('heading', { name: SQUAT }).waitFor({ timeout: 5000 });
 });
 
 await step('Finish from the companion lands on the "Done." summary', async () => {

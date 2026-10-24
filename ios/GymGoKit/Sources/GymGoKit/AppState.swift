@@ -98,6 +98,29 @@ public struct UndoWindow: Codable, Sendable, Equatable {
     public var handOffBefore: String? = nil
 }
 
+/// "Reps left" (rule 6, `asksForRir`): asked on the rest after a lift's last
+/// set, answered with a tap or not at all. Open until the lifter moves on
+/// (the rest ends, a set at another station is logged, the session ends):
+/// then an answer becomes one rateSet event, and a question left unanswered
+/// records nothing. Saved with the state, so a relaunch mid-rest keeps the
+/// question and its answer.
+public struct RirAsk: Codable, Sendable, Equatable {
+    /// The set asked about: the lift's last set, just logged.
+    public var setId: String
+    public var exerciseId: String
+    /// The lift's name, as the question shows it.
+    public var name: String
+    /// The station of that set (`WatchSession.stationKey(of:)`): a set logged
+    /// at another station closes the question; one at the same station, a
+    /// superset's partner, keeps it open.
+    public var station: [String]
+    /// 0 to 4 (`rirValues`), 4 meaning 4 or more. Nil until answered.
+    public var picked: Int?
+    /// When it was last picked: the rating's `at`.
+    public var pickedAt: Date?
+    public var askedAt: Date
+}
+
 /// The whole watch app's state, as a value: the phone's latest context, the
 /// session on the wrist, who logs it, the rest, the summary, and the count
 /// the state reports carry. Codable, saved after every change.
@@ -173,6 +196,10 @@ public struct WatchAppState: Codable, Sendable, Equatable {
     /// Ratings from the Done page, oldest first (`Effort.swift`): kept apart
     /// from the summary until Health has them, and a while after.
     public private(set) var ratings: [EffortRating] = []
+    /// "Reps left" questions still open, oldest first: one per lift whose
+    /// last set was logged since the lifter last moved on. A superset's
+    /// round raises one for each half, both asked on the rest that ends it.
+    public private(set) var rirAsks: [RirAsk] = []
 
     public init() {}
 
@@ -203,7 +230,7 @@ public struct WatchAppState: Codable, Sendable, Equatable {
     enum CodingKeys: String, CodingKey {
         case lastSentAt, home, settings, phoneClaim, liveWorkoutId, session, owner, seenPhoneClaim, usedReadyKeys
         case endedWorkouts, discardedHere, startedFrom, lastEnded, lastEndedStartedAt, pending, rest, lastRecord, summary, seq, undo
-        case handOffFrom, readinessPick, evidence, ratings
+        case handOffFrom, readinessPick, evidence, ratings, rirAsks
     }
 
     /// Reads a state saved by any earlier build: fields added since default.
@@ -233,6 +260,7 @@ public struct WatchAppState: Codable, Sendable, Equatable {
         readinessPick = try c.decodeIfPresent(ReadinessPick.self, forKey: .readinessPick)
         evidence = try c.decodeIfPresent(ReadinessEvidence.self, forKey: .evidence)
         ratings = try c.decodeIfPresent([EffortRating].self, forKey: .ratings) ?? []
+        rirAsks = try c.decodeIfPresent([RirAsk].self, forKey: .rirAsks) ?? []
     }
 
     // MARK: - What the screens read
@@ -242,6 +270,13 @@ public struct WatchAppState: Codable, Sendable, Equatable {
     public var unconfirmed: [WatchEvent] { pending + (session?.outbox ?? []) }
     /// Events the wrist has made that are still on their way to the phone.
     public var queuedCount: Int { unconfirmed.count }
+    /// The "Reps left" question to show: the first open one not answered
+    /// yet, so a superset's halves are asked in turn; once every one is, the
+    /// last, still changeable. Nil with none open, or while the phone logs.
+    public var shownRirAsk: RirAsk? {
+        guard owner == .watch else { return nil }
+        return rirAsks.first { $0.picked == nil } ?? rirAsks.last
+    }
 
     // MARK: - From the phone
 
@@ -263,6 +298,9 @@ public struct WatchAppState: Codable, Sendable, Equatable {
         if let running = session, let closed = context.home.closed.first(where: { $0.workoutId == running.workoutId }) {
             // A set in its Undo window goes now: there is nothing to undo it in.
             change.released = closeUndo()
+            // Finished there, the answers given here go after their sets, and
+            // the phone decides what to keep. Discarded, nothing is rated.
+            if closed.how == .finished { closeRirAsks() }
             if closed.how == .discarded { releaseReadyKey(of: running.workoutId) }
             endSession(summary: closed.how == .finished ? .finishedOnPhone : nil, at: closed.at)
             change.ended = closed
@@ -308,8 +346,10 @@ public struct WatchAppState: Codable, Sendable, Equatable {
 
         // "Log on this phone": a claim this watch has not seen before.
         if let claim = context.phoneClaim, let running = session, claim.workoutId == running.workoutId, isNew(claim) {
-            // The phone logs now: a set in its Undo window goes to it at once.
+            // The phone logs now: a set in its Undo window goes to it at once,
+            // and any answer given here after it.
             change.released = change.released ?? closeUndo()
+            closeRirAsks()
             owner = .phone
             seenPhoneClaim = claim.at
             rest = nil
@@ -371,12 +411,19 @@ public struct WatchAppState: Codable, Sendable, Equatable {
     /// Logs the set in hand and starts whatever rest follows. Nil while the
     /// phone logs, or when nothing is left to log. Its event is held for the
     /// Undo window (`undo`); the window of the set before it closes, and that
-    /// set's event is `released`, to send now.
+    /// set's event is `released`, to send now. A set at another station
+    /// closes the "Reps left" questions left open (`rirAsks`); the lift's
+    /// last set asks one (rule 6).
     public mutating func logSet(weight: Double, reps: Int, at date: Date, eventId: String = UUID().uuidString) -> LogResult? {
         guard owner == .watch, var running = session,
               let outcome = running.logSetInHand(weight: weight, reps: reps, at: date, eventId: eventId) else { return nil }
         session = running
         let released = closeUndo()
+        // Gone on to another station: the lifter has moved on from the
+        // questions there. A superset's partner, at the same one, has not:
+        // both halves are asked on the rest that ends the round. Judged by
+        // station, as a rest is, never by lift.
+        closeRirAsks { running.station(keyedBy: $0.station) != outcome.set.station }
         let before = (record: lastRecord, rest: rest, handOff: handOffFrom)
         // A record is said until the rest after it is over. A set with no
         // rest after it (the first half of a superset) hands its record on,
@@ -403,6 +450,20 @@ public struct WatchAppState: Codable, Sendable, Equatable {
         // A skipped set is never left to do, so it never holds this cue back.
         let lastOfExercise = !running.remainingSets.contains { $0.exerciseId == outcome.set.exerciseId }
         let cue = cueForLoggedSet(record: outcome.record != nil, lastOfExercise: lastOfExercise, rests: rest != nil)
+        // Rule 6: nothing of the lift left to do, and the phone's engine
+        // reads the answer.
+        let exerciseId = outcome.set.exerciseId
+        if let entry = running.logged[outcome.set.id],
+           asksForRir(entry, today: running.history(of: exerciseId),
+                      leftToDo: running.remainingSets.filter { $0.exerciseId == exerciseId }.count) {
+            // One question a lift: one about an earlier last set of it (a
+            // skipped set brought back since) is answered as it stands.
+            closeRirAsks { $0.exerciseId == exerciseId }
+            rirAsks.append(RirAsk(
+                setId: outcome.set.id, exerciseId: exerciseId, name: running.snapshot.lifts[exerciseId]?.name ?? "",
+                station: running.stationKey(of: outcome.set), picked: nil, pickedAt: nil, askedAt: date
+            ))
+        }
         undo = UndoWindow(
             setId: outcome.set.id, eventId: eventId, until: date.addingTimeInterval(UndoWindow.seconds),
             wasRecord: outcome.record != nil, recordBefore: before.record, restBefore: before.rest,
@@ -414,14 +475,22 @@ public struct WatchAppState: Codable, Sendable, Equatable {
     // MARK: - Undo
 
     /// The events to send now: every one the phone has not confirmed, less
-    /// the set held in its Undo window.
+    /// the set held in its Undo window and any rating of it (a rest skipped
+    /// inside the window closes its question). A rating is held until the
+    /// window has closed, even a moment past its time, so it can never
+    /// overtake its set: closing the window sends the set first.
     public func sendable(now: Date) -> [WatchEvent] {
-        guard let window = undo, window.until > now else { return unconfirmed }
-        return unconfirmed.filter { $0.id != window.eventId }
+        guard let window = undo else { return unconfirmed }
+        let setHeld = window.until > now
+        return unconfirmed.filter { event in
+            if event.kind == .rateSet { return event.setId != window.setId }
+            return !(setHeld && event.id == window.eventId)
+        }
     }
 
     /// The Undo window closes: the set stays logged, and its event is
-    /// returned, to send now. Nil with no window open.
+    /// returned, to send now. Nil with no window open. A rating of the set
+    /// held with it is sendable from now on, to go straight after it.
     public mutating func closeUndo() -> WatchEvent? {
         guard let window = undo else { return nil }
         undo = nil
@@ -437,14 +506,18 @@ public struct WatchAppState: Codable, Sendable, Equatable {
     /// Undo, inside the window: the set is no longer logged, its event never
     /// leaves, and it is back in hand. The rest it started is cancelled; a
     /// rest it cut short comes back if it has not run out, and the record
-    /// said before it is said again. Returns the set as it was logged, or nil
-    /// when there is nothing to undo (no window, or its time is up).
+    /// said before it is said again. Nothing about the set ever reaches the
+    /// phone: its "Reps left" question goes, and an answer already closed
+    /// inside the window goes with the set (`WatchSession.unlog`). Returns
+    /// the set as it was logged, or nil when there is nothing to undo (no
+    /// window, or its time is up).
     public mutating func undoLastSet(at now: Date) -> LoggedSet? {
         guard let window = undo, window.until > now, owner == .watch, var running = session,
               let entry = running.logged[window.setId],
               running.unlog(window.setId, eventId: window.eventId, wasRecord: window.wasRecord) else { return nil }
         undo = nil
         session = running
+        rirAsks.removeAll { $0.setId == window.setId }
         lastRecord = window.recordBefore
         // Any rest now began with this set, or after it (a partner skipped
         // since): a later set would have closed the window.
@@ -495,13 +568,14 @@ public struct WatchAppState: Codable, Sendable, Equatable {
         return true
     }
 
+    /// Skip on the rest. The lifter moves on, so its questions close
+    /// (`closeRirAsks`), as they do when the rest runs out.
     public mutating func skipRest(at date: Date, eventId: String = UUID().uuidString) -> WatchEvent? {
-        guard rest != nil, var running = session else { return nil }
+        guard rest != nil, session != nil else { return nil }
         rest = nil
         lastRecord = nil
-        let event = running.skipRest(at: date, eventId: eventId)
-        session = running
-        return event
+        closeRirAsks()
+        return session?.skipRest(at: date, eventId: eventId)
     }
 
     /// More rest, or less, never ending before now.
@@ -518,20 +592,27 @@ public struct WatchAppState: Codable, Sendable, Equatable {
         guard rest?.id == id else { return false }
         rest = nil
         lastRecord = nil
+        closeRirAsks()
         return true
     }
 
-    /// A rest that ended while the app was not running ends quietly.
+    /// A rest that ended while the app was not running ends quietly, and so
+    /// do its questions: an answer given before goes, as on any rest's end.
     public mutating func expireRest(now: Date) -> Bool {
         guard let current = rest, current.endsAt <= now else { return false }
         rest = nil
         lastRecord = nil
+        closeRirAsks()
         return true
     }
 
     /// Finish and save on the wrist. A set still in its Undo window is in the
     /// finish's `sets`; the store sends its own event first (`closeUndo`).
+    /// The questions still open close first, so the last lift's answer is in
+    /// the `sets` too, after its set.
     public mutating func finish(at date: Date, eventId: String = UUID().uuidString) -> WatchEvent? {
+        guard session?.isOver == false else { return nil }
+        closeRirAsks()
         guard var running = session, let event = running.finish(at: date, eventId: eventId) else { return nil }
         session = running
         endSession(summary: .finishedHere, at: WatchSession.isoString(date))
@@ -568,6 +649,37 @@ public struct WatchAppState: Codable, Sendable, Equatable {
 
     public mutating func closeSummary() {
         summary = nil
+    }
+
+    // MARK: - Reps left, on the rest
+
+    /// An answer to the open question about `setId`, or nil to take it back.
+    /// Nothing goes to the phone yet: the answer can change until the lifter
+    /// moves on (`closeRirAsks`). False with no such question open, or for a
+    /// value not offered.
+    @discardableResult
+    public mutating func pickRir(_ value: Int?, setId: String, at date: Date) -> Bool {
+        guard let index = rirAsks.firstIndex(where: { $0.setId == setId }),
+              value.map(rirValues.contains) ?? true else { return false }
+        rirAsks[index].picked = value
+        rirAsks[index].pickedAt = value == nil ? nil : date
+        return true
+    }
+
+    /// The lifter has moved on from these questions (every one, unless
+    /// `closes` picks): an answer becomes one rateSet on the running
+    /// session's outbox, after its set's completeSet, and held with the set
+    /// while that is in its Undo window (`sendable`); a question left
+    /// unanswered records nothing.
+    private mutating func closeRirAsks(where closes: (RirAsk) -> Bool = { _ in true }) {
+        guard rirAsks.contains(where: closes) else { return }
+        if var running = session {
+            for ask in rirAsks where closes(ask) {
+                if let rir = ask.picked, let at = ask.pickedAt { running.rate(ask.setId, rir: rir, at: at) }
+            }
+            session = running
+        }
+        rirAsks.removeAll(where: closes)
     }
 
     // MARK: - Effort, after the workout
@@ -698,6 +810,7 @@ public struct WatchAppState: Codable, Sendable, Equatable {
         summary = nil
         undo = nil
         handOffFrom = nil
+        rirAsks = []
     }
 
     private mutating func endSession(summary how: WatchSummary.How?, at endedAt: String) {
@@ -725,6 +838,9 @@ public struct WatchAppState: Codable, Sendable, Equatable {
         // Its set's event is in `pending` now, and goes with the rest of them.
         undo = nil
         handOffFrom = nil
+        // A finish closed them first, answers sent; a discard drops them, as
+        // nothing about a workout thrown away is rated.
+        rirAsks = []
     }
 
     private func remember(_ value: String, in list: inout [String]) {

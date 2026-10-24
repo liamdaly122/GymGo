@@ -114,11 +114,16 @@ struct ChoiceButtonStyle: ButtonStyle {
 }
 
 /// A row of answers to one question, picked by tapping: Rough / OK / Good
-/// before Start, Easy / Solid / Max after it.
+/// before Start, Easy / Solid / Max after it, 0 to 4 reps left on the rest.
+/// `spoken` names each answer for VoiceOver where its label alone says too
+/// little ("2"); `clears` tells VoiceOver that the answer picked, tapped
+/// again, is taken back.
 struct ChoiceRow<Choice: Hashable>: View {
     let choices: [Choice]
     let picked: Choice?
     let label: (Choice) -> String
+    var spoken: ((Choice) -> String)? = nil
+    var clears = false
     let height: CGFloat
     let pick: (Choice) -> Void
 
@@ -136,7 +141,9 @@ struct ChoiceRow<Choice: Hashable>: View {
                         .frame(maxWidth: .infinity, minHeight: height)
                 }
                 .buttonStyle(ChoiceButtonStyle(picked: picked == choice))
+                .accessibilityLabel(spoken?(choice) ?? label(choice))
                 .accessibilityAddTraits(picked == choice ? .isSelected : [])
+                .accessibilityHint(clears && picked == choice ? "Tap again to clear" : "")
             }
         }
     }

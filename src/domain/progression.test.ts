@@ -668,6 +668,85 @@ describe('reading back what the lifter logged', () => {
   });
 });
 
+/**
+ * The watch asks once per lift, on the rest after its last set, so a session
+ * from the wrist carries one rating: on the last set done. That counts on its
+ * own, both ways (`loggedRir` in rir.ts).
+ */
+describe('a rating on the last set alone', () => {
+  /** One session, its sets a minute apart in the order given, rated as given. */
+  const rated = (reps: number[], rir: Array<number | null>) => {
+    day += 1;
+    return {
+      workout_id: `w-${day}`,
+      performed_at: new Date(Date.UTC(2026, 6, day)).toISOString(),
+      sets: reps.map((count, index) =>
+        makeSet({
+          weight_kg: 100,
+          reps: count,
+          set_index: index,
+          rir: rir[index] ?? null,
+          completed_at: new Date(Date.UTC(2026, 6, day, 18, index)).toISOString(),
+        }),
+      ),
+      readiness: null,
+    };
+  };
+  const next = (history: ExerciseSession[]) =>
+    suggestNextSet({ exercise: squat, repRange: RANGE, loading: BAR, history })!;
+
+  it('earns the double jump with 3 left, when every set hit the top of the range', () => {
+    const suggestion = next([rated([8, 8, 8], [null, null, 3])]);
+    expect(suggestion.kind).toBe('add_weight');
+    expect(suggestion.weight_kg).toBe(105);
+    expect(suggestion.reason).toMatch(/3 left in the tank, so this is a double jump/i);
+  });
+
+  it('holds the weight with 0 left at the top of the range', () => {
+    const suggestion = next([rated([8, 8, 8], [null, null, 0])]);
+    expect(suggestion.kind).toBe('repeat');
+    expect(suggestion.weight_kg).toBe(100);
+    expect(suggestion.reason).toMatch(/went to failure/i);
+  });
+
+  it('holds with 0 left short of the range, and asks for the bottom of it', () => {
+    const suggestion = next([rated([3, 3, 3], [null, null, 0])]);
+    expect(suggestion).toMatchObject({ kind: 'add_reps', weight_kg: 100, reps: RANGE.low });
+    expect(suggestion.reason).toMatch(/nothing left in the tank/i);
+    // Unrated, it would ask for one more rep, not the bottom of the range.
+    expect(next([rated([3, 3, 3], [])]).reps).toBe(4);
+  });
+
+  it('ignores a rating on the first set alone, either way', () => {
+    for (const rir of [0, 4]) {
+      const suggestion = next([rated([8, 8, 8], [rir, null, null])]);
+      expect(suggestion.kind, `first set rated ${rir}`).toBe('add_weight');
+      expect(suggestion.weight_kg, `first set rated ${rir}`).toBe(102.5);
+      expect(suggestion.reason).not.toMatch(/double jump|failure/i);
+    }
+  });
+
+  it('still ignores the old stamp, with a set added after it unrated', () => {
+    const stamped = next([rated([8, 8, 8], [3, 3, 3])]);
+    const stampedThenOneMore = next([rated([8, 8, 8, 8], [3, 3, 3, null])]);
+    for (const suggestion of [stamped, stampedThenOneMore]) {
+      expect(suggestion.weight_kg).toBe(102.5);
+      expect(suggestion.reason).not.toMatch(/double jump/i);
+    }
+  });
+
+  it('reads the last set done, whatever order the sets come back in', () => {
+    const session = rated([8, 8, 8], [null, null, 3]);
+    const [first, second, third] = session.sets;
+    expect(next([{ ...session, sets: [third!, first!, second!] }]).weight_kg).toBe(105);
+
+    // Rated on the set done first: shuffled to the end, it is still not the last.
+    const early = rated([8, 8, 8], [3, null, null]);
+    const [a, b, c] = early.sets;
+    expect(next([{ ...early, sets: [b!, c!, a!] }]).weight_kg).toBe(102.5);
+  });
+});
+
 describe('not believing an RIR the lifter never assessed', () => {
   /** A plan session as the old code wrote it: the week's target on every set. */
   const stamped = (rir: number) => {

@@ -37,6 +37,7 @@ import { loadableWeight, loadingProfileFor, nextLoadableBelow, type LoadingProfi
 import { warmupRamp } from '@/domain/warmup';
 import { planSwapTargets } from '@/domain/search';
 import { schemeSetTypes } from '@/domain/schemes';
+import { RIR_VALUES } from '@/domain/rir';
 import { layoutFromRoutine, rowsFromLayout, type StartFiling, type StartLayout } from '@/domain/startLayout';
 import { baseBlockName, defaultGym, nextBlockNumber, nextBlockRotation } from './blocks';
 
@@ -935,7 +936,8 @@ export async function completeSetWith(
  * used to be skipped as a write to a finished workout, then acknowledged, so
  * the watch forgot it and the set was lost on both.
  *
- * This is the one write a finished workout takes, and only for exactly that
+ * This is one of the two writes a finished workout takes (the other is a
+ * rating from the watch, `rateSetFromWatch`), and only for exactly that
  * case: a set never completed, tidied by that Finish itself (its `deleted_at`
  * is the workout's `finished_at`, which only Finish writes), logged before
  * that Finish. It restores what Finish wrongly removed and never edits
@@ -985,6 +987,81 @@ export async function reviveTidiedSet(
       await enqueue('workout_exercises', workoutExercise.id, 'put', restored);
     }
     return true;
+  });
+}
+
+/**
+ * Writes how many reps were left on a set, as answered on the watch on the
+ * rest after a lift's last set (`asksForRir` in src/domain/rir.ts). `ratedAt`
+ * is when the lifter last picked, on the watch's clock.
+ *
+ * What became of it comes back rather than a throw, because a throw in the
+ * watch's drain is not acknowledged and is tried again for seven days:
+ *
+ * - `applied`: written to a set done in a workout still open. A later answer
+ *   replaces an earlier one, as a second tap on the set sheet would.
+ * - `deferred`: not yet. The workout has not arrived, or the set has not been
+ *   logged: its log is still on its way from the wrist (held for Undo,
+ *   overtaken by the answer, or carried in a Finish). That includes a set a
+ *   Finish on the phone tidied away, which its late log puts back first
+ *   (`reviveTidiedSet`).
+ * - `revived`: written to a set of a workout the phone has finished. This is
+ *   a deliberate exception to finished workouts being immutable, the second
+ *   beside `reviveTidiedSet` and modelled on it, and it stays exactly this
+ *   narrow: the set is done and live, and the answer was given before that
+ *   Finish, so it belongs to the session as it was performed and only
+ *   reached the phone late. It writes the rating and nothing else: never the
+ *   numbers, the tick or anything the lifter logged.
+ * - `skipped`: anything else. The workout was thrown away, the set is not in
+ *   it, the lifter deleted it, or the answer came after a Finish on the phone.
+ *
+ * Read and written in one transaction, as `completeSetWith` is, so a Finish
+ * on the phone comes wholly before the read or wholly after the write.
+ */
+export async function rateSetFromWatch(
+  workoutId: string,
+  setId: string,
+  rir: number,
+  ratedAt: string,
+): Promise<'applied' | 'revived' | 'deferred' | 'skipped'> {
+  if (!RIR_VALUES.some((value) => value === rir)) throw new Error(`Cannot rate a set ${rir} reps in reserve`);
+  if (Number.isNaN(Date.parse(ratedAt))) throw new Error(`Cannot rate a set at ${ratedAt}`);
+  const now = nowIso();
+
+  return db.transaction('rw', db.workouts, db.workout_exercises, db.sets, db.outbox, async () => {
+    const workout = await db.workouts.get(workoutId);
+    // Its start has not been applied yet.
+    if (!workout) return 'deferred';
+    if (workout.deleted_at !== null) return 'skipped';
+    const set = await db.sets.get(setId);
+    const workoutExercise = set ? await db.workout_exercises.get(set.workout_exercise_id) : undefined;
+    if (!set || !workoutExercise || workoutExercise.workout_id !== workoutId) return 'skipped';
+
+    const live = set.deleted_at === null && workoutExercise.deleted_at === null;
+    const finishedAt = workout.finished_at;
+    let outcome: 'applied' | 'revived';
+    if (finishedAt === null) {
+      if (!live) return 'skipped';
+      if (!set.completed) return 'deferred';
+      outcome = 'applied';
+    } else {
+      if (Date.parse(ratedAt) >= Date.parse(finishedAt)) return 'skipped';
+      if (!set.completed) {
+        // Tidied away by that Finish, as `reviveTidiedSet` tells it: its log
+        // from the wrist will put it back, and then this lands.
+        const tidied =
+          set.deleted_at === finishedAt &&
+          (workoutExercise.deleted_at === null || workoutExercise.deleted_at === finishedAt);
+        return tidied ? 'deferred' : 'skipped';
+      }
+      if (!live) return 'skipped';
+      outcome = 'revived';
+    }
+
+    const patch = { rir, updated_at: now };
+    await db.sets.update(setId, patch);
+    await enqueue('sets', setId, 'put', patch);
+    return outcome;
   });
 }
 

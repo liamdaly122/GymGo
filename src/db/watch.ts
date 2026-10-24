@@ -15,6 +15,7 @@ import {
   discardWorkout,
   finishWorkout,
   planRoutineStart,
+  rateSetFromWatch,
   replayWatchStart,
   reviveTidiedSet,
 } from './mutations';
@@ -32,6 +33,7 @@ import { SETTINGS_ID, type Workout } from './schema';
 import { previousPerformance } from '@/domain/previousPerformance';
 import { recordMarks } from '@/domain/prs';
 import { restSecondsFor } from '@/domain/rest';
+import { RIR_VALUES } from '@/domain/rir';
 import { localIsoDate, weekStrip, type ScheduledSession } from '@/domain/schedule';
 import { parseStartLayout, rowsFromLayout, type StartLayout } from '@/domain/startLayout';
 import { sessionStations } from '@/domain/supersets';
@@ -330,9 +332,9 @@ export const WATCH_EVENT_TTL_MS = 7 * DAY_MS;
 interface ApplyContext {
   /** Open workouts a start must not discard as empty: the batch has events for them. */
   keepOpen?: ReadonlySet<string>;
-  /** Set events this batch has already dealt with, which a finish's copies skip. */
+  /** Set events (logs and ratings) this batch has already dealt with, which a finish's copies skip. */
   handled?: ReadonlySet<string>;
-  /** Finished workouts a late set from the watch was put back into, collected for the caller. */
+  /** Finished workouts a late set or rating from the watch was put into, collected for the caller. */
   revived?: Set<string>;
 }
 
@@ -380,6 +382,25 @@ async function applyCompleteSet(event: WatchEvent, context: ApplyContext = {}): 
   return 'applied';
 }
 
+/** An answer the watch offers: a whole number of reps left, 0 to 4. */
+const isRir = (value: unknown): value is number => RIR_VALUES.some((rir) => rir === value);
+
+/**
+ * Applies how many reps were left on a set, answered on the wrist after a
+ * lift's last set (`rateSetFromWatch`, which reads and writes in one
+ * transaction). One whose set has not been logged yet waits for the log: in
+ * a batch the log comes first anyway, being earlier, so a rating that waits
+ * is one whose log is still on its way.
+ */
+async function applyRateSet(event: WatchEvent, context: ApplyContext = {}): Promise<WatchEventOutcome> {
+  // Malformed: retrying cannot mend it.
+  if (!event.setId || !isRir(event.rir) || Number.isNaN(Date.parse(event.at))) return 'skipped';
+  const outcome = await rateSetFromWatch(event.workoutId, event.setId, event.rir, event.at);
+  if (outcome !== 'revived') return outcome;
+  context.revived?.add(event.workoutId);
+  return 'applied';
+}
+
 async function hasLoggedSets(workoutId: string): Promise<boolean> {
   const rows = await db.workout_exercises.where({ workout_id: workoutId }).toArray();
   if (rows.length === 0) return false;
@@ -393,10 +414,13 @@ async function hasLoggedSets(workoutId: string): Promise<boolean> {
  * Safe to apply twice: an event carries its own ID, and the native inbox
  * drops one it has applied. Beyond that, a set the phone has since deleted,
  * or a workout already finished or discarded, skips rather than throws: the
- * watch was out of touch, and neither may be written to. The one exception is
- * a set logged on the wrist before a Finish on the phone that tidied it away
- * as unticked: it goes back (`reviveTidiedSet`). An event for a workout the
- * phone does not have yet is deferred: its start is on its way.
+ * watch was out of touch, and neither may be written to. The two exceptions
+ * are a set logged on the wrist before a Finish on the phone that tidied it
+ * away as unticked, which goes back (`reviveTidiedSet`), and a rating given
+ * before that Finish, which lands (`rateSetFromWatch`). An event for a
+ * workout the phone does not have yet is deferred: its start is on its way.
+ * A kind this phone does not know is skipped, and acknowledged, so a newer
+ * watch never blocks the inbox.
  */
 export async function applyWatchEvent(event: WatchEvent, context: ApplyContext = {}): Promise<WatchEventOutcome> {
   switch (event.kind) {
@@ -418,6 +442,8 @@ export async function applyWatchEvent(event: WatchEvent, context: ApplyContext =
     }
     case 'completeSet':
       return applyCompleteSet(event, context);
+    case 'rateSet':
+      return applyRateSet(event, context);
     case 'skipRest':
       // The rest runs on the watch while it runs the session. Nothing to write.
       return 'applied';
@@ -426,14 +452,19 @@ export async function applyWatchEvent(event: WatchEvent, context: ApplyContext =
       if (!workout) return 'deferred';
       if (workout.deleted_at !== null) return 'skipped';
       // The sets the watch had not had confirmed, first, so a Finish that
-      // overtook its last sets cannot tidy them away. Finished on the phone
-      // already, they are looked at all the same: one that phone Finish tidied
-      // away goes back, as it would arriving on its own.
+      // overtook its last sets cannot tidy them away, and its ratings, so the
+      // last lift's lands before the workout is finished. In the order they
+      // were made, so a rating follows the log of the set it rates. Finished
+      // on the phone already, they are looked at all the same: a set that
+      // phone Finish tidied away goes back, and a rating given before it
+      // lands, as either would arriving on its own.
       const seen = new Set(context.handled ?? []);
-      for (const set of event.sets ?? []) {
-        if (set.kind !== 'completeSet' || set.workoutId !== event.workoutId || seen.has(set.id)) continue;
-        seen.add(set.id);
-        await applyCompleteSet(set, context);
+      for (const carried of event.sets ?? []) {
+        if (carried?.workoutId !== event.workoutId || seen.has(carried.id)) continue;
+        if (carried.kind === 'completeSet') await applyCompleteSet(carried, context);
+        else if (carried.kind === 'rateSet') await applyRateSet(carried, context);
+        else continue;
+        seen.add(carried.id);
       }
       if (workout.finished_at !== null) return 'skipped';
       // Stamped when Finish was pressed on the wrist, not when the phone was opened.
@@ -464,7 +495,8 @@ export interface WatchDrainResult {
   finished: string[];
   /**
    * Workouts finished on the phone that a late set from the watch was put
-   * back into, so the caller writes the phone's snapshot again.
+   * back into, or a late rating landed in, so the caller writes the phone's
+   * snapshot again.
    */
   revived: string[];
 }
@@ -476,9 +508,10 @@ const RANK: Record<string, number> = { startWorkout: 0, discard: 0, finish: 2 };
  * workout, with discards among them in the order they happened, so a session
  * thrown away on the wrist and started again gives up its block slot before
  * the new start asks for it; then everything else by when it happened on the
- * wrist; then finishes, so a set logged on the wrist is never tidied away by
- * a Finish in the same batch. A discard can go early because the watch offers
- * it only before the first set, so no set of that workout can be behind it.
+ * wrist, so a rating follows the log of the set it rates; then finishes, so a
+ * set logged on the wrist is never tidied away by a Finish in the same batch.
+ * A discard can go early because the watch offers it only before the first
+ * set, so no set of that workout can be behind it.
  *
  * An event that throws is not acknowledged and is tried again next drain, as
  * is one deferred; either is dropped once it is more than seven days old by
@@ -544,7 +577,7 @@ export async function applyWatchEvents(events: readonly WatchEvent[], now: Date 
         continue;
       }
       acknowledge.add(event.id);
-      if (event.kind === 'completeSet') handled.add(event.id);
+      if (event.kind === 'completeSet' || event.kind === 'rateSet') handled.add(event.id);
       if (event.kind === 'finish') {
         // Its copies of the sets were dealt with too, so the watch can forget them.
         for (const set of event.sets ?? []) if (typeof set?.id === 'string') acknowledge.add(set.id);
