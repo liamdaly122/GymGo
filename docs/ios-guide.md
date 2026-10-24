@@ -4,12 +4,13 @@ Author: Liam Daly
 Date: 7 October 2026
 The plan behind it: `docs/native-roadmap.md`
 
-**Where you are, 21 October 2026.** Parts 2, 3, 5 and 6, 7.1 to 7.3, and
+**Where you are, 24 October 2026.** Parts 2, 3, 5 and 6, 7.1 to 7.3, and
 9.2, 9.3 and 9.8 are done: builds 1 to 11 were archived and uploaded by hand,
 3 to 11 from `dev`. Build 10 brought training-day reminders (test list 9.11),
 readiness and effort on the watch (9.12), and stalled lifts. Build 11
-brought holiday mode (test list 9.13).
-Next: the device tests for builds 8 to 11 (9.9 to 9.13), then Xcode
+brought holiday mode (test list 9.13). Build 12 is ready to archive (7.3):
+reps in reserve on the watch (test list 9.14).
+Next: the device tests for builds 8 to 12 (9.9 to 9.14), then Xcode
 Cloud (7.4) and checking your history moved across (7.5). Part 8 was built
 differently from its steps, and Part 10 is not built; each says so at its
 top. Claude leads: it tells you when to do a numbered step here (for example
@@ -654,7 +655,7 @@ catching you out.
       its own builds from 1, and TestFlight refuses a number it already has.
       In App Store Connect > Apps > GymGo > **Xcode Cloud** > **Settings** >
       **Build Number**, set the next build number to one more than the last
-      build uploaded by hand: build 11 on 21 October 2026, so 12 or higher
+      build uploaded by hand: build 12, prepared on 24 October 2026, so 13 or higher
       (the roadmap's build table has the latest).
 - [ ] Back in Xcode, **Start First Build**.
 - [ ] **Claude:** commits the new `xcshareddata/xcodecloud/manifest.json` file
@@ -1195,8 +1196,8 @@ After a real break of two weeks or more without training, holiday or not:
 ### 9.14 Reps in reserve on the watch: the test list (You)
 
 Your ask, built 24 October 2026: after a lift's last set, the rest on the
-watch asks how many reps you had left. It comes in the next build once you
-say to merge it. Once it is on your watch:
+watch asks how many reps you had left. It comes in build 12. Once it is on
+your watch:
 
 During a session (on the watch):
 

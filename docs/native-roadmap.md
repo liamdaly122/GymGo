@@ -3,7 +3,8 @@
 Author: Liam Daly
 Date: 7 October 2026
 Status: Phases 0, 1, 4 and 5 built and on the devices; parts of 2, 3, 6 and 7
-built. Build 11 is on TestFlight (21 October 2026). **Read "Where things stand"
+built. Build 11 is on TestFlight (21 October 2026); build 12 is ready to
+archive (24 October 2026). **Read "Where things stand"
 below first.** Decisions are recorded at the end.
 Builds on: `docs/build-brief.md` (version 4) and `CLAUDE.md`
 Step-by-step guide for doing it: `docs/ios-guide.md`
@@ -111,11 +112,12 @@ TestFlight builds expire 90 days after upload: build 11 around 19 January
    check under "Shipping a build" in `CLAUDE.md` passed on the merged code,
    and Liam uploaded it the same day.
 4. **Reps in reserve on the watch**, Liam's ask, built and checked on 24
-   October in the worktree branch `claude/watch-app-rir-prompt-f0a4ed`, not
-   merged: after a lift's last set the rest asks "Reps left", and the answer
-   goes to `sets.rir` (`CLAUDE.md`, "Reps in reserve on the wrist";
-   decisions 29 to 31; guide 9.14). Merging it into `dev` and raising every
-   target to build 12 wait for Liam's say-so.
+   October: after a lift's last set the rest asks "Reps left", and the
+   answer goes to `sets.rir` (`CLAUDE.md`, "Reps in reserve on the wrist";
+   decisions 29 to 31). It is build 12. Liam said to merge it into `dev` on
+   24 October, and every check under "Shipping a build" in `CLAUDE.md`
+   passed on the merged code. It waits for Liam to archive and upload it;
+   the device test list is guide 9.14.
 5. Xcode Cloud (Phase 2, guide 7.4), before build 11 expires.
 6. Candidates Liam has seen and chosen to wait on: the rest of the smart
    coaching ideas (`docs/backlog.md`, 14 October), the rest of
@@ -130,8 +132,8 @@ TestFlight builds expire 90 days after upload: build 11 around 19 January
 
 ### Waiting on Liam
 
-- A yes to merging reps in reserve on the watch into `dev`, as build 12
-  (What is next, item 4), then its device test (guide 9.14).
+- Archiving and uploading build 12 (guide 7.3), reps in reserve on the
+  watch, then its device test (guide 9.14).
 - The device tests for builds 8 to 11 (guide 9.9 to 9.13).
 - Whether the watch's Today page keeps the "How's today?" label above the
   readiness buttons, which makes the session's name shrink to fit, or
