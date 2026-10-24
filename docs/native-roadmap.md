@@ -3,8 +3,7 @@
 Author: Liam Daly
 Date: 7 October 2026
 Status: Phases 0, 1, 4 and 5 built and on the devices; parts of 2, 3, 6 and 7
-built. Build 11 is on TestFlight (21 October 2026); build 12 is ready to
-archive (24 October 2026). **Read "Where things stand"
+built. Build 12 is on TestFlight (24 October 2026). **Read "Where things stand"
 below first.** Decisions are recorded at the end.
 Builds on: `docs/build-brief.md` (version 4) and `CLAUDE.md`
 Step-by-step guide for doing it: `docs/ios-guide.md`
@@ -15,7 +14,7 @@ Step-by-step guide for doing it: `docs/ios-guide.md`
 `docs/watch-protocol.md` (the phone ⇄ watch contract). The step-by-step for
 the Mac and the devices is `docs/ios-guide.md`.**
 
-**Branches.** Work happens on `dev`. Builds 3 to 11 were archived and
+**Branches.** Work happens on `dev`. Builds 3 to 12 were archived and
 uploaded by Liam from `dev` on the Mac. `main` is still at 20813b3 (build 2's
 setup, 10 October), 150 commits behind `dev` on 15 October, and no iPhone
 build comes from it yet. There are no pull requests: `dev` is merged into
@@ -53,8 +52,9 @@ commands to run before a build are in `CLAUDE.md`, "Shipping a build".
 | 9 | 21 Oct | The black screen after unlocking mid-session fixed: the app reloads itself when iOS ends the web view's storage process, and a Recovery screen replaces any dead page. The Pro tour. Uploaded; **waiting for Liam's device test** (guide 9.10) |
 | 10 | 21 Oct | The four picked ideas: readiness before Start and effort after it on the watch, with the effort score in Health; a lift stuck for three sessions named with a way out, stalled accessories rotating at a block's end and a stalled main lift able to change version; training-day reminders with a streak nudge. Uploaded; **waiting for Liam's device test** (guide 9.11 and 9.12) |
 | 11 | 21 Oct | Holiday mode, Liam's idea: set ahead on Plan, it pauses the block over the days away; Today, the calendar and the watch say so, reminders stay quiet and the streak is kept; the first session back after two weeks or more starts 10% lighter. Uploaded; **waiting for Liam's device test** (guide 9.13) |
+| 12 | 24 Oct | Reps in reserve on the watch, Liam's ask: after a lift's last set the rest asks "Reps left" 0 to 4, the answer goes to that set's RIR, and the engine reads a rating on the last set on its own. Uploaded; **waiting for Liam's device test** (guide 9.14) |
 
-TestFlight builds expire 90 days after upload: build 11 around 19 January
+TestFlight builds expire 90 days after upload: build 12 around 22 January
 2027. Xcode Cloud (Phase 2) is what keeps a build alive without the Mac.
 
 ### The phases
@@ -63,7 +63,7 @@ TestFlight builds expire 90 days after upload: build 11 around 19 January
 |---|---|
 | 0 | Done (9–10 Oct) |
 | 1 | Done: the Capacitor shell, on the phone since build 1; the trial passed (decision 12) |
-| 2 | TestFlight by hand works (builds 1–11, archived from `dev`), and the app has been signed in to the backup since build 2. **Not done:** Xcode Cloud, confirming the website's history is all in the app (guide 7.5), retiring Vercel |
+| 2 | TestFlight by hand works (builds 1–12, archived from `dev`), and the app has been signed in to the backup since build 2. **Not done:** Xcode Cloud, confirming the website's history is all in the app (guide 7.5), retiring Vercel |
 | 3 | **Partly.** The Lock Screen and Dynamic Island countdown exists for sessions the **watch** runs (driven natively from its reports). **Not done:** rest notifications and a countdown for a rest the **phone** logs with no watch |
 | 4 | Done for round 2: the watch runs the session and records it to Health, on the devices since build 6. Build 7's features (shipped as build 8: the Action button, Pause, Undo, complications) wait on Liam's device test (guide 9.9) |
 | 5 | Done: the companion screen, sessions started from either device |
@@ -72,7 +72,7 @@ TestFlight builds expire 90 days after upload: build 11 around 19 January
 
 ### What is next
 
-1. **Liam's device results for builds 8 to 11** (guide 9.9 to 9.13).
+1. **Liam's device results for builds 8 to 12** (guide 9.9 to 9.14).
    Several things could only be proved on the Ultra 2 and the iPhone: the
    Action button's next action, Pause with Action + side, the Live Activity
    updating from the background and starting through HealthKit mirroring
@@ -84,7 +84,9 @@ TestFlight builds expire 90 days after upload: build 11 around 19 January
    40mm watch, a reminder's tap opening Today, and the reminder swap when a
    session starts on the watch with the phone locked; for build 11, the
    holiday on the watch's Today page, its complication and the Action
-   button, and no reminder on a day away. Fix whatever they show first.
+   button, and no reminder on a day away; for build 12, that a quick tap
+   on the "Reps left" chips registers, the question on a superset, and the
+   answer reaching the phone. Fix whatever they show first.
 2. **Build 10**: the four ideas Liam picked on 20 October, built in three
    sessions on 21 October and merged into `dev` together:
    - readiness before Start and effort after it on the watch, with last
@@ -115,10 +117,10 @@ TestFlight builds expire 90 days after upload: build 11 around 19 January
    October: after a lift's last set the rest asks "Reps left", and the
    answer goes to `sets.rir` (`CLAUDE.md`, "Reps in reserve on the wrist";
    decisions 29 to 31). It is build 12. Liam said to merge it into `dev` on
-   24 October, and every check under "Shipping a build" in `CLAUDE.md`
-   passed on the merged code. It waits for Liam to archive and upload it;
-   the device test list is guide 9.14.
-5. Xcode Cloud (Phase 2, guide 7.4), before build 11 expires.
+   24 October, every check under "Shipping a build" in `CLAUDE.md` passed
+   on the merged code, and Liam uploaded it the same day. The device test
+   list is guide 9.14.
+5. Xcode Cloud (Phase 2, guide 7.4), before build 12 expires.
 6. Candidates Liam has seen and chosen to wait on: the rest of the smart
    coaching ideas (`docs/backlog.md`, 14 October), the rest of
    `docs/feature-ideas.md` (iPhone widgets, the session's heart rate on the
@@ -132,13 +134,11 @@ TestFlight builds expire 90 days after upload: build 11 around 19 January
 
 ### Waiting on Liam
 
-- Archiving and uploading build 12 (guide 7.3), reps in reserve on the
-  watch, then its device test (guide 9.14).
-- The device tests for builds 8 to 11 (guide 9.9 to 9.13).
+- The device tests for builds 8 to 12 (guide 9.9 to 9.14).
 - Whether the watch's Today page keeps the "How's today?" label above the
   readiness buttons, which makes the session's name shrink to fit, or
   drops it to give the name its full size.
-- The Xcode Cloud clicks (guide 7.4), before build 11 expires.
+- The Xcode Cloud clicks (guide 7.4), before build 12 expires.
 - Confirming the website's history is all in the app (guide 7.5), and then
   retiring the website (7.6).
 - A yes to merging `dev` into `main`, once Vercel's production branch has
