@@ -128,12 +128,23 @@ public final class WatchSessionStore {
     /// Why Health has not got a workout's rating, for the Done page to say:
     /// the workout, and what the last write came to.
     public private(set) var effortProblem: (workoutId: String, write: WorkoutController.EffortWrite)?
+    /// The "Reps left" question just answered, held on screen for
+    /// `rirAnswerHeld` so the answer shows in blue and a second tap of it
+    /// clears it, before a superset's partner is asked. Not saved: after a
+    /// relaunch the screen asks whatever is unanswered.
+    public private(set) var rirHeld: String?
+    @ObservationIgnored private var rirHoldTask: Task<Void, Never>?
+    /// How long an answer stays on screen before the partner's question. The
+    /// tests shorten it.
+    @ObservationIgnored var rirAnswerHeld: Duration = .milliseconds(1200)
 
     // MARK: - What the screens read
 
     public var session: WatchSession? { state.session }
     public var setInHand: SetInHand? { state.setInHand }
     public var rest: RestState? { state.rest }
+    /// The "Reps left" question to show (`WatchAppState.shownRirAsk(holding:)`).
+    public var rirAsk: RirAsk? { state.shownRirAsk(holding: rirHeld) }
     public var todayCard: TodayCard { state.todayCard(now: Date()) }
 
     // MARK: - From the phone
@@ -391,13 +402,23 @@ public final class WatchSessionStore {
         reportIfChanged()
     }
 
-    /// A chip under "Reps left": the answer to the question shown
-    /// (`WatchAppState.shownRirAsk`); the one already picked, tapped again,
-    /// takes it back. Nothing goes to the phone until the lifter moves on.
-    public func pickRir(_ value: Int) {
+    /// A chip under "Reps left", for the question it was drawn for: that
+    /// question's answer, or, tapped again, taken back. Tied to the question
+    /// rather than to whatever is shown by the time the tap lands, so in a
+    /// superset a second tap never answers the partner. The answer stays on
+    /// screen for a moment (`rirHeld`), then the next unanswered question
+    /// comes up. Nothing goes to the phone until the lifter moves on.
+    public func pickRir(_ value: Int, setId: String) {
         touched()
-        guard let ask = state.shownRirAsk,
-              state.pickRir(ask.picked == value ? nil : value, setId: ask.setId, at: Date()) else { return }
+        guard let ask = state.rirAsks.first(where: { $0.setId == setId }),
+              state.pickRir(ask.picked == value ? nil : value, setId: setId, at: Date()) else { return }
+        rirHeld = setId
+        rirHoldTask?.cancel()
+        rirHoldTask = Task { [weak self] in
+            try? await Task.sleep(for: self?.rirAnswerHeld ?? .zero)
+            guard !Task.isCancelled, let self, self.rirHeld == setId else { return }
+            self.rirHeld = nil
+        }
         save()
     }
 

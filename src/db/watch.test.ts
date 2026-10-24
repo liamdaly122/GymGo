@@ -360,6 +360,39 @@ describe('a set logged on the wrist', () => {
     });
   });
 
+  it('stays off a set unticked on the phone and done again, which has an answer of its own', async () => {
+    const { workoutId, sets } = await session();
+    await applyWatchEvent(event({ workoutId, setId: sets[2], weight: 100, reps: 8, at: minutesAgo(10) }));
+    await completeSet(sets[2]!, false);
+    // Answered on the wrist for that first go, while the phone had it unticked: it waits.
+    const first = rating({ workoutId, setId: sets[2], rir: 4, at: minutesAgo(9) });
+    expect((await applyWatchEvents([first])).keep).toEqual([first.id]);
+
+    // Done again on the wrist, and answered again; the first answer is still in the inbox.
+    const again = event({ workoutId, setId: sets[2], weight: 100, reps: 5, at: minutesAgo(5) });
+    const second = rating({ workoutId, setId: sets[2], rir: 0, at: minutesAgo(4) });
+    // In order of when they happened, the first answer comes before the
+    // second log, so it waits once more; the next drain lets it go.
+    const result = await applyWatchEvents([first, again, second]);
+    expect(result.keep).toEqual([first.id]);
+    expect(result.acknowledge.sort()).toEqual([again.id, second.id].sort());
+    expect(await db.sets.get(sets[2]!)).toMatchObject({ completed: true, reps: 5, rir: 0 });
+
+    expect(await applyWatchEvents([first])).toMatchObject({ acknowledge: [first.id], keep: [] });
+    expect((await db.sets.get(sets[2]!))!.rir).toBe(0);
+  });
+
+  it('waits an hour at most for a log that is not coming: the set was unticked on the phone', async () => {
+    const { workoutId, sets } = await session();
+    await applyWatchEvent(event({ workoutId, setId: sets[0], weight: 100, reps: 8, at: minutesAgo(80) }));
+    await completeSet(sets[0]!, false);
+    const recent = rating({ workoutId, setId: sets[0], rir: 2, at: minutesAgo(30) });
+    const old = rating({ workoutId, setId: sets[0], rir: 2, at: minutesAgo(70) });
+
+    expect(await applyWatchEvents([recent, old])).toMatchObject({ acknowledge: [old.id], keep: [recent.id] });
+    expect((await db.sets.get(sets[0]!))!.rir).toBeNull();
+  });
+
   it('waits for a workout the phone does not have yet', async () => {
     expect(await applyWatchEvent(event({ workoutId: crypto.randomUUID(), setId: crypto.randomUUID(), weight: 100, reps: 5 }))).toBe('deferred');
   });

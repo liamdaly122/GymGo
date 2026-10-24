@@ -368,6 +368,25 @@ func movingOnSendsTheAnswerOnceOrNothing(_ how: MovingOn, picked: Int?) throws {
     #expect(superset.rirAsks.first?.picked == 2)
 }
 
+@Test func undoingASetAtAnotherStationAsksItsQuestionAgain() throws {
+    // Lift a's question, unanswered, then lift b's first set logged mid-rest
+    // by mistake: the question closes, and Undo brings it back with the rest.
+    var state = try lastSetOfLiftA()
+    _ = state.logSet(weight: 22.5, reps: 10, at: at(12, plus: 30))
+    #expect(state.rirAsks.isEmpty)
+    _ = state.undoLastSet(at: at(12, plus: 32))
+    #expect(state.rirAsks.map(\.setId) == ["a-s2"])
+    #expect(state.shownRirAsk?.picked == nil)
+    #expect(state.rest != nil)
+
+    // Answered first, its answer went when the set was logged and stays sent.
+    var answered = try lastSetOfLiftA(picked: 3)
+    _ = answered.logSet(weight: 22.5, reps: 10, at: at(12, plus: 30))
+    _ = answered.undoLastSet(at: at(12, plus: 32))
+    #expect(answered.rirAsks.isEmpty)
+    #expect(ratings(answered).map(\.rir) == [3])
+}
+
 // MARK: - Saved
 
 @Test func openQuestionsAreSavedAndAStateSavedBeforeThemStillReads() throws {
@@ -433,8 +452,8 @@ private func answeredLastRound() throws -> (WatchSessionStore, () -> [WatchEvent
     store.done(weight: 40, reps: 12)
     store.done(weight: 25, reps: 15)
     #expect(store.state.rirAsks.map(\.setId) == ["b-s2", "c-s2"])
-    store.pickRir(2)
-    store.pickRir(3)
+    store.pickRir(2, setId: "b-s2")
+    store.pickRir(3, setId: "c-s2")
     #expect(store.state.rirAsks.map(\.picked) == [2, 3])
     return (store, sent)
 }
@@ -473,7 +492,7 @@ func theStoreSendsAnAnswerOnceWhenTheRestEndsAndNeverWhileItsSetIsHeld(ranOut: B
 @Test func aSetAtAnotherStationSendsTheAnswerRightAfterTheSetBefore() throws {
     let (store, sent) = try store()
     for _ in 0..<3 { store.done(weight: 100, reps: 5) }
-    store.pickRir(4)
+    store.pickRir(4, setId: "a-s2")
     #expect(!sent().contains { $0.setId == "a-s2" })
     // Lift b's first set, mid-rest: a-s2 leaves its window, then its answer.
     store.done(weight: 22.5, reps: 10)
@@ -488,7 +507,7 @@ func theStoreSendsAnAnswerOnceWhenTheRestEndsAndNeverWhileItsSetIsHeld(ranOut: B
 @Test func afterUndoNothingAboutTheSetReachesThePhone() throws {
     let (store, sent) = try store()
     for _ in 0..<3 { store.done(weight: 100, reps: 5) }
-    store.pickRir(2)
+    store.pickRir(2, setId: "a-s2")
     // Skipped inside a-s2's window: held with the set, then taken back with it.
     store.skipRest()
     #expect(!sent().contains { $0.kind == .rateSet })
@@ -509,19 +528,53 @@ func theStoreSendsAnAnswerOnceWhenTheRestEndsAndNeverWhileItsSetIsHeld(ranOut: B
     let (store, sent) = try store()
     for _ in 0..<3 { store.done(weight: 100, reps: 5) }
     let before = sent().count
-    store.pickRir(2)
-    #expect(store.state.shownRirAsk?.picked == 2)
-    store.pickRir(2)
-    #expect(store.state.shownRirAsk?.picked == nil)
-    store.pickRir(0)
-    #expect(store.state.shownRirAsk?.picked == 0)
+    store.pickRir(2, setId: "a-s2")
+    #expect(store.rirAsk?.picked == 2)
+    store.pickRir(2, setId: "a-s2")
+    #expect(store.rirAsk?.picked == nil)
+    store.pickRir(0, setId: "a-s2")
+    #expect(store.rirAsk?.picked == 0)
     #expect(sent().count == before)
 
-    // With nothing asked, a tap does nothing.
+    // A tap for a question no longer open does nothing.
     store.done(weight: 22.5, reps: 10)
     #expect(store.state.rirAsks.isEmpty)
-    store.pickRir(3)
-    #expect(store.state.rirAsks.isEmpty)
+    store.pickRir(3, setId: "a-s2")
+    #expect(store.state.rirAsks.isEmpty && store.rirAsk == nil)
+}
+
+/// The superset's last round asks about both halves. A tap answers the
+/// question it was drawn for, which stays on screen for a moment in blue: a
+/// second tap of the same chip takes it back, and never answers the partner.
+@MainActor
+@Test func inASupersetASecondTapClearsTheFirstHalfsAnswerAndNeverAnswersThePartner() async throws {
+    let (store, _) = try store("a superset and a pyramid")
+    store.rirAnswerHeld = .milliseconds(50)
+    for _ in 0..<3 { store.done(weight: 100, reps: 5) }
+    store.skipRest()
+    for _ in 0..<2 {
+        store.done(weight: 40, reps: 12)
+        store.done(weight: 25, reps: 15)
+        store.skipRest()
+    }
+    store.done(weight: 40, reps: 12)
+    store.done(weight: 25, reps: 15)
+    #expect(store.rirAsk?.setId == "b-s2")
+
+    store.pickRir(4, setId: "b-s2")
+    // Held on B, with its answer, for the second tap to land on.
+    #expect(store.rirAsk?.setId == "b-s2" && store.rirAsk?.picked == 4)
+    store.pickRir(4, setId: "b-s2")
+    #expect(store.state.rirAsks.map(\.picked) == [nil, nil])
+    #expect(store.rirAsk?.setId == "b-s2")
+
+    // Answered again: once the moment passes, C's question comes up.
+    store.pickRir(1, setId: "b-s2")
+    try await Task.sleep(for: .milliseconds(300))
+    #expect(store.rirAsk?.setId == "c-s2" && store.rirAsk?.picked == nil)
+    // A late tap drawn for B still goes to B.
+    store.pickRir(2, setId: "b-s2")
+    #expect(store.state.rirAsks.map(\.picked) == [2, nil])
 }
 
 @MainActor
@@ -529,7 +582,7 @@ func theStoreSendsAnAnswerOnceWhenTheRestEndsAndNeverWhileItsSetIsHeld(ranOut: B
 func thePhoneTakingOverOrFinishingSendsTheAnswerAfterItsSet(claim: Bool) throws {
     let (store, sent) = try store()
     for _ in 0..<3 { store.done(weight: 100, reps: 5) }
-    store.pickRir(1)
+    store.pickRir(1, setId: "a-s2")
     let now = Date().addingTimeInterval(1)
     if claim {
         store.receive(try context(

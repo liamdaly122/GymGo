@@ -450,7 +450,8 @@ describe('the outbox', () => {
     const sets = (await db.sets.where({ workout_exercise_id: first!.id }).toArray()).sort(
       (a, b) => a.set_index - b.set_index,
     );
-    await completeSetWith(sets[0]!.id, { weight_kg: 100, reps: 5 });
+    // Done a minute ago, so the answers below come after it, as they do on the wrist.
+    await completeSetWith(sets[0]!.id, { weight_kg: 100, reps: 5 }, { completedAt: new Date(Date.now() - 60_000).toISOString() });
     await completeSetWith(sets[1]!.id, { weight_kg: 100, reps: 5 });
     await addChildSet(sets[1]!.id, 'drop');
 

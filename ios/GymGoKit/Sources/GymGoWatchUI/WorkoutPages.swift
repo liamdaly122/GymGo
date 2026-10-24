@@ -168,7 +168,7 @@ struct AllLoggedView: View {
         // screen even paused inside the Undo window: by the fonts about 195
         // points of its 197 (the pause 19, the heading 26, Undo 40, the
         // question 41, Finish 44, 24 of space), and 172 without the pause.
-        let ask = dimmed ? nil : store.state.shownRirAsk
+        let ask = dimmed ? nil : store.rirAsk
         VStack(alignment: .leading, spacing: ask == nil ? 6 : 4) {
             if store.workout.isPaused { PausedLine(store: store) }
             Text(store.session?.nothingLeftTitle ?? "All sets logged")

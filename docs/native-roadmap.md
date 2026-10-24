@@ -110,20 +110,28 @@ TestFlight builds expire 90 days after upload: build 11 around 19 January
    It is build 11. Liam said to merge it into `dev` on 21 October, every
    check under "Shipping a build" in `CLAUDE.md` passed on the merged code,
    and Liam uploaded it the same day.
-4. Xcode Cloud (Phase 2, guide 7.4), before build 11 expires.
-5. Candidates Liam has seen and chosen to wait on: the rest of the smart
+4. **Reps in reserve on the watch**, Liam's ask, built and checked on 24
+   October in the worktree branch `claude/watch-app-rir-prompt-f0a4ed`, not
+   merged: after a lift's last set the rest asks "Reps left", and the answer
+   goes to `sets.rir` (`CLAUDE.md`, "Reps in reserve on the wrist";
+   decisions 29 to 31; guide 9.14). Merging it into `dev` and raising every
+   target to build 12 wait for Liam's say-so.
+5. Xcode Cloud (Phase 2, guide 7.4), before build 11 expires.
+6. Candidates Liam has seen and chosen to wait on: the rest of the smart
    coaching ideas (`docs/backlog.md`, 14 October), the rest of
    `docs/feature-ideas.md` (iPhone widgets, the session's heart rate on the
    phone, notes, the weekly recap and others), Phase 3's phone-only rest
    alerts, Phase 6's body weight from Health.
-6. Two review findings deliberately deferred, and the older gym notes:
+7. Two review findings deliberately deferred, and the older gym notes:
    `docs/backlog.md`.
-7. A small test fix offered to Liam as a separate task: `test:rewards`
+8. A small test fix offered to Liam as a separate task: `test:rewards`
    fails between 21:00 and 07:00 (the Night owl / Early bird badge changes
    the XP it expects). `docs/backlog.md` has it, with the workaround.
 
 ### Waiting on Liam
 
+- A yes to merging reps in reserve on the watch into `dev`, as build 12
+  (What is next, item 4), then its device test (guide 9.14).
 - The device tests for builds 8 to 11 (guide 9.9 to 9.13).
 - Whether the watch's Today page keeps the "How's today?" label above the
   readiness buttons, which makes the session's name shrink to fit, or
@@ -1177,3 +1185,23 @@ list in guide 9.12):
 28. **The effort is kept in Apple Health only.** No column, so no Supabase
     migration; it never reaches the phone, the backup or the progression
     engine.
+
+## Decisions (24 October 2026, reps in reserve on the watch)
+
+Liam asked for the watch to ask for RIR at the end of a lift's last set, and
+chose from three drafts (`CLAUDE.md`, "Reps in reserve on the wrist"; device
+test list in guide 9.14). Decision 28 stands: the whole-workout effort score
+is still Health's alone. This is a second, separate answer, per lift, that
+does reach the phone.
+
+29. **Chips on the rest screen**, 0 to 4 under "Reps left · <lift>", on the
+    rest that follows a lift's last set, rather than a card over the rest or
+    the Crown. One tap, never in the way; ignored, nothing is recorded.
+30. **One rating on the last set counts, both ways.** The engine used to read
+    RIR only when every working set was rated; now the last set done is
+    enough. After the top of the range on every set, 3 or 4 left is the
+    double jump, and 0 left holds the weight. The same answer on every set
+    now counts too; the guard against the old stamped targets applies only to
+    sessions from when the app stamped them (before 1 October 2026).
+31. **Asked in Beginner and Pro alike.** The watch does not know the mode,
+    and the question sits on the rest, not the set screen.

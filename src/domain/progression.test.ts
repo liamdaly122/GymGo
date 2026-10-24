@@ -674,19 +674,23 @@ describe('reading back what the lifter logged', () => {
  * own, both ways (`loggedRir` in rir.ts).
  */
 describe('a rating on the last set alone', () => {
-  /** One session, its sets a minute apart in the order given, rated as given. */
+  /**
+   * One session, its sets a minute apart in the order given, rated as given:
+   * from October, after the app stopped stamping a target on every set.
+   */
   const rated = (reps: number[], rir: Array<number | null>) => {
     day += 1;
     return {
       workout_id: `w-${day}`,
-      performed_at: new Date(Date.UTC(2026, 6, day)).toISOString(),
+      performed_at: new Date(Date.UTC(2026, 9, day)).toISOString(),
       sets: reps.map((count, index) =>
         makeSet({
           weight_kg: 100,
           reps: count,
           set_index: index,
           rir: rir[index] ?? null,
-          completed_at: new Date(Date.UTC(2026, 6, day, 18, index)).toISOString(),
+          completed_at: new Date(Date.UTC(2026, 9, day, 18, index)).toISOString(),
+          created_at: new Date(Date.UTC(2026, 9, day, 17, 50)).toISOString(),
         }),
       ),
       readiness: null,
@@ -726,11 +730,20 @@ describe('a rating on the last set alone', () => {
     }
   });
 
-  it('still ignores the old stamp, with a set added after it unrated', () => {
-    const stamped = next([rated([8, 8, 8], [3, 3, 3])]);
-    const stampedThenOneMore = next([rated([8, 8, 8, 8], [3, 3, 3, null])]);
-    for (const suggestion of [stamped, stampedThenOneMore]) {
-      expect(suggestion.weight_kg).toBe(102.5);
+  it('believes the same answer on every set, now that only the lifter writes RIR', () => {
+    expect(next([rated([8, 8, 8], [3, 3, 3])]).weight_kg).toBe(105);
+    // Every set to failure holds the weight, as the last one alone does.
+    expect(next([rated([8, 8, 8], [0, 0, 0])])).toMatchObject({ kind: 'repeat', weight_kg: 100 });
+  });
+
+  it('still ignores the old stamp, with a set added after it unrated or one cleared', () => {
+    const fromThen = (session: ReturnType<typeof rated>) => ({
+      ...session,
+      sets: session.sets.map((set) => ({ ...set, created_at: '2026-09-10T17:50:00.000Z' })),
+    });
+    for (const rir of [[3, 3, 3], [3, 3, 3, null], [null, 3, 3]]) {
+      const suggestion = next([fromThen(rated(rir.map(() => 8), rir))]);
+      expect(suggestion.weight_kg, JSON.stringify(rir)).toBe(102.5);
       expect(suggestion.reason).not.toMatch(/double jump/i);
     }
   });

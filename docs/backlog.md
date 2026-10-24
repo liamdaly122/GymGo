@@ -83,8 +83,10 @@ is written up, with how it would be built, under "Coach brain" in
 **not** here: it shipped in build 8. Readiness on the watch before Start was
 built on 21 October 2026, and effort on the wrist became one rating for the
 whole workout, saved to Health only (`CLAUDE.md`, "Readiness before Start,
-and effort after it"); a rating per set feeding `sets.rir` is not planned. Spotting a stalled lift was
-built the same day (`CLAUDE.md`, "A lift stuck for three sessions says so,
+and effort after it"). On 24 October 2026 Liam asked for reps in reserve on
+the wrist as well: the watch asks once per lift, after its last set, and the
+answer goes to `sets.rir` (`CLAUDE.md`, "Reps in reserve on the wrist").
+Spotting a stalled lift was built the same day as readiness (`CLAUDE.md`, "A lift stuck for three sessions says so,
 and offers a way out").
 
 - Carry history across close variants of a lift, for suggestions only

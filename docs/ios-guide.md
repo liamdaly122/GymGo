@@ -1192,6 +1192,46 @@ After a real break of two weeks or more without training, holiday or not:
       reason: it ends "Back after N days, so 10% lighter to ease back in."
 - [ ] The session after that builds on your numbers from before the break.
 
+### 9.14 Reps in reserve on the watch: the test list (You)
+
+Your ask, built 24 October 2026: after a lift's last set, the rest on the
+watch asks how many reps you had left. It comes in the next build once you
+say to merge it. Once it is on your watch:
+
+During a session (on the watch):
+
+- [ ] Log every set of your first lift. On the rest after the last set,
+      under the clock: **Reps left · <the lift>** and **0 1 2 3 4**.
+- [ ] Tap **2**: it turns blue. Tap **2** again: it goes. Tap **3**: blue.
+      Each chip should answer one quick tap; tell Claude if any needs two.
+- [ ] Let the rest run out, or tap **Skip**. The question goes with the rest.
+- [ ] On a lift whose last set you do not want to rate, ignore the chips:
+      nothing is recorded.
+- [ ] After a set you logged by mistake, tap **Undo** within 5 seconds: the
+      question goes with the set, and comes back when you log it again.
+- [ ] In a superset, after the round that finishes both lifts, it asks about
+      one, then the other. Your answer stays blue for a moment before the
+      second question comes up; tapping it again in that moment takes it back.
+- [ ] Not asked after an AMRAP set, a drop set, or a lift with only one
+      working set (a pyramid's top set): the app would not use the answer.
+- [ ] With a new record on that set, the screen still fits: **New record**,
+      the clock, the record line, the chips, what is next, and **Skip**.
+
+On the iPhone:
+
+- [ ] During the session, once that rest is over, open GymGo, tap the lift in
+      **This session**, then its last set: under **RIR** your number is
+      pressed. (A finished session's page does not show RIR.)
+- [ ] Next time you train that lift, if every set hit the top of the range
+      and you answered **3** or **4**, the plan line says "You logged 3 left
+      in the tank, so this is a double jump." If you answered **0**, it holds
+      the weight: "The last set went to failure, so own this weight before
+      adding."
+
+The answer goes to the phone and the backup, as an RIR typed on the phone
+would. The Easy / Solid / Max rating on the Done page is separate and stays
+in Apple Health only (9.12).
+
 ## Part 10: Phase 6, Apple Health
 
 *Not built yet. The watch saves its own workouts to Health (Part 9); the

@@ -16,11 +16,20 @@ import { isTopWorkingSet } from './sets';
 export const RIR_VALUES = [0, 1, 2, 3, 4] as const;
 
 /**
- * How many readable sets a session needs before its RIR is read: one set on
- * its own cannot be told from the block target the app used to stamp on every
- * set it started with.
+ * How many readable sets a session needs before its RIR is read. One set on
+ * its own (a pyramid's top set, a lone top single) is judged by its reps
+ * against the range alone, and from the stamping era (below) it could not be
+ * told from the stamp.
  */
 export const RIR_MIN_SETS = 2;
+
+/**
+ * When the app stopped stamping the block week's target RIR on every set it
+ * started (e26f392, 24 September 2026; from 19 August), with a week's margin
+ * for a phone that had not updated yet. A session with a set made before then
+ * is read by the rule of that time; one made since, by the last set alone.
+ */
+export const STAMPING_ENDED = '2026-10-01T00:00:00.000Z';
 
 /**
  * A set whose RIR the engine reads: a top-level working set that is not AMRAP.
@@ -46,31 +55,29 @@ function performedOrder(a: WorkoutSet, b: WorkoutSet): number {
  * is the honest one, and it is the one the watch asks about; a rating on an
  * earlier set alone is ignored, because the freshest set flatters the session.
  * With the last set rated, every rated set counts and the lowest wins.
- *
- * Two things make a reading untrustworthy, and both are common.
- *
  * Beginner mode logs RIR only when the lifter opens a set's sheet or answers
  * the watch, so null is the normal case and every rule built on this has to
  * fall through to the unaided behaviour.
  *
- * And plan sessions used to arrive with the block week's PRESCRIBED rir
- * already stamped on every set they started with (19 August to 24 September
- * 2026). Those rows are still in the database. An identical value on every
- * readable set is the fingerprint of that stamping, since nobody assesses four
- * sets and finds exactly the same answer each time, so it is not read back.
- * Sets added to such a session later carry null and come last, so the "last
- * set rated" gate turns those away too. One readable set on its own is never
- * read, for the same reason. The cost is that a genuinely uniform session is
- * ignored, which errs conservative, and conservative is the only safe
- * direction for a number the lifter reports about themselves.
+ * Plan sessions started from 19 August to 24 September 2026 arrived with the
+ * block week's PRESCRIBED rir already stamped on every set (`STAMPING_ENDED`),
+ * and those rows are still in the database. A session with a set made then is
+ * read as it was at the time: only with every readable set rated, and not when
+ * they all say the same, since nobody assesses four sets and finds exactly the
+ * same answer each time. Clearing one stamped set does not make the rest an
+ * answer. Since then nothing writes RIR but the lifter, so the same answer on
+ * every set is an answer.
  */
 export function loggedRir(sets: readonly WorkoutSet[]): number | null {
   const assessed = sets.filter(readsRir).sort(performedOrder);
   if (assessed.length < RIR_MIN_SETS) return null;
-  if (assessed.at(-1)!.rir === null) return null;
-
   const values = assessed.flatMap((set) => (set.rir === null ? [] : [set.rir]));
-  if (values.length === assessed.length && new Set(values).size === 1) return null;
+
+  if (assessed.some((set) => set.created_at < STAMPING_ENDED)) {
+    if (values.length < assessed.length || new Set(values).size === 1) return null;
+  } else if (assessed.at(-1)!.rir === null) {
+    return null;
+  }
 
   // The easiest set flatters the session; take the hardest reading.
   return Math.min(...values);

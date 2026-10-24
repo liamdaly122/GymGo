@@ -999,12 +999,17 @@ export async function reviveTidiedSet(
  * watch's drain is not acknowledged and is tried again for seven days:
  *
  * - `applied`: written to a set done in a workout still open. A later answer
- *   replaces an earlier one, as a second tap on the set sheet would.
+ *   replaces an earlier one, as a second tap on the set sheet would. An
+ *   answer from the wrist also replaces an RIR typed on the phone's set sheet
+ *   during the same rest: both are the lifter's, and the wrist's is sent
+ *   when the lifter moves on, so it is usually the later.
  * - `deferred`: not yet. The workout has not arrived, or the set has not been
  *   logged: its log is still on its way from the wrist (held for Undo,
  *   overtaken by the answer, or carried in a Finish). That includes a set a
  *   Finish on the phone tidied away, which its late log puts back first
- *   (`reviveTidiedSet`).
+ *   (`reviveTidiedSet`). The wrist sends a set's log before its answer, so
+ *   it waits an hour at most (`RATING_WAITS_FOR_LOG_MS`): a set still not
+ *   done by then was unticked on the phone, and the answer goes with it.
  * - `revived`: written to a set of a workout the phone has finished. This is
  *   a deliberate exception to finished workouts being immutable, the second
  *   beside `reviveTidiedSet` and modelled on it, and it stays exactly this
@@ -1013,11 +1018,16 @@ export async function reviveTidiedSet(
  *   reached the phone late. It writes the rating and nothing else: never the
  *   numbers, the tick or anything the lifter logged.
  * - `skipped`: anything else. The workout was thrown away, the set is not in
- *   it, the lifter deleted it, or the answer came after a Finish on the phone.
+ *   it, the lifter deleted it, the answer came after a Finish on the phone,
+ *   or the set was done again after the answer (unticked on the phone and
+ *   logged anew), which is another performance with an answer of its own.
  *
  * Read and written in one transaction, as `completeSetWith` is, so a Finish
  * on the phone comes wholly before the read or wholly after the write.
  */
+/** How long an answer from the wrist waits for its set's log before it is let go. */
+export const RATING_WAITS_FOR_LOG_MS = 60 * 60 * 1000;
+
 export async function rateSetFromWatch(
   workoutId: string,
   setId: string,
@@ -1036,13 +1046,19 @@ export async function rateSetFromWatch(
     const set = await db.sets.get(setId);
     const workoutExercise = set ? await db.workout_exercises.get(set.workout_exercise_id) : undefined;
     if (!set || !workoutExercise || workoutExercise.workout_id !== workoutId) return 'skipped';
+    // Done again since the answer was given: unticked on the phone and
+    // logged anew, which is another performance. The wrist stamps a set with
+    // the time it was logged, on the clock the answer's time comes from.
+    if (set.completed && set.completed_at !== null && Date.parse(set.completed_at) > Date.parse(ratedAt)) return 'skipped';
+    // Its log is on its way for a little while; after that, it is not coming.
+    const waitForLog = Date.parse(now) - Date.parse(ratedAt) < RATING_WAITS_FOR_LOG_MS ? 'deferred' : 'skipped';
 
     const live = set.deleted_at === null && workoutExercise.deleted_at === null;
     const finishedAt = workout.finished_at;
     let outcome: 'applied' | 'revived';
     if (finishedAt === null) {
       if (!live) return 'skipped';
-      if (!set.completed) return 'deferred';
+      if (!set.completed) return waitForLog;
       outcome = 'applied';
     } else {
       if (Date.parse(ratedAt) >= Date.parse(finishedAt)) return 'skipped';
@@ -1052,7 +1068,7 @@ export async function rateSetFromWatch(
         const tidied =
           set.deleted_at === finishedAt &&
           (workoutExercise.deleted_at === null || workoutExercise.deleted_at === finishedAt);
-        return tidied ? 'deferred' : 'skipped';
+        return tidied ? waitForLog : 'skipped';
       }
       if (!live) return 'skipped';
       outcome = 'revived';

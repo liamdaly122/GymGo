@@ -9,12 +9,13 @@ import SwiftUI
 /// set can be dialled in while resting. Wrist-down it keeps only the clock.
 ///
 /// After a lift's last set it also asks how many reps were left (`RirAsk`),
-/// 0 to 4 under the record line. To fit a 40 mm screen (162 × 197 points)
-/// with a record line too, the clock shrinks and Up next keeps only the next
-/// lift's name while it asks. By the fonts, at 1.2 times their size a line,
-/// the tallest case there is about 189 points: the top row 17, the clock 43,
-/// the record 14, the question 41, the name 19, Skip 40 and 14 of spacing,
-/// a little under the 194 a record line alone takes.
+/// 0 to 4 under the record line, and the clock shrinks a step to make room.
+/// On a 45 mm screen or larger Up next keeps all three lines: the next
+/// station's kit and work, and its setup note or last time, matter most on
+/// this rest. Below 240 points tall (41 mm and smaller) it keeps only the
+/// next lift's name, and on a 40 mm (162 × 197 points) the clock shrinks
+/// further, so Skip stays whole with a record line too; checked in the 40,
+/// 45 and 49 mm simulators.
 struct RestView: View {
     let store: WatchSessionStore
     let rest: RestState
@@ -27,7 +28,9 @@ struct RestView: View {
     var body: some View {
         let record = store.state.lastRecord
         // Not wrist-down, when nothing here can be tapped.
-        let ask = dimmed ? nil : store.state.shownRirAsk
+        let ask = dimmed ? nil : store.rirAsk
+        // Up next gives way to the question only where both will not fit.
+        let trimmed = ask != nil && Theme.screenHeight < 240
         VStack(spacing: 2) {
             // The clock's row: what this is, and the heart rate.
             HStack(spacing: 6) {
@@ -76,10 +79,9 @@ struct RestView: View {
                 store.touched()
                 showSets()
             } label: {
-                // While it asks, only the next lift's name: the set screen
-                // says the rest a tap away.
+                // While it asks on a small screen, only the next lift's name.
                 VStack(spacing: 0) {
-                    if ask == nil {
+                    if !trimmed {
                         Text("Up next · \(upNextDetail)")
                             .font(Theme.text(11))
                             .foregroundStyle(Theme.muted)
@@ -90,8 +92,8 @@ struct RestView: View {
                         .textCase(.uppercase)
                         .foregroundStyle(Theme.chalk)
                         .lineLimit(1)
-                        .accessibilityLabel(ask == nil ? rest.upNext.name : "Up next, \(rest.upNext.name), \(upNextDetail)")
-                    if ask == nil, let note = store.setInHand?.restNote(after: rest) {
+                        .accessibilityLabel(trimmed ? "Up next, \(rest.upNext.name), \(upNextDetail)" : rest.upNext.name)
+                    if !trimmed, let note = store.setInHand?.restNote(after: rest) {
                         Text(note)
                             .font(Theme.text(11))
                             .foregroundStyle(Theme.muted)
@@ -189,7 +191,7 @@ struct RirQuestion: View {
                 choices: rirValues, picked: ask.picked, label: { String($0) }, spoken: ask.spokenChoice, clears: true,
                 height: Theme.screenWidth < 190 ? 26 : 28
             ) {
-                store.pickRir($0)
+                store.pickRir($0, setId: ask.setId)
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(ask.spokenQuestion)

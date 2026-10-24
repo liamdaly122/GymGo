@@ -6,8 +6,9 @@ The shapes are in `src/domain/watchProtocol.ts` and, mirrored field for field,
 who sends what, when, and how the other side applies it. It was written for
 the round of work after build 4 (`docs/native-roadmap.md`, "Feedback from
 build 4") and decisions 8, 9 and 13, extended for build 7
-(`docs/build7-plan.md`, "Contract changes, in one place"), and for readiness
-before Start and effort after it (21 October 2026).
+(`docs/build7-plan.md`, "Contract changes, in one place"), for readiness
+before Start and effort after it (21 October 2026), and for reps in reserve
+after a lift's last set (24 October 2026).
 
 **Versions.** The protocol and the snapshot are both still version 1: every
 change since has been additive. A field added since build 6 is **Optional in
@@ -21,6 +22,14 @@ not to a default, so readers treat nil as false or empty. A build 6 watch
 ignores keys it does not know; a build 6 phone's `readReport` copies only the
 keys it knows. Never add a new value to an existing enum on the wire (the
 report's `session`, for one): the other side refuses the whole message.
+
+The one deliberate exception is the event `kind`, which gained `rateSet` on
+24 October 2026. Nothing depends on reading an event it does not know: a
+build 11 phone's drain acknowledges an unknown kind as skipped and carries on
+(`src/db/watch.test.ts` pins this), and the phone's native readers
+(`TrainingReminders`, the Live Activity) decode events with `try?` and look
+only at starts and discards. Such a phone loses the answer, and nothing
+waits. The context, the snapshot and the state report keep the rule.
 
 ## The one hard fact
 
@@ -134,8 +143,9 @@ A build 9 watch ignores both and always starts on the offer's own numbers.
 |---|---|---|
 | `startWorkout` | Start on the watch's Today page | `replayWatchStart(layout, at, { readiness })`: writes exactly the workout, exercise and set rows in the layout, with `started_at = at` and `readiness` as picked on the Today page (`low`, `normal` or `high`; null when nothing was, or for anything else). A build 9 watch sends none. Skipped if a workout with that ID already exists, even a deleted one. Filed under the block slot the layout was offered for only if that slot is still the one `planSlot` gives now; otherwise filed with the plan but no week or session index. If an empty workout is open on the phone, it is discarded first; one with sets is kept and both stay open. Exercises missing from the library are dropped with their sets. The layout may carry IDs the watch minted (see `ready` above). |
 | `completeSet` | Done, double tap or the Action button, once the set's Undo window has closed (below) | `completeSetWith(setId, {weight, reps}, {completedAt: at})`. **Deferred** (left in the inbox, not acknowledged) while the workout row does not exist yet. Read and written in one transaction, so a Finish on the phone lands wholly before or wholly after. Skipped if the set or workout is gone, or if the set was completed at a time `>=` this one. In a workout **finished on the phone**, a set that Finish tidied away (its `deleted_at` equals `finished_at`) and that was logged before that Finish (`at < finished_at`) goes back in through `reviveTidiedSet`: completed with the watch's numbers and time, its exercise restored if Finish dropped it, both queued. Any other write to a finished workout is skipped. |
+| `rateSet` | The lifter moves on from the "Reps left" question answered on the rest after a lift's last set (the rest ends or is skipped, a set at another station, Finish, the phone finishing or claiming the session): `setId`, `rir` 0 to 4, and `at`, when it was last picked. One per answer; none for a question left unanswered. Never sent while its set's `completeSet` is held for Undo, and straight after it | `rateSetFromWatch(workoutId, setId, rir, at)`, read and written in one transaction and queued. **Skipped** when malformed (`rir` not a whole number 0 to 4, no `setId`, an unreadable `at`), the workout discarded, the set gone or in another workout, the set done again after the answer (`completed_at > at`: unticked on the phone and redone, another performance), or the answer given after a Finish on the phone. **Deferred** while the workout is not there yet, and while the set is not done (its log still on its way), for an hour at most (`RATING_WAITS_FOR_LOG_MS`), since the wrist sends the log first. Otherwise written: `rir` and `updated_at` only. In a workout finished on the phone, a done, live set answered before that Finish is written too, the second narrow exception to finished workouts being immutable (beside `reviveTidiedSet`), and the workout is in the result's `revived`, so the snapshot is written again. A later answer replaces an earlier one, including an RIR typed on the phone during that rest. A build 11 phone skips it. |
 | `skipRest` | Skip on the rest | Nothing to write. Acknowledged. |
-| `finish` | Finish and save on the watch | First applies `sets` (the watch's unconfirmed completeSets), deduped by ID, then `finishWorkout(id, { finishedAt: at })`: `finished_at` is when Finish was pressed, clamped to no earlier than `started_at` and the last completed set and no later than now; tidied rows get the same `deleted_at`, and `updated_at` is now. If the phone finished the workout first, the carried sets still go through as late sets (revived as above) and the finish itself is skipped. The phone's snapshot (`snapshotEverything`) is written after a finish or a revival. |
+| `finish` | Finish and save on the watch | First applies `sets` (the watch's unconfirmed completeSets and rateSets, in the order made, a rating always after its set), deduped by ID against the same events arriving on their own, then `finishWorkout(id, { finishedAt: at })`: `finished_at` is when Finish was pressed, clamped to no earlier than `started_at` and the last completed set and no later than now; tidied rows get the same `deleted_at`, and `updated_at` is now. If the phone finished the workout first, the carried sets still go through as late sets (revived as above) and the finish itself is skipped. The phone's snapshot (`snapshotEverything`) is written after a finish or a revival. |
 | `discard` | Discard on the watch (offered only before the first set is logged) | `discardWorkout(id, { deletedAt: at })`, clamped to no earlier than `started_at` and no later than now. A workout already discarded is never finished afterwards: `finishWorkout` leaves it alone and returns false. |
 
 A batch is applied in this order: starts and discards first, together in
@@ -159,6 +169,13 @@ Undo also brings back a rest the undone set cut short, if it has not run out,
 and the record line shown before it. A Finish inside the window sends at
 once, the held set inside its `sets`. Without Health the app may be
 suspended wrist-down; a held event then goes when the app next wakes.
+
+**A rating waits for its set.** A "Reps left" answer closed inside its
+set's Undo window (the rest skipped at once) is held with the set and goes
+straight after it once the window closes; Undo takes both back, so nothing
+about the set reaches the phone. Undo of a set logged at another station
+asks again the questions it closed unanswered (`UndoWindow.asksBefore`); one
+already answered went to the phone and stays.
 
 **Skipping needs no event.** A set skipped on the wrist ("Skip this set",
 "Done with this lift") is simply never logged; the state report lists it
@@ -251,6 +268,7 @@ cases). A new rule on the watch needs a fixture too, or it does not go in.
 | 3. **The record check** | `setBreaksRecord` in `src/domain/prs.ts` | `records.json` |
 | 4. **Where the session goes** after a station | `nextStation` in `src/domain/supersets.ts` | `stations.json` |
 | 5. **How Up next words** the set that follows | `upNextFor` in `src/domain/watch.ts` | `upnext.json` |
+| 6. **When to ask how many reps were left** | `asksForRir` in `src/domain/rir.ts` | `rir.json` |
 
 **Rule 1, the step-down.** The set carried is the working set of the lift
 done most recently today (top-level, `working`, reps above 0; a tie goes to
@@ -304,6 +322,18 @@ Skipped sets are neither done nor remaining (the total is done + left +
 skipped), and never trigger the last-set-of-an-exercise cue. The Finish
 confirmation reads "14 of 18 logged · 2 skipped"; with everything left
 skipped, "Nothing left · 2 skipped".
+
+**Rule 6, asking for reps in reserve.** Having logged a set, the watch asks
+when `asksForRir(set, today: history(of: exerciseId), leftToDo:)` says so:
+none of the lift's sets left to do (neither logged nor skipped), the set a
+top-level working set that is not AMRAP, and two such sets of the lift or
+more today, the phone's `doneToday` (top-level working sets) counted in. It
+is the same moment as the last-set cue, less the sets whose answer the engine
+would never read. The question (`RirAsk`) is saved, shown on the rest as chips
+0 to 4 under "Reps left · <lift>", and open until the lifter moves on, as the
+`rateSet` row says. A superset's halves are asked in turn on the rest that
+ends the round; a tap names the question it was drawn for. `rir.json` gives
+each case's earlier sets, the set just logged and `leftToDo`.
 
 **Wording the list's extras.** The set screen's header shows the plan's verb
 ("Set 1 of 4 · Go up") only while the set's numbers are still the list's
@@ -388,7 +418,8 @@ main actor.
   or a write that timed out and landed anyway leaves one. The rating waits
   in `WatchAppState.ratings` until Health has the latest pick, and one Health
   would not take is tried again on each foreground for a week. Nothing about
-  it crosses to the phone.
+  it crosses to the phone. (Reps in reserve per lift, asked on the rest, is
+  a separate answer that does: `rateSet`.)
 - **Last night, before the workout.** Today reads the last 31 days of
   sleep (`sleepAnalysis`, the asleep stages only), heart rate variability
   (`heartRateVariabilitySDNN`, ms) and resting heart rate, and
@@ -610,7 +641,7 @@ export interface WatchDrainResult {
   keep: string[];
   /** Workouts a `finish` event finished, so the caller writes the phone's snapshot. */
   finished: string[];
-  /** Finished workouts a late set was put back into, so the caller writes the snapshot again. */
+  /** Finished workouts a late set was put back into, or a late answer written into, so the caller writes the snapshot again. */
   revived: string[];
 }
 export async function applyWatchEvents(events: readonly WatchEvent[], now?: Date): Promise<WatchDrainResult>;
@@ -661,6 +692,11 @@ export function nextStation(open: readonly boolean[], from: number): number | nu
 export function upNextFor(fromStation: number, next: UpNextSet | null, stations: ReadonlyArray<{ name: string; outline: string }>): WatchUpNext;
 export interface UpNextSet { station: number; name: string; label: string; weight: number | null; reps: number | null }
 export const WATCH_FINISH: WatchUpNext; // { name: 'Finish', detail: 'Last set done' }
+
+// rir.ts: rule 6, and what the engine reads of the answer.
+export function asksForRir(logged: WorkoutSet, today: readonly WorkoutSet[], leftToDo: number): boolean;
+export function loggedRir(sets: readonly WorkoutSet[]): number | null;
+export const RIR_VALUES: readonly [0, 1, 2, 3, 4];
 
 // watch.ts: the rough day, for the session offered to start.
 export function withRoughDay(plain: WatchSnapshot, rough: WatchSnapshot): WatchSnapshot;

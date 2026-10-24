@@ -3,11 +3,19 @@ import type { WorkoutSet } from '@/db/schema';
 import { asksForRir, loggedRir, readsRir } from './rir';
 import { makeSet } from './testFactories';
 
-/** Three working sets of one session, a minute apart, rated as given. */
+/** Working sets of one session, a minute apart, rated as given: made since the app stopped stamping RIR. */
 function session(...rir: Array<number | null>): WorkoutSet[] {
   return rir.map((value, index) =>
-    makeSet({ set_index: index, rir: value, completed_at: `2026-10-14T17:0${index}:00.000Z` }),
+    makeSet({
+      set_index: index, rir: value,
+      completed_at: `2026-10-14T17:0${index}:00.000Z`, created_at: '2026-10-14T16:58:00.000Z',
+    }),
   );
+}
+
+/** The same, made while the app stamped the block week's target on every set it started. */
+function stampingEra(...rir: Array<number | null>): WorkoutSet[] {
+  return session(...rir).map((set) => ({ ...set, created_at: '2026-09-10T16:58:00.000Z' }));
 }
 
 describe('what the engine reads of RIR', () => {
@@ -24,16 +32,12 @@ describe('what the engine reads of RIR', () => {
   it('takes the hardest reading once the last set is rated', () => {
     expect(loggedRir(session(4, null, 1))).toBe(1);
     expect(loggedRir(session(1, 3, 3))).toBe(1);
-    // The same answer on two of three sets is a reading, not the old stamp.
     expect(loggedRir(session(null, 2, 2))).toBe(2);
   });
 
-  it('ignores the old stamp: the same value on every set', () => {
-    expect(loggedRir(session(3, 3, 3))).toBeNull();
-  });
-
-  it('ignores the old stamp with a set added after it, which came last and unrated', () => {
-    expect(loggedRir(session(3, 3, 3, null))).toBeNull();
+  it('believes the same answer on every set: only the lifter writes RIR now', () => {
+    expect(loggedRir(session(0, 0, 0))).toBe(0);
+    expect(loggedRir(session(3, 3, 3))).toBe(3);
   });
 
   it('never reads one set on its own', () => {
@@ -49,21 +53,46 @@ describe('what the engine reads of RIR', () => {
   });
 
   it('falls back to the set index, then the ID, when the times tie', () => {
-    const tied = [0, 1, 2].map((index) =>
-      makeSet({ set_index: index, rir: index === 2 ? 1 : null, completed_at: '2026-10-14T17:00:00.000Z' }),
-    );
+    const tied = session(null, null, 1).map((set) => ({ ...set, completed_at: '2026-10-14T17:00:00.000Z' }));
     expect(loggedRir([...tied].reverse())).toBe(1);
   });
 
   it('leaves out AMRAP sets, back-offs, warm-ups and continuations', () => {
+    // Each is done last and rated 0, so counting it would change the answer.
     const sets = session(null, 2);
-    const amrapLast = makeSet({ set_index: 2, is_amrap: true, rir: 4, completed_at: '2026-10-14T17:05:00.000Z' });
-    expect(loggedRir([...sets, amrapLast])).toBe(2);
-    const drop = makeSet({ set_index: 3, type: 'drop', parent_set_id: sets[1]!.id, rir: 0, completed_at: '2026-10-14T17:06:00.000Z' });
-    expect(loggedRir([...sets, drop])).toBe(2);
-    const backOff = makeSet({ set_index: 4, type: 'back_off', rir: 0, completed_at: '2026-10-14T17:07:00.000Z' });
-    expect(loggedRir([...sets, backOff])).toBe(2);
+    const late = (minute: number, more: Partial<WorkoutSet>) =>
+      ({ ...makeSet({ rir: 0, completed_at: `2026-10-14T17:${minute}:00.000Z`, created_at: '2026-10-14T16:58:00.000Z' }), ...more });
+    expect(loggedRir([...sets, late(15, { is_amrap: true })])).toBe(2);
+    expect(loggedRir([...sets, late(16, { type: 'drop', parent_set_id: sets[1]!.id })])).toBe(2);
+    expect(loggedRir([...sets, late(17, { type: 'back_off' })])).toBe(2);
+    expect(loggedRir([...sets, late(18, { type: 'warmup' })])).toBe(2);
     expect(readsRir(makeSet({ type: 'warmup' }))).toBe(false);
+  });
+});
+
+describe('a session from when the app stamped the week\'s target', () => {
+  it('ignores the stamp: the same value on every set', () => {
+    expect(loggedRir(stampingEra(3, 3, 3))).toBeNull();
+  });
+
+  it('ignores the stamp with a set added after it, which came last and unrated', () => {
+    expect(loggedRir(stampingEra(3, 3, 3, null))).toBeNull();
+  });
+
+  it('ignores the stamp with one set cleared: the rest are still the stamp', () => {
+    expect(loggedRir(stampingEra(null, 3, 3))).toBeNull();
+    expect(loggedRir(stampingEra(3, null, 3))).toBeNull();
+  });
+
+  it('reads it only with every set rated, and not all the same, as it did then', () => {
+    expect(loggedRir(stampingEra(4, 4, 3))).toBe(3);
+    expect(loggedRir(stampingEra(null, null, 3))).toBeNull();
+  });
+
+  it('is read the old way when any of its sets is from then', () => {
+    const [first, second] = stampingEra(3, 3);
+    const added = session(null, null, 3)[2]!;
+    expect(loggedRir([first!, second!, added])).toBeNull();
   });
 });
 

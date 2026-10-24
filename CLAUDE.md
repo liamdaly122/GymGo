@@ -58,11 +58,16 @@ Every chart, PR and progression suggestion reads from the **workout** tables,
 never from the routine tables. If this gets collapsed into one table to save
 effort, the history becomes worthless.
 
-One write reaches a finished workout, and only one: `reviveTidiedSet`, for a
-set logged on the watch before a Finish on the phone that reached the phone
-after it. It puts back only a set that Finish itself tidied away (its
-`deleted_at` equals `finished_at`), never completed, logged before that
-Finish. Without it, a set in transit when the phone's Finish landed was lost.
+Two writes reach a finished workout, and only two, both for what the watch
+did before a Finish on the phone that reached the phone after it:
+- `reviveTidiedSet` puts back a set logged on the wrist. Only a set that
+  Finish itself tidied away (its `deleted_at` equals `finished_at`), never
+  completed, logged before that Finish. Without it, a set in transit when the
+  phone's Finish landed was lost.
+- `rateSetFromWatch` writes the reps in reserve answered on the wrist after
+  a lift's last set (see "Reps in reserve on the wrist"). Only the `rir` of a
+  set done and live, answered before that Finish; never the numbers or the
+  tick.
 
 ### 3. Child set counting
 
@@ -392,16 +397,17 @@ Read it before changing anything on either side of the link. In short:
 - the phone sends one context (the live workout, the watch's home pages with a
   ready session to start on the wrist, workouts closed on the phone, its claim
   on logging, its settings) as the application context, whole, every time;
-- the watch sends events (start, set, skip, finish carrying its unconfirmed
-  sets, discard), applied once each by ID and acknowledged only when applied
-  or skipped for good, and state reports (newest `seq` wins);
+- the watch sends events (start, set, a lift's reps in reserve, skip, finish
+  carrying its unconfirmed sets and answers, discard), applied once each by
+  ID and acknowledged only when applied or skipped for good, and state
+  reports (newest `seq` wins);
 - iOS freezes the phone's JavaScript while it is locked, so native code
   (`ios/App/App/WatchLink.swift`) files the watch's events in an inbox and the
   web app drains it (`src/platform/watch.ts`) on launch, on resume, when
   something lands, and always before Finish.
 
 **The watch walks a list the phone worked out** (`buildWatchSnapshot` in
-`src/domain/watch.ts`) and keeps exactly five rules of its own, each a port
+`src/domain/watch.ts`) and keeps exactly six rules of its own, each a port
 of one TypeScript function with a fixture file:
 - carry forward, with its step-down (`carryForward`, `carry.json`);
 - the back-off target (`schemeTarget`, `scheme.json`), which never replaces
@@ -410,7 +416,8 @@ of one TypeScript function with a fixture file:
 - where the session goes after a station tapped or skipped on the wrist
   (`nextStation`, `stations.json`);
 - how Up next words the set that follows once the wrist has left the list's
-  order (`upNextFor`, `upnext.json`).
+  order (`upNextFor`, `upnext.json`);
+- when to ask how many reps were left (`asksForRir`, `rir.json`).
 
 `npm run fixtures:watch` writes them, Vitest fails if they fall behind, and
 the Swift tests run the ports over the same cases and decode the snapshot,
@@ -503,7 +510,9 @@ through `HKHealthStore.startWatchApp`.
   Apple Health as the workout's effort score: 3, 6 and 9 (Fitness labels 1–3
   Easy, 4–6 Moderate, 7–8 Hard, 9–10 All Out, and adds it to Training Load).
   Health only, by Liam's choice: no column, no backup, nothing to the phone,
-  and never `sets.rir`, which `loggedRir` reads set by set. An effort score
+  and never `sets.rir`, which `loggedRir` reads set by set. Reps in reserve
+  per lift is a separate answer, asked on the rest, which does go to the
+  phone (next section). An effort score
   cannot be saved on its own: relating it to the saved workout
   (`relateWorkoutEffortSample`, activity nil) is what saves it, and that needs
   the type shared and read. Each write then unrelates and deletes every other
@@ -518,6 +527,43 @@ through `HKHealthStore.startWatchApp`.
 - Health asks again on the first foreground after an update that adds a
   type (`statusForAuthorizationRequest`). watchOS 27 also asks how much
   history to share: 30 days is enough for the usuals.
+
+**Reps in reserve on the wrist** (Liam's ask, 24 October 2026; decisions
+29 to 31; device test list in guide 9.14):
+- **After a lift's last set, the rest asks "Reps left · <lift>"** with chips
+  0 to 4 (4 meaning 4 or more). A tap picks (blue), the same again clears it,
+  and leaving it records nothing. Beginner and Pro alike: the watch does not
+  know the mode, and the question is on the rest, not the set screen.
+- **When is rule 6, `asksForRir`** (`src/domain/rir.ts`, `rir.json`): nothing
+  of the lift left to do, the set a top-level working set that is not AMRAP,
+  and two such sets of the lift or more today, so the engine will read the
+  answer. So never after an AMRAP, a drop, a back-off or a pyramid's lone top
+  set, and never after "Done with this lift". An exercise done twice in one
+  session is asked about once, after its very last set, though the engine
+  reads each entry on its own, so that answer may go unread (rare; accepted).
+- **The question waits for the lifter to move on** (`RirAsk`, saved in
+  `watch-state.json`): the rest ends or is skipped, a set at another station
+  is logged, Finish, or the phone finishing or claiming the session. Then an
+  answer becomes one `rateSet` event, and no answer, nothing. A superset's
+  halves are asked in turn on the rest that ends the round; a tap answers the
+  question it was drawn for, which stays on screen for 1.2 s so a second tap
+  clears it rather than answering the partner. Undo of the set withdraws its
+  question and any answer; Undo of a set at another station asks the
+  questions it closed unanswered again. A rating never leaves while its set
+  is held for Undo, goes straight after it, and a Finish carries it.
+- **Room on the rest.** Below 240 points tall (41 mm and smaller) the
+  question takes Up next's detail and note lines, leaving the next lift's
+  name; on 45 mm and larger they stay, as they matter most on this rest. The
+  clock shrinks a step, to 36 on a 40 mm. Checked with a record line in the
+  40, 41, 45 and 49 mm simulators.
+- **The phone files it** (`rateSetFromWatch`, one transaction, queued). A
+  later answer replaces an earlier one, including an RIR typed on the
+  phone's set sheet during the same rest: both are the lifter's (accepted).
+  It waits for its set's log an hour at most (`RATING_WAITS_FOR_LOG_MS`),
+  never lands on a set done again after it was given (unticked on the phone
+  and redone), and reaches a workout finished on the phone only as rule 2's
+  second narrow exception. What the engine makes of it is under "What the
+  suggestion engine may read".
 
 `npm run test:companion` drives the companion screen through a
 development-only seam, `window.__gymgoWatch`. The Swift tests compile
@@ -1031,7 +1077,8 @@ range, a drop loaded from the rest screen.
   Reduce Motion shows, since the rule at the foot of `index.css` switches the
   animations off.
 - **The copy states the engine's rules, so it moves with them.**
-  - RIR counts only when every working set is rated (`loggedRir`).
+  - RIR counts once a lift's last set is rated (`loggedRir`), and the watch
+    asks for exactly that.
   - 3 left at the top of the range, or an AMRAP 3 past it, doubles the jump.
   - 0 left holds the weight.
   - Drops and back-offs count toward volume, never records.
@@ -1323,15 +1370,30 @@ of every plan session arrived carrying an RIR nobody had judged. Reading that
 back would have handed week 1 a double jump on the strength of a number the app
 wrote itself. `startWorkoutFromRoutine` now writes `rir: null`; the week's target
 still reaches the lifter, as a prescription on `routine_exercises.target_rir` and
-`weekModifier.targetRir`, not as a pre-filled answer. Rows written before that
-change are guarded by a fingerprint: an RIR identical across every set of a
-session is not read back. That ignores a genuine "2, 2, 2", which errs
-conservative — the safe direction for a self-reported number.
+`weekModifier.targetRir`, not as a pre-filled answer.
 
-**Effort may withhold a jump or raise a rep target. It may never add load.**
-That asymmetry is what makes a self-reported number safe to act on at all. An
-AMRAP is the exception, because it is an objective count rather than a feeling —
-but an AMRAP result must never *become* the next target either, so the fallback
+**A rating on the last set done counts on its own** (`loggedRir` in
+`src/domain/rir.ts`, beside the watch's rule for asking, so the two agree on
+which sets count). The last set is the most tired, so its answer is the
+honest one, and it is the one the watch asks about; a rating on an earlier
+set alone is ignored. With the last set rated, every rated set counts and the
+lowest wins, both ways: 3 or more at the top of the range is the double jump,
+0 holds. Only top-level working sets that are not AMRAP are read, and never
+one on its own. A session with a set made while the stamping ran (19 August
+to 24 September 2026; `STAMPING_ENDED` is 1 October, a week's margin) is read
+as it was then: only with every readable set rated, and not when they all say
+the same, since nobody assesses four sets and finds exactly the same answer
+each time. Clearing one stamped set does not make the rest an answer. Since
+then the same answer on every set is an answer.
+
+**Effort may withhold a jump, raise a rep target, or double a jump the
+numbers already earned. It never adds load the numbers did not earn.** The
+double jump needs every judged set at one weight and at the top of the range
+first; RIR only decides whether that one step becomes two. It never moves the
+weight a session builds on, and never overrides a deload or a stall. That is
+what makes a self-reported number safe to act on at all. An AMRAP's overshoot
+can double a jump the same way, because it is an objective count rather than a
+feeling — but an AMRAP result must never *become* the next target either, so the fallback
 rep range is built from the heaviest **non**-AMRAP set. Otherwise an open-ended
 15 would demand 15 forever.
 
@@ -1493,7 +1555,8 @@ load-bearing:
 
 - `Set N weight in kilograms`, `Set N repetitions` — the set in hand's fields,
   and the same fields in a set's sheet; `Warm-up N …` and `Drop under set N …`
-  on their own sequences
+  on their own sequences. `Set N reps in reserve R`, with `aria-pressed`, is
+  the RIR row in both, and how `test:companion` sees an answer from the wrist
 - `Mark set N done` — the Done bar. Its name goes on to say what it will log
   ("Mark set 1 done, 100kg × 5"), so match it with a pattern
 - `Edit set N…` — a set's chip, which opens its sheet; `Delete set N` and

@@ -96,6 +96,10 @@ public struct UndoWindow: Codable, Sendable, Equatable {
     /// The hand-off before it (`WatchAppState.handOffFrom`), back after an
     /// Undo. Nil in a window saved before it.
     public var handOffBefore: String? = nil
+    /// "Reps left" questions this set closed unanswered (a set at another
+    /// station), asked again after an Undo. Nil when it closed none, and in a
+    /// window saved before it. One already answered went to the phone and stays.
+    public var asksBefore: [RirAsk]? = nil
 }
 
 /// "Reps left" (rule 6, `asksForRir`): asked on the rest after a lift's last
@@ -273,8 +277,15 @@ public struct WatchAppState: Codable, Sendable, Equatable {
     /// The "Reps left" question to show: the first open one not answered
     /// yet, so a superset's halves are asked in turn; once every one is, the
     /// last, still changeable. Nil with none open, or while the phone logs.
-    public var shownRirAsk: RirAsk? {
+    public var shownRirAsk: RirAsk? { shownRirAsk(holding: nil) }
+
+    /// The same, held on the question about `setId` while it is open: the
+    /// screen keeps the one just answered for a moment, its answer in blue,
+    /// so a second tap clears it or another changes it, before it moves on
+    /// to the partner's (`WatchSessionStore.pickRir`).
+    public func shownRirAsk(holding setId: String?) -> RirAsk? {
         guard owner == .watch else { return nil }
+        if let setId, let held = rirAsks.first(where: { $0.setId == setId }) { return held }
         return rirAsks.first { $0.picked == nil } ?? rirAsks.last
     }
 
@@ -422,8 +433,11 @@ public struct WatchAppState: Codable, Sendable, Equatable {
         // Gone on to another station: the lifter has moved on from the
         // questions there. A superset's partner, at the same one, has not:
         // both halves are asked on the rest that ends the round. Judged by
-        // station, as a rest is, never by lift.
-        closeRirAsks { running.station(keyedBy: $0.station) != outcome.set.station }
+        // station, as a rest is, never by lift. Undo asks the unanswered
+        // ones again.
+        let otherStation = { (ask: RirAsk) in running.station(keyedBy: ask.station) != outcome.set.station }
+        var asksBefore = rirAsks.filter { otherStation($0) && $0.picked == nil }
+        closeRirAsks(where: otherStation)
         let before = (record: lastRecord, rest: rest, handOff: handOffFrom)
         // A record is said until the rest after it is over. A set with no
         // rest after it (the first half of a superset) hands its record on,
@@ -458,6 +472,7 @@ public struct WatchAppState: Codable, Sendable, Equatable {
                       leftToDo: running.remainingSets.filter { $0.exerciseId == exerciseId }.count) {
             // One question a lift: one about an earlier last set of it (a
             // skipped set brought back since) is answered as it stands.
+            asksBefore += rirAsks.filter { $0.exerciseId == exerciseId && $0.picked == nil }
             closeRirAsks { $0.exerciseId == exerciseId }
             rirAsks.append(RirAsk(
                 setId: outcome.set.id, exerciseId: exerciseId, name: running.snapshot.lifts[exerciseId]?.name ?? "",
@@ -467,7 +482,7 @@ public struct WatchAppState: Codable, Sendable, Equatable {
         undo = UndoWindow(
             setId: outcome.set.id, eventId: eventId, until: date.addingTimeInterval(UndoWindow.seconds),
             wasRecord: outcome.record != nil, recordBefore: before.record, restBefore: before.rest,
-            handOffBefore: before.handOff
+            handOffBefore: before.handOff, asksBefore: asksBefore.isEmpty ? nil : asksBefore
         )
         return LogResult(outcome: outcome, cue: cue, lastOfExercise: lastOfExercise, released: released)
     }
@@ -508,7 +523,8 @@ public struct WatchAppState: Codable, Sendable, Equatable {
     /// rest it cut short comes back if it has not run out, and the record
     /// said before it is said again. Nothing about the set ever reaches the
     /// phone: its "Reps left" question goes, and an answer already closed
-    /// inside the window goes with the set (`WatchSession.unlog`). Returns
+    /// inside the window goes with the set (`WatchSession.unlog`). Questions
+    /// it closed unanswered are asked again. Returns
     /// the set as it was logged, or nil when there is nothing to undo (no
     /// window, or its time is up).
     public mutating func undoLastSet(at now: Date) -> LoggedSet? {
@@ -517,7 +533,10 @@ public struct WatchAppState: Codable, Sendable, Equatable {
               running.unlog(window.setId, eventId: window.eventId, wasRecord: window.wasRecord) else { return nil }
         undo = nil
         session = running
+        // Its own question goes; the ones it closed unanswered come back,
+        // older than any it raised, so first.
         rirAsks.removeAll { $0.setId == window.setId }
+        rirAsks = (window.asksBefore ?? []) + rirAsks
         lastRecord = window.recordBefore
         // Any rest now began with this set, or after it (a partner skipped
         // since): a later set would have closed the window.
