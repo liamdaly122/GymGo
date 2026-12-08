@@ -8,6 +8,17 @@
 #
 # A paused project loses no data and the app keeps working offline regardless, so
 # this is an annoyance rather than a risk.
+#
+# Two ways it went quiet before, and what stops each now:
+#
+# - Missing secrets used to pass. Without SUPABASE_URL and
+#   SUPABASE_SERVICE_ROLE_KEY the job exited green, and it did that every day
+#   from August to December 2026 without pinging anything. It fails now, so
+#   GitHub emails the failure.
+# - GitHub switches off scheduled workflows in a public repository after 60
+#   days without a push, which a quiet spell in the repo easily reaches. The
+#   first step switches this workflow back on through the API on every run,
+#   which restarts that clock.
 name: Supabase keepalive
 
 on:
@@ -20,7 +31,21 @@ on:
 jobs:
   ping:
     runs-on: ubuntu-latest
+    # Only for the first step. The job checks nothing out and reaches Supabase
+    # with curl, so it needs no other access to the repository.
+    permissions:
+      actions: write
     steps:
+      # First, so a failed ping below never skips it: a failing keepalive
+      # should go on failing, and emailing, rather than switch itself off.
+      # That enabling an already-enabled workflow restarts the 60-day clock is
+      # what keepalive tools rely on, not something GitHub documents; GitHub's
+      # own warning email before it switches a workflow off is the backstop.
+      - name: Keep this schedule switched on
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/keepalive.yml/enable"
+
       - name: Write one row and prune anything older than a week
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -33,8 +58,8 @@ jobs:
           set -euo pipefail
 
           if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
-            echo "Supabase secrets are not set; nothing to ping yet."
-            exit 0
+            echo "::error::SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not set, so nothing keeps Supabase awake. Add both under Settings > Secrets and variables > Actions."
+            exit 1
           fi
 
           # A legacy service_role key is a JWT and goes in both headers. A
