@@ -112,9 +112,7 @@ export default function SwapPanel<T extends string>({
     <div className="stack">
       <div className="flex items-center gap-3">
         <ExerciseImage
-          sourceId={exercise.source_id}
-          muscle={exercise.primary_muscle}
-          name={exercise.name}
+          exercise={exercise}
           className="h-12 w-12 shrink-0"
         />
         <p className="t-meta">
@@ -166,9 +164,7 @@ export default function SwapPanel<T extends string>({
                 <li key={option.id}>
                   <button type="button" className="ex-row" disabled={busy} onClick={() => pick(option)}>
                     <ExerciseImage
-                      sourceId={option.source_id}
-                      muscle={option.primary_muscle}
-                      name={option.name}
+                      exercise={option}
                       className="h-11 w-11 shrink-0"
                     />
                     <span className="ex-text">

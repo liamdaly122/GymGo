@@ -6,12 +6,14 @@ import { incrementFor } from '@/domain/progression';
 import { formatShortDate } from '@/lib/dates';
 import { LiftChart, type LiftPoint } from '@/features/progress/charts';
 import { EQUIPMENT_LABELS, PATTERN_LABELS } from './labels';
+import ExerciseDemo from './ExerciseDemo';
 import LiftRecords from './LiftRecords';
 import PercentageTable, { tableMax } from './PercentageTable';
 import SetupNotesField from './SetupNotesField';
 
 /**
- * One lift: its chart, its records, and the setup notes you read mid-set.
+ * One lift: how it moves, its chart, its records, and the setup notes you
+ * read mid-set.
  *
  * The chart plots the heaviest top working set per session, or the estimated
  * 1-rep max in Pro — the brief lists estimated 1RM under Pro. Either way it
@@ -65,6 +67,9 @@ export default function ExerciseDetailScreen() {
       />
 
       <div className="stack">
+        {/* The lift performed, before its numbers: what it is comes first. */}
+        <ExerciseDemo exercise={exercise} />
+
         <section className="card" aria-labelledby="lift-chart">
           <div className="card-head">
             <h2 className="t-section" id="lift-chart" style={{ margin: 0 }}>
@@ -170,14 +175,6 @@ export default function ExerciseDetailScreen() {
             {exercise.is_unilateral ? <Pill>Unilateral</Pill> : null}
             {exercise.is_custom ? <Pill>Custom</Pill> : null}
           </div>
-          {exercise.secondary_muscles.length > 0 ? (
-            <p className="t-meta mt-2 first-letter:uppercase">Also works: {exercise.secondary_muscles.join(', ')}</p>
-          ) : null}
-          {exercise.demo_url ? (
-            <a href={exercise.demo_url} target="_blank" rel="noreferrer noopener" className="btn-text hot inline-flex items-center">
-              View demonstration ↗
-            </a>
-          ) : null}
         </section>
       </div>
     </Screen>

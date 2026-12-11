@@ -606,6 +606,9 @@ input[type='number']::-webkit-outer-spin-button {
   .filter[aria-pressed='true'] { background: var(--color-chalk); border-color: var(--color-chalk); color: var(--color-ink); }
   .ex-row { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 0; border: 0; border-top: 1px solid var(--color-line); background: transparent; color: inherit; text-align: left; text-decoration: none; }
   .list > li:first-child > .ex-row { border-top: 0; }
+  /* A library of 675 rows: the browser lays out and paints only the ones near
+     the screen. The size it assumes for the rest is a row's own. */
+  .list.long > li { content-visibility: auto; contain-intrinsic-size: auto 64px; }
   .ex-row .ex-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .ex-row .ex-text strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ex-row .ex-text span { font-size: 0.8125rem; color: var(--color-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1083,6 +1086,52 @@ input[type='number']::-webkit-outer-spin-button {
   .reward-lines li:first-child { border-top: 0; }
   .reward-lines li > span:last-child { font-weight: 600; color: var(--color-chalk); }
   .reward-week { margin: 0; font-size: 0.9375rem; color: var(--color-chalk); }
+
+  /* ---------- The figure that performs a lift (ExerciseFigure) ----------
+     Drawn on a 120 grid by src/domain/animations, which names no colour:
+     every colour is here. Chalk is the body, blue the muscle that works,
+     and the kit is grey so it never competes with either. */
+  .fig { --fig-pad: color-mix(in srgb, var(--color-faint) 48%, var(--color-ink)); display: block; flex: none; overflow: hidden; border-radius: 8px; background: var(--color-surface); aspect-ratio: 1; }
+  .fig > svg { display: block; width: 100%; height: 100%; }
+  .fig .fig-limb, .fig .fig-torso { fill: none; stroke: var(--color-chalk); stroke-linecap: round; }
+  .fig .fig-limb { stroke-width: 5.6; }
+  .fig .fig-torso { stroke-width: 8.6; }
+  .fig .fig-foot, .fig .fig-neck { stroke-width: 4.4; }
+  .fig .fig-hand { stroke-width: 4.2; }
+  .fig .fig-head { fill: var(--color-chalk); }
+  .fig .far { stroke: color-mix(in srgb, var(--color-chalk) 46%, var(--color-ink)); }
+  .fig .hot { stroke: var(--color-hot); }
+  .fig .far.hot { stroke: color-mix(in srgb, var(--color-hot) 58%, var(--color-ink)); }
+  .fig .fig-cap { fill: var(--color-hot); stroke: none; }
+  .fig .fig-plate { fill: var(--color-surface); stroke: var(--color-muted); stroke-width: 1.8; }
+  .fig .fig-plate.thin { fill: none; stroke-width: 1; }
+  .fig .fig-hub { fill: var(--color-muted); }
+  .fig .fig-bar { fill: none; stroke: var(--color-muted); stroke-width: 2.2; stroke-linecap: round; }
+  .fig .fig-bar.thin { stroke-width: 1.6; }
+  .fig .fig-plate-edge { fill: none; stroke: var(--color-muted); stroke-width: 3.2; stroke-linecap: round; }
+  .fig .fig-weight { fill: var(--color-raised); stroke: var(--color-muted); stroke-width: 1.8; }
+  .fig .fig-bar.far, .fig .fig-plate-edge.far, .fig .fig-weight.far { stroke: var(--color-faint); }
+  .fig .fig-cable { fill: none; stroke: var(--color-faint); stroke-width: 1.1; }
+  .fig .fig-band { fill: none; stroke: var(--color-faint); stroke-width: 1.4; stroke-dasharray: 2.5 2; }
+  .fig .fig-rope { fill: none; stroke: var(--color-muted); stroke-width: 2; stroke-linecap: round; }
+  .fig .fig-frame { fill: none; stroke: var(--color-line); stroke-width: 2.4; stroke-linecap: round; }
+  .fig .fig-floor { fill: none; stroke: var(--color-line); stroke-width: 1.5; stroke-linecap: round; }
+  .fig .fig-pulley { fill: var(--color-surface); stroke: var(--color-faint); stroke-width: 1.2; }
+  .fig .fig-pad { fill: none; stroke: var(--fig-pad); stroke-width: 4.4; stroke-linecap: round; }
+  .fig .fig-roller { fill: var(--fig-pad); stroke: var(--color-faint); stroke-width: 1; }
+  .fig .fig-box, .fig .fig-ball { fill: var(--color-raised); stroke: var(--fig-pad); stroke-width: 1.5; }
+
+  /* The demonstration on a lift's own screen: the figure, large, on a button
+     that pauses it, with what it works beside it. */
+  .demo { display: flex; align-items: center; gap: 14px; }
+  .demo-stage { position: relative; flex: none; width: min(46vw, 184px); padding: 0; border: 0; border-radius: 10px; background: transparent; color: inherit; cursor: pointer; }
+  .demo-stage .fig { width: 100%; border-radius: 10px; }
+  .demo-state { position: absolute; right: 8px; bottom: 8px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 999px; background: color-mix(in srgb, var(--color-ink) 78%, transparent); color: var(--color-chalk); }
+  .demo-state svg { width: 12px; height: 12px; }
+  .demo-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .demo-muscle { margin: 0; font-family: var(--font-display); font-size: 1.5rem; font-weight: 800; text-transform: uppercase; line-height: 1.05; color: var(--color-hot); }
+  .steps { margin: 0; padding: 0 0 0 1.5rem; list-style: decimal; display: flex; flex-direction: column; gap: 8px; font-size: 0.9375rem; color: var(--color-chalk); }
+  .steps li::marker { font-family: var(--font-display); font-weight: 700; color: var(--color-muted); }
 
   .badge-family { display: flex; flex-direction: column; gap: 8px; }
   .badge-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }

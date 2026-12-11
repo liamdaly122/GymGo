@@ -109,9 +109,7 @@ export default function CompanionView({
                 entry.exercise ? (
                   <ExerciseImage
                     key={entry.workoutExercise.id}
-                    sourceId={entry.exercise.source_id}
-                    muscle={entry.exercise.primary_muscle}
-                    name={entry.exercise.name}
+                    exercise={entry.exercise}
                     className="h-12 w-12"
                   />
                 ) : null,

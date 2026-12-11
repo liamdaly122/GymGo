@@ -97,9 +97,7 @@ export default function ExerciseInfo({
       <div className="ex-head">
         {exercise ? (
           <ExerciseImage
-            sourceId={exercise.source_id}
-            muscle={exercise.primary_muscle}
-            name={exercise.name}
+            exercise={exercise}
             className="h-16 w-16 shrink-0"
           />
         ) : null}

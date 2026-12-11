@@ -4,7 +4,7 @@ import { useExercises } from '@/db/queries';
 import { filterExercises } from '@/domain/search';
 import { EQUIPMENT, MOVEMENT_PATTERNS, MUSCLES, type Equipment, type MovementPattern, type Muscle } from '@/domain/types';
 import { BackLink, Screen, ScreenHeader, Segmented } from '@/components/ui';
-import ExerciseImage from '@/components/ExerciseImage';
+import ExerciseFigure from '@/components/ExerciseFigure';
 import { EQUIPMENT_LABELS, PATTERN_LABELS_SHORT } from './labels';
 
 type FilterKind = 'pattern' | 'muscle' | 'equipment';
@@ -14,6 +14,10 @@ type FilterKind = 'pattern' | 'muscle' | 'equipment';
  *
  * Three ways to narrow it — movement, muscle, equipment — one at a time on
  * screen, because three rows of chips at 390px is a wall before the list.
+ *
+ * Every row shows its lift being performed (`ExerciseFigure`). Only the rows
+ * near the screen are drawn or moving, so the whole library costs what a
+ * screenful does.
  */
 export default function ExerciseLibraryScreen() {
   const exercises = useExercises();
@@ -107,16 +111,11 @@ export default function ExerciseLibraryScreen() {
       {exercises === undefined ? null : results.length === 0 ? (
         <p className="t-meta py-10 text-center">Nothing matches those filters.</p>
       ) : (
-        <ul className="list mt-4">
+        <ul className="list long mt-4">
           {results.map((exercise) => (
             <li key={exercise.id}>
               <Link to={`/exercises/${exercise.id}`} className="ex-row">
-                <ExerciseImage
-                  sourceId={exercise.source_id}
-                  muscle={exercise.primary_muscle}
-                  name={exercise.name}
-                  className="h-11 w-11 shrink-0"
-                />
+                <ExerciseFigure exercise={exercise} moving className="h-14 w-14" />
                 <span className="ex-text">
                   <strong>{exercise.name}</strong>
                   <span className="first-letter:uppercase">

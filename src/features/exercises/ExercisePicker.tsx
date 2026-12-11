@@ -74,9 +74,7 @@ export default function ExercisePicker({
             <li key={exercise.id}>
               <button type="button" className="ex-row" onClick={() => onPick(exercise.id)}>
                 <ExerciseImage
-                  sourceId={exercise.source_id}
-                  muscle={exercise.primary_muscle}
-                  name={exercise.name}
+                  exercise={exercise}
                   className="h-11 w-11 shrink-0"
                 />
                 <span className="ex-text">

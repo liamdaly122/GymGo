@@ -222,6 +222,20 @@ if (unresolved.length > 0) {
 
 writeFileSync(resolve(root, 'src/db/seed.data.json'), `${JSON.stringify(seed, null, 2)}\n`);
 
+// How to perform each lift, from the same public-domain dataset, keyed by its
+// stable slug. Kept beside the seed rather than in it: the steps are read on
+// one screen, never stored in the database or synced, and the app loads them
+// only when that screen opens.
+const BOILERPLATE = /^repeat for the recommended (amount|number) of repetitions\.?$/i;
+const instructions: Record<string, string[]> = {};
+for (const ex of lifting) {
+  const steps = ex.instructions
+    .map((step) => step.replace(/\s+/g, ' ').trim())
+    .filter((step) => step.length > 0 && !BOILERPLATE.test(step));
+  if (steps.length > 0) instructions[ex.id] = steps;
+}
+writeFileSync(resolve(root, 'src/db/instructions.data.json'), `${JSON.stringify(instructions)}\n`);
+
 const byPattern = seed.reduce<Record<string, number>>((acc, ex) => {
   acc[ex.movement_pattern!] = (acc[ex.movement_pattern!] ?? 0) + 1;
   return acc;
