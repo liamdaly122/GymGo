@@ -3,7 +3,8 @@
 Author: Liam Daly
 Date: 7 October 2026
 Status: Phases 0, 1, 4 and 5 built and on the devices; parts of 2, 3, 6 and 7
-built. Build 12 is on TestFlight (24 October 2026). **Read "Where things stand"
+built. Build 12 is on TestFlight (24 October 2026); build 13 is ready to
+archive (11 December 2026). **Read "Where things stand"
 below first.** Decisions are recorded at the end.
 Builds on: `docs/build-brief.md` (version 4) and `CLAUDE.md`
 Step-by-step guide for doing it: `docs/ios-guide.md`
@@ -128,20 +129,35 @@ TestFlight builds expire 90 days after upload: build 12 around 22 January
    alerts, Phase 6's body weight from Health.
 7. One review finding deliberately deferred, and the older gym notes:
    `docs/backlog.md`.
-8. **Exercise animations**, Liam's ask, built on 11 December 2026 on the
-   branch `claude/affectionate-kepler-151b1a` (on top of `dev` at build 12,
-   with `main`'s keepalive fix merged in): every exercise in the library is
+8. **Exercise animations**, Liam's ask, built and checked on 11 December
+   2026 (with `main`'s keepalive fix of 8 December merged in, which `dev`
+   did not have): every exercise in the library is
    drawn being performed (`CLAUDE.md`, "Every exercise is drawn being
    performed"), a lift's screen leads with it and the dataset's own steps,
    the charting library loads with the first chart instead of at launch, a
    new install can reach the library, a lift a routine holds twice keeps
    each of its rep ranges, and `test:rewards` no longer fails at night. All of it is in the web code, so it reaches the iPhone app through
-   `npm run ios`; the watch is unchanged. **Not merged into `dev` and no
-   build number raised: both wait for Liam.**
+   `npm run ios`; the watch is unchanged.
+
+   It is build 13. Liam said to merge it into `dev` on 11 December, and
+   every check under "Shipping a build" in `CLAUDE.md` passed on that code.
+   It waits for Liam to archive and upload it; the device test list is
+   guide 9.15.
+9. **A redesign of the whole interface**, asked for by Liam on 11 December
+   2026 ("bespoke, custom and beautiful"), with a wider bug hunt. Planned,
+   not started: three tappable drafts of the same screens for Liam to choose
+   from first, as "Bold" was chosen, then the shared parts in `index.css`,
+   then screen by screen, most used first, with the accessible names kept so
+   the browser suites still hold. Nothing in the app changes until Liam has
+   picked a direction.
 
 ### Waiting on Liam
 
+- Archiving and uploading build 13 (guide 7.3), the exercise animations,
+  then its device test (guide 9.15).
 - The device tests for builds 8 to 12 (guide 9.9 to 9.14).
+- Whether to see three drafts for the redesign, or refine "Bold" as it is
+  (What is next, item 9).
 - Whether the watch's Today page keeps the "How's today?" label above the
   readiness buttons, which makes the session's name shrink to fit, or
   drops it to give the name its full size.

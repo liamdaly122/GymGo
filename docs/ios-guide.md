@@ -4,13 +4,14 @@ Author: Liam Daly
 Date: 7 October 2026
 The plan behind it: `docs/native-roadmap.md`
 
-**Where you are, 24 October 2026.** Parts 2, 3, 5 and 6, 7.1 to 7.3, and
+**Where you are, 11 December 2026.** Parts 2, 3, 5 and 6, 7.1 to 7.3, and
 9.2, 9.3 and 9.8 are done: builds 1 to 12 were archived and uploaded by hand,
 3 to 12 from `dev`. Build 10 brought training-day reminders (test list 9.11),
 readiness and effort on the watch (9.12), and stalled lifts. Build 11
 brought holiday mode (test list 9.13), and build 12 reps in reserve on the
-watch (test list 9.14).
-Next: the device tests for builds 8 to 12 (9.9 to 9.14), then Xcode
+watch (test list 9.14). Build 13 is ready to archive (7.3): every exercise
+drawn being performed (test list 9.15).
+Next: the device tests for builds 8 to 13 (9.9 to 9.15), then Xcode
 Cloud (7.4) and checking your history moved across (7.5). Part 8 was built
 differently from its steps, and Part 10 is not built; each says so at its
 top. Claude leads: it tells you when to do a numbered step here (for example
@@ -655,7 +656,7 @@ catching you out.
       its own builds from 1, and TestFlight refuses a number it already has.
       In App Store Connect > Apps > GymGo > **Xcode Cloud** > **Settings** >
       **Build Number**, set the next build number to one more than the last
-      build uploaded by hand: build 12 on 24 October 2026, so 13 or higher
+      build uploaded by hand: build 13, prepared on 11 December 2026, so 14 or higher
       (the roadmap's build table has the latest).
 - [ ] Back in Xcode, **Start First Build**.
 - [ ] **Claude:** commits the new `xcshareddata/xcodecloud/manifest.json` file
@@ -1232,6 +1233,46 @@ On the iPhone:
 The answer goes to the phone and the backup, as an RIR typed on the phone
 would. The Easy / Solid / Max rating on the Done page is separate and stays
 in Apple Health only (9.12).
+
+### 9.15 Exercise animations: the test list (You)
+
+Your ask: custom animations for the exercises in the library. Every exercise
+now has a drawn figure that performs it. It comes in build 13. All of it is
+on the iPhone; the watch is unchanged. Once build 13 is on your phone:
+
+In the library:
+
+- [ ] Tap **Progress**, then **Lifts**, then **All exercises**. Every row has
+      a small figure doing that lift, and the ones on screen are moving.
+- [ ] Scroll quickly down the list and back. It should stay smooth, and the
+      figures should appear as rows arrive. Tell Claude if it stutters or the
+      phone gets warm.
+- [ ] Type **squat** in the search box. The list narrows and each row keeps
+      its own figure.
+
+On a lift's page:
+
+- [ ] Tap **Barbell Squat**. Under **How it moves** the figure squats, with
+      the thighs in blue, and beside it **Works: Quadriceps**.
+- [ ] Tap the figure: it stops. Tap it again: it carries on.
+- [ ] Tap **How to do it**: the steps open underneath.
+- [ ] Open a lift you have logged at least twice: its chart still appears
+      below, as before.
+
+During a session:
+
+- [ ] On any exercise, tap the three dots (**More**). The figure for that
+      lift is at the top of the sheet, with what it works. Everything that
+      was in the sheet before is still there.
+
+Optional:
+
+- [ ] In the iPhone's Settings > Accessibility > Motion, turn on **Reduce
+      Motion**, then open GymGo again: the figures are still and there is
+      nothing to tap to pause. Turn it off again afterwards.
+
+The figures are simple drawings, and a few unusual lifts share the nearest
+movement. If one looks wrong for its lift, tell Claude the exercise's name.
 
 ## Part 10: Phase 6, Apple Health
 
