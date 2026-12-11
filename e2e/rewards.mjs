@@ -13,6 +13,18 @@
  */
 import { launchChromium } from './browser.mjs';
 
+// The session this suite finishes live earns Night owl after 21:00 and Early
+// bird before 07:00, and either changes the XP it expects. So the suite and
+// its browser run in whichever time zone has the clock at about one in the
+// afternoon right now. Set before anything reads the time; the browser
+// inherits it. (`Etc/GMT-5` is five hours AHEAD of UTC: the sign is inverted.)
+{
+  let ahead = 13 - new Date().getUTCHours();
+  if (ahead > 12) ahead -= 24;
+  if (ahead < -11) ahead += 24;
+  process.env.TZ = ahead >= 0 ? `Etc/GMT-${ahead}` : `Etc/GMT+${-ahead}`;
+}
+
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5185/';
 const b = await launchChromium();
 const c = await b.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2 });

@@ -10,6 +10,7 @@ import {
 } from '@/db/mutations';
 import { Button, Sheet } from '@/components/ui';
 import { warmupRamp } from '@/domain/warmup';
+import ExerciseDemo from '@/features/exercises/ExerciseDemo';
 import { formatNumber } from './setNames';
 
 /**
@@ -78,6 +79,9 @@ export default function ExerciseSheet({
   return (
     <Sheet label={`More for ${name}`} onClose={onClose}>
       <h2>{name}</h2>
+      {/* The lift performed, for the moment in the gym when the name alone is
+          not enough. The steps are on its own screen, under Exercise details. */}
+      {entry.exercise ? <ExerciseDemo exercise={entry.exercise} compact /> : null}
 
       {ramp.length > 0 && !hasWarmup ? (
         <Button onClick={() => void run(() => generateWarmupSets(entry.workoutExercise.id, target))}>

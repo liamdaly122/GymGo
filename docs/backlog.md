@@ -114,17 +114,6 @@ bigger change than its effect is worth now:
   the state report (`held: { setId, weight, reps, at } | null`) and lays it
   over the companion's view.
 
-## 15 October 2026: a test that fails at night
-
-### `test:rewards` fails between 21:00 and 07:00
-
-The suite finishes its last session live, so after 21:00 or before 07:00
-local time that session earns Night owl or Early bird, and the XP it expects
-changes. The app is fine. Until it is fixed, run it at night as
-`TZ=Pacific/Honolulu npm run test:rewards`. The fix gives the suite's browser
-a fixed clock or time zone in `e2e/rewards.mjs`. A separate task to fix it
-was offered to Liam.
-
 ## 21 October 2026: sauna and guided warm-ups (Liam's ideas, not started)
 
 Holiday mode, Liam's idea from the same day, is built (`CLAUDE.md`, "A

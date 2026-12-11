@@ -1309,7 +1309,6 @@ empty workout that you end with **Finish** > **Discard workout**:
 | An Xcode Cloud build fails at the TestFlight step with a build number error | Raise the next build number (7.4) and start the build again |
 | TestFlight says the build expired | Start a build in Xcode Cloud (Manual Start). The weekly build should prevent this |
 | Xcode 27.2 or later shows a project format option | Leave it on the classic format. The JSON one breaks Capacitor |
-| `test:rewards` fails between 21:00 and 07:00 | A known bug in the test (the Night owl and Early bird badges change the XP it expects), not in the app. `docs/backlog.md` has the workaround |
 | No tap at the end of a rest with your wrist down | Health is off for GymGo and a Focus or Do Not Disturb is on: the fallback notification is not Time Sensitive, so the Focus silences it. Turn Health on for GymGo, or the Focus off |
 | Teleport fails | See 3.2 |
 | You typed a command into the Claude window by mistake | Claude reads it as a message. Say "ignore that", and use a second Terminal window (3.4) |

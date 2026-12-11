@@ -62,10 +62,15 @@ export default function ProgressScreen() {
         ) : segment === 'awards' ? (
           <Awards />
         ) : overview === undefined ? null : overview.workoutCount === 0 ? (
-          <EmptyState
-            title="Nothing to show yet."
-            hint="Finish a workout or two and your sessions, volume and lifts will appear here."
-          />
+          <>
+            <EmptyState
+              title="Nothing to show yet."
+              hint="Finish a workout or two and your sessions, volume and lifts will appear here."
+            />
+            {/* The library does not wait for a first workout: before this,
+                the only way in from a new install was a button in Settings. */}
+            {segment === 'lifts' ? <LibraryLink /> : null}
+          </>
         ) : segment === 'lifts' ? (
           <Lifts />
         ) : (
@@ -173,14 +178,21 @@ function Lifts() {
           </li>
         ))}
       </ul>
-      <Link to="/exercises" className="btn btn-secondary btn-block">
-        <Icon name="search" />
-        All exercises
-      </Link>
+      <LibraryLink />
       <p className="t-meta">
         Records come from top working sets only. Drop sets and warm-ups count toward volume,
         never toward a record.
       </p>
     </>
+  );
+}
+
+/** Into the exercise library: every lift, each one shown being performed. */
+function LibraryLink() {
+  return (
+    <Link to="/exercises" className="btn btn-secondary btn-block">
+      <Icon name="search" />
+      All exercises
+    </Link>
   );
 }

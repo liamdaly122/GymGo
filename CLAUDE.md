@@ -12,7 +12,9 @@ Source of truth for requirements: `docs/build-brief.md`.
 - Supabase (Postgres, Auth, RLS) as the remote store for backup and sync — *later*
 - Tailwind v4 for styling, with the look in component classes (see "Design")
 - Big Shoulders Display and Barlow from `@fontsource` (OFL-1.1), bundled and precached
-- Recharts for progress charts
+- Recharts for progress charts, in a file of its own loaded with the first chart
+  (`LiftChart` in `src/features/progress/charts.tsx`): it was a quarter of what
+  every launch read
 - vite-plugin-pwa for the service worker and manifest
 - Vercel, free tier, static build
 - Capacitor 8 as the iPhone app's shell: the same bundle in a WKWebView, with
@@ -590,6 +592,95 @@ into `src/db/seed.data.json`. The app never fetches it at runtime.
 plus a hand-written override table, and it **must be populated for every
 exercise** — it is what makes both the generator and swap suggestions work.
 `npm run seed:check` fails the build if any seeded exercise lacks a valid pattern.
+
+## Every exercise is drawn being performed
+
+Liam asked for custom animations for the exercise library (11 December 2026).
+Each of the 675 exercises has a jointed figure that performs it, in chalk
+with the working muscle in blue and the kit in grey. Before this the library
+showed a photo for about half its lifts and initials on an off-palette tint
+for the rest, and a lift's own screen linked out to a photo on GitHub, the
+one thing on it that needed the network.
+
+**It is drawn, not stored and not fetched.** `src/domain/animations` is pure,
+like the rest of `src/domain`, and nothing about it is in the database:
+- `rig.ts`: the figure. A pose is a direction per body part, and the joints
+  are worked out from those, so a bone can never stretch. Two views, side
+  (facing right) and front (the left limb mirrored). A limb swinging toward
+  the viewer is drawn by scaling the bone, past zero where it points the
+  other way: a bench press from the side is the upper arm going from -0.55
+  to 1.
+- `draw.ts`: a pose and its kit as shapes on a 120 grid. **The art names no
+  colour**, as the badges do not: every shape carries a `fig-…` class,
+  coloured in `index.css`. The shape list for one movement is the same
+  length and order at every moment, which is what lets the screen move what
+  is there instead of redrawing it.
+- `pose.ts`: a movement is a few key poses and a pace. A key says where the
+  pelvis is, how the spine leans, and where each hand and foot goes: a point
+  to reach, or the limb's directions outright.
+- `moves.ts`: 59 movements, written for the body and not for an exercise. A
+  squat is one movement whether the load is a bar on the back, a kettlebell
+  at the chest or nothing; the load and the version (a bench's angle, a
+  bar's place) are passed in.
+- `resolve.ts`: which movement, load and version an exercise gets.
+
+**A hand or foot sent to a point stays on it between two keys.** Blending
+the joint angles alone let a planted foot sink four units through the floor
+half-way down a squat, and a hand drift off a pull-up bar. So where both
+keys send a limb to a point, each frame sends it to the point part-way
+between and works the elbow or knee out again (`between` in `pose.ts`).
+Every direction is also written as the number nearest the key before it, so
+a blend takes the short way round: a spine at 180 and one at -165 are 15
+degrees apart, not 345.
+
+**The name decides, most specific rule first** (`RULES` in `resolve.ts`),
+because the name says the most: "Incline Dumbbell Press" is a bench press,
+on an incline, with dumbbells. The same pattern as `liftFamily` and the
+movement-pattern overrides. Only a name no rule knows falls back on the
+movement pattern and the muscle, which is what a custom exercise gets.
+**No seeded exercise may reach that fallback:** `animations.test.ts` fails
+if one does, so a library update has to be given rules. A broad rule placed
+too early is the usual mistake: `/neck/` once claimed "Wide-Grip Pulldown
+Behind The Neck", and `/drag/` claimed the Drag Curl. The same test holds
+every animation on the grid, above the floor, to a fixed shape list, to a
+loop that closes, and to classes only.
+
+**On screen it is `ExerciseFigure`** (`src/components`), and three things
+keep a list of 675 of them cheap:
+- a figure is only in the page while it is near the screen (one shared
+  `IntersectionObserver`), and the library's rows use `content-visibility`;
+- every moving figure shares one clock: one animation frame callback however
+  many are in view, stopped while the app is hidden;
+- a frame writes only the numbers that changed, straight to the SVG, with no
+  React render.
+Each figure is framed by the square its movement happens in (`frameFor`), so
+a standing figure fills its tile instead of a third of it.
+
+**Where it shows:**
+- the library (Progress → Lifts → All exercises): every row, moving;
+- a lift's own screen: `How it moves` first, with what it works and, folded
+  under "How to do it", the dataset's own steps;
+- the workout's `More for …` sheet: the same, small, for the moment in the
+  gym when the name alone is not enough;
+- anywhere an exercise has no bundled photo (`ExerciseImage`): the figure,
+  still, in place of the old initials tile.
+
+**Anything that moves can be stopped.** The large figure is a button,
+`Pause the demonstration`, with `aria-pressed`. With reduced motion asked
+for, nothing moves anywhere and there is no button, because there is nothing
+to pause. The figures are `aria-hidden`: the words beside them say what the
+lift is.
+
+**The steps are a file of their own.** `scripts/build-seed.ts` writes
+`src/db/instructions.data.json` from the same vendored dataset, keyed by
+slug. It is not in the database, not synced, and loaded only when a lift's
+screen opens: half a megabyte of prose has no place in what every launch
+reads. It ships in the bundle and the precache, so opening it is a read
+from the phone. A custom exercise has no steps.
+
+**The library is reachable before a first workout.** "All exercises" used to
+sit only inside the lifts list, which a new install does not have, so the
+only way in was a button in Settings. `test:demo` drives all of this.
 
 ## Design: "Bold"
 
@@ -1531,7 +1622,7 @@ the reminders' switch on the website),
 `test:plans`, `test:swap`, `test:gyms`, `test:pro`, `test:block`,
 `test:programme`, `test:toolkit`, `test:smart`, `test:stall`, `test:session`,
 `test:rollover`, `test:planswap`, `test:report`, `test:body`, `test:companion`,
-`test:tour`, `test:holiday` and `test:rewards`, which runs at 375 × 667 to prove a record fits
+`test:tour`, `test:holiday`, `test:demo` and `test:rewards`, which runs at 375 × 667 to prove a record fits
 the rest screen of the smallest phone. They expect a dev server on `127.0.0.1:5185`
 (`npx vite --port 5185 --strictPort --host 127.0.0.1`), and each takes a
 `BASE_URL` override. `test:offline` expects a preview server on
@@ -1541,14 +1632,15 @@ the same preview server and `PREVIEW_URL`: in development Vite's own client
 reloads the page when the storage process dies, which would hide the bug it
 is for. `test:backup` is self-contained: it starts the stand-in Supabase on
 54329, builds a copy of the app pointed at it, and serves that on 5191. That
-makes 22 suites. Every suite launches through `e2e/browser.mjs`: Playwright's
+makes 23 suites. Every suite launches through `e2e/browser.mjs`: Playwright's
 own Chromium (`npx playwright install chromium`, once per machine), unless
 `CHROMIUM_PATH` points at another build. `test:resume` alone runs in
-Playwright's WebKit (`npx playwright install webkit`, once per machine). Between 21:00 and 07:00 local time `test:rewards`
-fails, because the session it finishes earns Night owl or Early bird; run it
-with `TZ=Pacific/Honolulu` then (`docs/backlog.md`).
+Playwright's WebKit (`npx playwright install webkit`, once per machine).
+`test:rewards` finishes a session live, which after 21:00 or before 07:00
+earns Night owl or Early bird and changes the XP it expects, so it sets its
+own time zone to wherever it is about one in the afternoon.
 
-**Accessible names are this app's test API.** The 22 suites, about 5,100
+**Accessible names are this app's test API.** The 23 suites, about 5,100
 lines of Playwright, key on them, so renaming one is a breaking change to the
 suites even when the screen looks identical. These in particular are
 load-bearing:
@@ -1612,6 +1704,9 @@ load-bearing:
   away`, `Last day away` and `Save holiday`; Today's `On holiday` region;
   a calendar day's name ending `, away`
 - `Add exercise`, `Add set`, `Finish`, `Finish and save`, `Start empty workout`
+- the `How it moves` region on a lift's screen, `Pause the demonstration`
+  with `aria-pressed` (there and in the `More for …` sheet), `How to do it`,
+  and `All exercises` on Progress → Lifts
 - `Finished on your watch`, Today's region after a Finish on the wrist, with
   its link `See how it went`
 - the companion screen, present only while the watch logs: `On your watch`

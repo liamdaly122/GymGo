@@ -128,9 +128,16 @@ TestFlight builds expire 90 days after upload: build 12 around 22 January
    alerts, Phase 6's body weight from Health.
 7. Two review findings deliberately deferred, and the older gym notes:
    `docs/backlog.md`.
-8. A small test fix offered to Liam as a separate task: `test:rewards`
-   fails between 21:00 and 07:00 (the Night owl / Early bird badge changes
-   the XP it expects). `docs/backlog.md` has it, with the workaround.
+8. **Exercise animations**, Liam's ask, built on 11 December 2026 on the
+   branch `claude/affectionate-kepler-151b1a` (on top of `dev` at build 12,
+   with `main`'s keepalive fix merged in): every exercise in the library is
+   drawn being performed (`CLAUDE.md`, "Every exercise is drawn being
+   performed"), a lift's screen leads with it and the dataset's own steps,
+   the charting library loads with the first chart instead of at launch, a
+   new install can reach the library, and `test:rewards` no longer fails at
+   night. All of it is in the web code, so it reaches the iPhone app through
+   `npm run ios`; the watch is unchanged. **Not merged into `dev` and no
+   build number raised: both wait for Liam.**
 
 ### Waiting on Liam
 

@@ -37,6 +37,7 @@
     "test:resume": "node e2e/resume.mjs",
     "test:tour": "node e2e/tour.mjs",
     "test:holiday": "node e2e/holiday.mjs",
+    "test:demo": "node e2e/demo.mjs",
     "build:ios": "tsc -b && vite build --mode ios",
     "ios": "npm run build:ios && cap sync ios",
     "fixtures:watch": "tsx scripts/build-watch-fixtures.ts",

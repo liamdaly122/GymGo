@@ -35,46 +35,58 @@ function useSteps(sourceId: string | null): string[] | null {
  * itself for more than a few seconds must be stoppable. With reduced motion
  * asked for it never moves, so there is nothing to pause and no button.
  */
-export default function ExerciseDemo({ exercise }: { exercise: Exercise }) {
+export default function ExerciseDemo({
+  exercise,
+  compact = false,
+}: {
+  exercise: Exercise;
+  /** The figure and what it works, small, with no heading and no steps: for a sheet. */
+  compact?: boolean;
+}) {
   const [paused, setPaused] = useState(false);
-  const steps = useSteps(exercise.is_custom ? null : exercise.source_id);
+  const steps = useSteps(compact || exercise.is_custom ? null : exercise.source_id);
   const still = useMemo(
     () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true,
     [],
   );
 
+  const stage = (
+    <div className={compact ? 'demo compact' : 'demo'}>
+      {still ? (
+        <div className="demo-stage">
+          <ExerciseFigure exercise={exercise} />
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="demo-stage"
+          aria-label="Pause the demonstration"
+          aria-pressed={paused}
+          onClick={() => setPaused((value) => !value)}
+        >
+          <ExerciseFigure exercise={exercise} moving={!paused} />
+          <span className="demo-state" aria-hidden="true">
+            <svg viewBox="0 0 12 12" fill="currentColor">
+              {paused ? <path d="M3 1.5v9l7.5-4.5z" /> : <path d="M2.5 1.5h2.5v9H2.5zM7 1.5h2.5v9H7z" />}
+            </svg>
+          </span>
+        </button>
+      )}
+      <div className="demo-text">
+        <p className="t-label">Works</p>
+        <p className="demo-muscle">{exercise.primary_muscle}</p>
+        {exercise.secondary_muscles.length > 0 ? (
+          <p className="t-meta first-letter:uppercase">Also {exercise.secondary_muscles.join(', ')}</p>
+        ) : null}
+      </div>
+    </div>
+  );
+  if (compact) return stage;
+
   return (
     <section aria-labelledby="demo">
       <SectionLabel id="demo">How it moves</SectionLabel>
-      <div className="demo">
-        {still ? (
-          <div className="demo-stage">
-            <ExerciseFigure exercise={exercise} />
-          </div>
-        ) : (
-          <button
-            type="button"
-            className="demo-stage"
-            aria-label="Pause the demonstration"
-            aria-pressed={paused}
-            onClick={() => setPaused((value) => !value)}
-          >
-            <ExerciseFigure exercise={exercise} moving={!paused} />
-            <span className="demo-state" aria-hidden="true">
-              <svg viewBox="0 0 12 12" fill="currentColor">
-                {paused ? <path d="M3 1.5v9l7.5-4.5z" /> : <path d="M2.5 1.5h2.5v9H2.5zM7 1.5h2.5v9H7z" />}
-              </svg>
-            </span>
-          </button>
-        )}
-        <div className="demo-text">
-          <p className="t-label">Works</p>
-          <p className="demo-muscle">{exercise.primary_muscle}</p>
-          {exercise.secondary_muscles.length > 0 ? (
-            <p className="t-meta first-letter:uppercase">Also {exercise.secondary_muscles.join(', ')}</p>
-          ) : null}
-        </div>
-      </div>
+      {stage}
       {steps ? (
         <details className="tbl">
           <summary>How to do it</summary>
