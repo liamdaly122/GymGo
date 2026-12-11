@@ -98,15 +98,12 @@ and offers a way out").
 
 ## 14 October 2026: left over from the build 7 review
 
-Confirmed by the review, and deliberately left for later because each needs a
-bigger change than its effect is worth now:
+Confirmed by the review, and deliberately left for later because it needs a
+bigger change than its effect is worth now. (The other finding left here, a
+lift a routine holds twice sharing one rep range, was fixed on 11 December
+2026: `composeWorkoutRows` pairs the k-th time it comes up with the k-th
+routine row.)
 
-- **The same lift twice in one session shares one rep range.** The workout
-  view takes a lift's range from its first routine row, so an exercise added
-  twice by hand (a generated plan never repeats one) is judged by the same
-  range in both places, on the phone and the watch alike. The fix pairs the
-  k-th workout entry with the k-th routine row in `composeWorkoutRows`
-  (`src/db/queries.ts`), with no migration.
 - **For 5 seconds after a set on the wrist, the companion is one set behind.**
   The watch holds each set's event for its Undo window but reports the next
   set at once, so the companion works that set's numbers out without the set

@@ -109,14 +109,31 @@ export async function composeWorkoutRows(
     ? await db.gyms.get(workout.gym_id)
     : live(await db.gyms.toArray()).find((candidate) => candidate.is_default);
 
-  const prescribed = new Map<string, { low: number; high: number }>();
+  // The routine's rep ranges, in the routine's order, by exercise. A lift
+  // the routine holds twice has two prescriptions, and the k-th time it comes
+  // up in the session takes the k-th. Read by exercise alone, both took
+  // whichever row the database happened to return first: five heavy sets
+  // and three light ones of the same lift were judged by one range, on the
+  // phone and on the watch alike.
+  const prescribed = new Map<string, Array<{ low: number; high: number }>>();
   if (workout.routine_id) {
-    for (const row of live(await db.routine_exercises.where({ routine_id: workout.routine_id }).toArray())) {
-      if (!prescribed.has(row.exercise_id)) {
-        prescribed.set(row.exercise_id, { low: row.rep_range_low, high: row.rep_range_high });
-      }
+    const routineRows = live(await db.routine_exercises.where({ routine_id: workout.routine_id }).toArray()).sort(
+      (a, b) => a.position - b.position,
+    );
+    for (const row of routineRows) {
+      const ranges = prescribed.get(row.exercise_id) ?? [];
+      ranges.push({ low: row.rep_range_low, high: row.rep_range_high });
+      prescribed.set(row.exercise_id, ranges);
     }
   }
+  const timesSeen = new Map<string, number>();
+  const rangeFor = (exerciseId: string): { low: number; high: number } | null => {
+    const ranges = prescribed.get(exerciseId);
+    const turn = timesSeen.get(exerciseId) ?? 0;
+    timesSeen.set(exerciseId, turn + 1);
+    // One added by hand beyond what the routine holds keeps the last range.
+    return ranges ? ranges[Math.min(turn, ranges.length - 1)]! : null;
+  };
 
   return {
     workout,
@@ -127,7 +144,7 @@ export async function composeWorkoutRows(
         .filter((set) => set.workout_exercise_id === we.id)
         .sort((a, b) => a.set_index - b.set_index),
       loading: loadingProfileFor(exerciseById.get(we.exercise_id)?.equipment ?? 'other', gym ?? {}),
-      repRange: prescribed.get(we.exercise_id) ?? null,
+      repRange: rangeFor(we.exercise_id),
     })),
   };
 }

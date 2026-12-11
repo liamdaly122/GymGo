@@ -4,20 +4,23 @@ import { db } from './db';
 import {
   ImmutableWorkoutError,
   addChildSet,
+  addExerciseToRoutine,
   addExerciseToWorkout,
   addSet,
   completeSet,
+  createRoutine,
   finishWorkout,
   generateWarmupSets,
   moveWorkoutExercise,
   repeatWorkout,
   startFreestyleWorkout,
+  startWorkoutFromRoutine,
   toggleSupersetWithNext,
   updateSet,
 } from './mutations';
 import { newId } from '@/lib/ids';
 import { estimateOpeningWeight } from '@/domain/coldStart';
-import { exerciseSessions } from './queries';
+import { composeWorkout, exerciseSessions } from './queries';
 import { nowIso } from '@/lib/dates';
 import { previousPerformance } from '@/domain/previousPerformance';
 import { totalTonnage } from '@/domain/volume';
@@ -370,5 +373,33 @@ describe('a lift you have never done', () => {
     );
 
     expect(estimate).toBeNull();
+  });
+});
+
+describe('a lift a routine holds twice', () => {
+  it('keeps each prescription: the k-th time it comes up takes the k-th rep range', async () => {
+    const routineId = await createRoutine('Heavy then light');
+    await addExerciseToRoutine(routineId, BENCH, { rep_range_low: 3, rep_range_high: 5 });
+    await addExerciseToRoutine(routineId, ROW, { rep_range_low: 8, rep_range_high: 10 });
+    await addExerciseToRoutine(routineId, BENCH, { rep_range_low: 12, rep_range_high: 15 });
+
+    const workoutId = await startWorkoutFromRoutine(routineId);
+    const view = await composeWorkout(workoutId);
+    expect(view!.exercises.map((entry) => [entry.workoutExercise.exercise_id, entry.repRange])).toEqual([
+      [BENCH, { low: 3, high: 5 }],
+      [ROW, { low: 8, high: 10 }],
+      [BENCH, { low: 12, high: 15 }],
+    ]);
+  });
+
+  it('gives one added again by hand the last range, and one the routine never held none', async () => {
+    const routineId = await createRoutine('Bench only');
+    await addExerciseToRoutine(routineId, BENCH, { rep_range_low: 6, rep_range_high: 8 });
+    const workoutId = await startWorkoutFromRoutine(routineId);
+    await addExerciseToWorkout(workoutId, BENCH);
+    await addExerciseToWorkout(workoutId, ROW);
+
+    const view = await composeWorkout(workoutId);
+    expect(view!.exercises.map((entry) => entry.repRange)).toEqual([{ low: 6, high: 8 }, { low: 6, high: 8 }, null]);
   });
 });

@@ -126,7 +126,7 @@ TestFlight builds expire 90 days after upload: build 12 around 22 January
    `docs/feature-ideas.md` (iPhone widgets, the session's heart rate on the
    phone, notes, the weekly recap and others), Phase 3's phone-only rest
    alerts, Phase 6's body weight from Health.
-7. Two review findings deliberately deferred, and the older gym notes:
+7. One review finding deliberately deferred, and the older gym notes:
    `docs/backlog.md`.
 8. **Exercise animations**, Liam's ask, built on 11 December 2026 on the
    branch `claude/affectionate-kepler-151b1a` (on top of `dev` at build 12,
@@ -134,8 +134,8 @@ TestFlight builds expire 90 days after upload: build 12 around 22 January
    drawn being performed (`CLAUDE.md`, "Every exercise is drawn being
    performed"), a lift's screen leads with it and the dataset's own steps,
    the charting library loads with the first chart instead of at launch, a
-   new install can reach the library, and `test:rewards` no longer fails at
-   night. All of it is in the web code, so it reaches the iPhone app through
+   new install can reach the library, a lift a routine holds twice keeps
+   each of its rep ranges, and `test:rewards` no longer fails at night. All of it is in the web code, so it reaches the iPhone app through
    `npm run ios`; the watch is unchanged. **Not merged into `dev` and no
    build number raised: both wait for Liam.**
 
