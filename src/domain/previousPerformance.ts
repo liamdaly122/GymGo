@@ -20,6 +20,15 @@ export interface ExerciseSession {
    * from the progression engine's failure counter, per the brief.
    */
   readiness?: Readiness | null;
+  /**
+   * Trained in a block's deload week (`isDeloadWeek`): lighter on purpose, so
+   * the progression engine does not judge it, as it does not judge a bad day.
+   */
+  deload?: boolean;  /**
+   * The first session back after a long break (`src/domain/comeback.ts`):
+   * 10% lighter on purpose, so not judged either.
+   */
+  comeback?: boolean;
 }
 
 export interface PreviousPerformance {

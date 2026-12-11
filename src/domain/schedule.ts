@@ -12,6 +12,7 @@
  * Pure — the query layer supplies the plan, its routines and the workouts.
  */
 import type { Plan, Workout } from '@/db/schema';
+import { firstDayHome, isAway, normaliseHolidays, type Holiday } from './holidays';
 import { weekModifier, type WeekModifier } from './programmes/block';
 
 /**
@@ -109,6 +110,8 @@ export interface BuildScheduleInput {
   workouts: Workout[];
   /** Defaults to now. Injected so the status logic is testable. */
   today?: Date;
+  /** Days away (`src/domain/holidays.ts`), which the block pauses over. */
+  holidays?: readonly Holiday[];
 }
 
 /**
@@ -131,11 +134,20 @@ export interface BuildScheduleInput {
  * is back on its usual days. Nothing is stored: the dates are worked out from
  * the plan, the workouts and the date, which is also why sessions missed before
  * this rule existed come back under it.
+ *
+ * A holiday pauses the block. Each session is planned on the next of the
+ * block's training days that is not a day away, so the sessions a holiday
+ * would have held start on the training days after it, in the usual rhythm,
+ * and the block ends that much later. Rolling the missed ones into
+ * consecutive days on the way back is what this replaced. Nothing rolls onto
+ * a day away either: it waits for the first day back. Days before the block
+ * began are never skipped, so a block started midweek still drops them.
  */
 export function buildSchedule(input: BuildScheduleInput): ScheduledSession[] {
   const { plan, routineNames, workouts } = input;
   const today = input.today ?? new Date();
   const todayIso = localIsoDate(today);
+  const holidays = normaliseHolidays(input.holidays ?? []);
 
   const weekdays = [...plan.training_days].sort((a, b) => a - b);
   if (weekdays.length === 0) return [];
@@ -161,6 +173,24 @@ export function buildSchedule(input: BuildScheduleInput): ScheduledSession[] {
   // Anchor to the start of that week so week 1 covers the whole calendar week.
   const weekOneAnchor = addDays(start, -((start.getDay() - weekdays[0]! + 7) % 7));
 
+  // The block's training days in order: the nth of them, counting from week
+  // one's first, and the next one not away for each slot in turn.
+  const trainingDate = (nth: number): string => {
+    const weekday = weekdays[nth % weekdays.length]!;
+    const offsetFromAnchor = (weekday - weekOneAnchor.getDay() + 7) % 7;
+    return localIsoDate(addDays(weekOneAnchor, Math.floor(nth / weekdays.length) * 7 + offsetFromAnchor));
+  };
+  let nextTrainingDay = 0;
+  const nextPlannedDate = (): string => {
+    let date = trainingDate(nextTrainingDay);
+    while (date >= startIso && isAway(date, holidays)) {
+      nextTrainingDay += 1;
+      date = trainingDate(nextTrainingDay);
+    }
+    nextTrainingDay += 1;
+    return date;
+  };
+
   const sessions: ScheduledSession[] = [];
   // Slots come out of these loops in the order the plan runs them, which is
   // also the order of their planned dates — the rollover walk depends on it.
@@ -169,9 +199,8 @@ export function buildSchedule(input: BuildScheduleInput): ScheduledSession[] {
   for (let week = 1; week <= plan.block_weeks; week += 1) {
     const modifier = weekModifier(week, plan.block_weeks);
 
-    weekdays.forEach((weekday, sessionIndex) => {
-      const offsetFromAnchor = (weekday - weekOneAnchor.getDay() + 7) % 7;
-      const plannedDate = localIsoDate(addDays(weekOneAnchor, (week - 1) * 7 + offsetFromAnchor));
+    weekdays.forEach((_weekday, sessionIndex) => {
+      const plannedDate = nextPlannedDate();
       const workout = done.get(`${week}:${sessionIndex}`);
 
       // A block started on Wednesday has no Monday session. Without this, the
@@ -186,7 +215,7 @@ export function buildSchedule(input: BuildScheduleInput): ScheduledSession[] {
         date = localIsoDate(new Date(workout.started_at));
         status = 'done';
       } else {
-        date = latest(plannedDate, floor, previousToDo ? nextIsoDate(previousToDo) : plannedDate);
+        date = firstDayHome(latest(plannedDate, floor, previousToDo ? nextIsoDate(previousToDo) : plannedDate), holidays);
         previousToDo = date;
         status = date === todayIso ? 'today' : 'upcoming';
         if (date > plannedDate) movedFrom = plannedDate;

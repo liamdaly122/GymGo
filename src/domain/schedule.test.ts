@@ -537,3 +537,74 @@ describe('paging the week strip', () => {
     expect(weekRange(schedule, new Date(2026, 7, 9), 0).first).toBe(-1);
   });
 });
+
+/**
+ * A holiday pauses the block: its training days are skipped, the block
+ * carries on after it in its usual rhythm, and nothing rolls onto a day
+ * away. Before, a week away came back as its sessions on consecutive days.
+ */
+describe('a holiday', () => {
+  // Monday, Wednesday and Friday, from Monday 3 August 2026.
+  const mwf = makePlan({ routine_ids: ['r-upper', 'r-lower', 'r-full'], training_days: [1, 3, 5] });
+  const threeNames = new Map([...names, ['r-full', 'Full A']]);
+  const trained = (week: number, index: number, day: string) =>
+    makeWorkout({ plan_id: 'plan-1', plan_week: week, plan_session_index: index, started_at: `${day}T10:00:00.000Z` });
+  const weekOneDone = [trained(1, 0, '2026-08-03'), trained(1, 1, '2026-08-05'), trained(1, 2, '2026-08-07')];
+  const weekTwoAway = [{ from: '2026-08-10', to: '2026-08-16' }];
+  const scheduleOf = (holidays: Array<{ from: string; to: string }>, workouts = weekOneDone, today = new Date(2026, 7, 12)) =>
+    buildSchedule({ plan: mwf, routineNames: threeNames, workouts, today, holidays });
+  const slot = (schedule: ScheduledSession[], week: number, index: number) =>
+    schedule.find((session) => session.week === week && session.sessionIndex === index)!;
+
+  it('skips its training days, and the block carries on after it in its rhythm', () => {
+    const schedule = scheduleOf(weekTwoAway);
+    expect(schedule.some((session) => session.status === 'today')).toBe(false);
+    expect([1, 2, 3].map((index) => slot(schedule, 2, index - 1).date)).toEqual(['2026-08-17', '2026-08-19', '2026-08-21']);
+    expect(slot(schedule, 2, 0).plannedDate).toBe('2026-08-17');
+    expect(slot(schedule, 2, 0).movedFrom).toBeNull();
+    expect(slot(schedule, 3, 0).date).toBe('2026-08-24');
+    // A week away, so the block ends a week later, and is not behind for it.
+    expect(blockProgress(schedule)).toMatchObject({ endsOn: '2026-09-11', daysBehind: 0 });
+    expect(currentSession(schedule)).toMatchObject({ week: 2, sessionIndex: 0, status: 'upcoming' });
+  });
+
+  it('keeps a session missed before it for the first day back', () => {
+    const schedule = scheduleOf(weekTwoAway, weekOneDone.slice(0, 2));
+    expect(currentSession(schedule)).toMatchObject({
+      week: 1,
+      sessionIndex: 2,
+      date: '2026-08-17',
+      movedFrom: '2026-08-07',
+      status: 'upcoming',
+    });
+    // The rollover rule as ever: the next one is bumped a day, not stacked.
+    expect(slot(schedule, 2, 0).date).toBe('2026-08-18');
+  });
+
+  it('moves only the training days it covers', () => {
+    // Away Wednesday to Friday of week two: Monday stays, the rest move on two.
+    const schedule = scheduleOf([{ from: '2026-08-12', to: '2026-08-14' }], weekOneDone, new Date(2026, 7, 10));
+    expect(slot(schedule, 2, 0)).toMatchObject({ date: '2026-08-10', status: 'today' });
+    expect(slot(schedule, 2, 1).plannedDate).toBe('2026-08-17');
+    expect(slot(schedule, 2, 2).plannedDate).toBe('2026-08-19');
+    expect(slot(schedule, 3, 0).plannedDate).toBe('2026-08-21');
+  });
+
+  it('leaves a session trained while away on the day it was trained', () => {
+    const awayDay = trained(2, 0, '2026-08-11');
+    const schedule = scheduleOf(weekTwoAway, [...weekOneDone, awayDay], new Date(2026, 7, 13));
+    expect(slot(schedule, 2, 0)).toMatchObject({ date: '2026-08-11', status: 'done', workoutId: awayDay.id });
+    expect(currentSession(schedule)).toMatchObject({ week: 2, sessionIndex: 1, date: '2026-08-19' });
+  });
+
+  it('keeps the block in its new rhythm once it is over', () => {
+    const backMonday = trained(2, 0, '2026-08-17');
+    const schedule = scheduleOf(weekTwoAway, [...weekOneDone, backMonday], new Date(2026, 7, 19));
+    expect(currentSession(schedule)).toMatchObject({ week: 2, sessionIndex: 1, date: '2026-08-19', status: 'today', movedFrom: null });
+  });
+
+  it('changes nothing when it ended before the block began', () => {
+    const before = [{ from: '2026-07-20', to: '2026-07-31' }];
+    expect(scheduleOf(before)).toEqual(scheduleOf([]));
+  });
+});

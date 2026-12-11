@@ -4,6 +4,18 @@ import { readFileSync } from 'node:fs';
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5185/';
 const browser = await launchChromium();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, acceptDownloads: true });
+// The website never sends a training-day reminder. Any web notification the
+// page asks for or shows is counted, across reloads, and the reminder steps
+// at the end expect none.
+await ctx.addInitScript(() => {
+  const count = (key) => sessionStorage.setItem(key, String(Number(sessionStorage.getItem(key) ?? 0) + 1));
+  class Counted {
+    constructor() { count('test.notifications.shown'); }
+    static get permission() { return 'default'; }
+    static requestPermission() { count('test.notifications.asked'); return Promise.resolve('default'); }
+  }
+  Object.defineProperty(window, 'Notification', { value: Counted, configurable: true, writable: true });
+});
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
@@ -90,8 +102,14 @@ await step('the logged set is a chip showing what was done', async () => {
 await step('add a second set carries the weight forward', async () => {
   await page.getByRole('button', { name: 'Add set' }).click();
   await page.waitForTimeout(300);
-  const v = await page.getByLabel('Set 2 weight in kilograms').inputValue();
-  if (v !== '100') throw new Error(`expected prefilled 100, got "${v}"`);
+  // Carried as the placeholder, not typed into the set: Done logs it, and
+  // after a set short of a range it would start a notch lighter.
+  const field = page.getByLabel('Set 2 weight in kilograms');
+  const v = await field.inputValue();
+  const placeholder = await field.getAttribute('placeholder');
+  if (v !== '' || placeholder !== '100') {
+    throw new Error(`expected 100 carried as the placeholder, got value "${v}" and placeholder "${placeholder}"`);
+  }
 });
 
 await page.screenshot({ path: 'e2e/shot-workout.png' });
@@ -398,6 +416,54 @@ await step('a rejected import leaves the database alone', async () => {
   await page.waitForTimeout(700);
   const rows = await page.locator('a[href*="#/history/"]').count();
   if (rows !== 3) throw new Error(`a rejected import damaged the database: ${rows} sessions left`);
+});
+
+// ---------------------------------------------------------------------------
+// Training-day reminders: a working switch on the website, where nothing is
+// ever booked or sent. The phone's side is the iPhone simulator's.
+// ---------------------------------------------------------------------------
+
+const remindersRegion = () => page.getByRole('region', { name: 'Reminders' });
+const switchedOn = async (name) =>
+  (await remindersRegion().getByRole('switch', { name }).getAttribute('aria-checked')) === 'true';
+
+await step('training-day reminders are off until switched on, and say they are the app\'s', async () => {
+  await page.goto(`${BASE}#/settings`, { waitUntil: 'networkidle' });
+  if (await switchedOn('Training-day reminders')) throw new Error('reminders were on before anyone asked');
+  if (await remindersRegion().getByLabel('Reminder time').count()) throw new Error('the time showed with reminders off');
+  const text = await remindersRegion().innerText();
+  if (!/only in the iphone app/i.test(text)) throw new Error(`expected the website to say they are the app's, saw: ${text}`);
+});
+
+await step('switched on, they keep a time and the streak nudge across a reload', async () => {
+  await remindersRegion().getByRole('switch', { name: 'Training-day reminders' }).click();
+  const time = remindersRegion().getByLabel('Reminder time');
+  if ((await time.inputValue()) !== '12:00') throw new Error(`expected noon to start with, got ${await time.inputValue()}`);
+  if (await switchedOn('Streak nudge')) throw new Error('the streak nudge was on before anyone asked');
+  await time.fill('07:30');
+  await remindersRegion().getByRole('switch', { name: 'Streak nudge' }).click();
+  await page.reload({ waitUntil: 'networkidle' });
+  await remindersRegion().getByLabel('Reminder time').waitFor();
+  if (!(await switchedOn('Training-day reminders'))) throw new Error('reminders were off after a reload');
+  if ((await remindersRegion().getByLabel('Reminder time').inputValue()) !== '07:30') throw new Error('the time was lost');
+  if (!(await switchedOn('Streak nudge'))) throw new Error('the streak nudge was lost');
+});
+
+await step('the website never asks to notify, and never notifies', async () => {
+  const seen = await page.evaluate(() => ({
+    // The counter has to be the page's Notification, or this proves nothing.
+    counting: window.Notification.name === 'Counted',
+    asked: sessionStorage.getItem('test.notifications.asked'),
+    shown: sessionStorage.getItem('test.notifications.shown'),
+  }));
+  if (!seen.counting) throw new Error('the notification counter was not installed');
+  if (seen.asked !== null || seen.shown !== null) throw new Error(`the website touched notifications: ${JSON.stringify(seen)}`);
+});
+
+await step('switched off, the time and the nudge go with them', async () => {
+  await remindersRegion().getByRole('switch', { name: 'Training-day reminders' }).click();
+  if (await remindersRegion().getByLabel('Reminder time').count()) throw new Error('the time stayed with reminders off');
+  if (await remindersRegion().getByRole('switch', { name: 'Streak nudge' }).count()) throw new Error('the nudge stayed with reminders off');
 });
 
 console.log(errors.length ? `\nBrowser errors:\n${errors.join('\n')}` : '\nNo browser errors.');

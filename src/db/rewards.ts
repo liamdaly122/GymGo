@@ -9,10 +9,12 @@
 import { db } from './db';
 import { SETTINGS_ID, type WorkoutExercise, type WorkoutSet } from './schema';
 import { computeRewards, type RewardSession, type Rewards } from '@/domain/rewards';
+import type { Holiday } from '@/domain/holidays';
+import { storedHolidays } from '@/lib/holidays';
 
 const live = <T extends { deleted_at: string | null }>(rows: T[]) => rows.filter((row) => row.deleted_at === null);
 
-export async function loadRewards(today: Date): Promise<Rewards> {
+export async function loadRewards(today: Date, holidays: readonly Holiday[] = storedHolidays()): Promise<Rewards> {
   const workouts = live(await db.workouts.toArray()).filter((workout) => workout.finished_at !== null);
   const workoutExercises = live(
     await db.workout_exercises.where('workout_id').anyOf(workouts.map((workout) => workout.id)).toArray(),
@@ -47,5 +49,5 @@ export async function loadRewards(today: Date): Promise<Rewards> {
     })),
   }));
 
-  return computeRewards({ sessions, plans, weekStartsOn: settings?.week_starts_on ?? 1, today });
+  return computeRewards({ sessions, plans, weekStartsOn: settings?.week_starts_on ?? 1, today, holidays });
 }

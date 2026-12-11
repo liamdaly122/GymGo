@@ -4,16 +4,23 @@ Author: Liam Daly
 Date: 7 October 2026
 The plan behind it: `docs/native-roadmap.md`
 
-**Start here.** Read Part 1. Then do Parts 2 and 3 yourself on the Mac, in
-order (about an hour), before asking Claude for anything. When the Mac chat is
-open at the end of 3.1, type: **"Start Phase 0."** From then on Claude leads:
-it tells you when to do a numbered step here (for example "do 6.3"), and you
-tell it when you have.
+**Where you are, 24 October 2026.** Parts 2, 3, 5 and 6, 7.1 to 7.3, and
+9.2, 9.3 and 9.8 are done: builds 1 to 12 were archived and uploaded by hand,
+3 to 12 from `dev`. Build 10 brought training-day reminders (test list 9.11),
+readiness and effort on the watch (9.12), and stalled lifts. Build 11
+brought holiday mode (test list 9.13), and build 12 reps in reserve on the
+watch (test list 9.14).
+Next: the device tests for builds 8 to 12 (9.9 to 9.14), then Xcode
+Cloud (7.4) and checking your history moved across (7.5). Part 8 was built
+differently from its steps, and Part 10 is not built; each says so at its
+top. Claude leads: it tells you when to do a numbered step here (for example
+"do 7.4"), and you tell it when you have. A fresh Claude chat starts in
+`~/Developer/GymGo` on `dev`, and reads `docs/native-roadmap.md` ("Where
+things stand") first.
 
-This guide lives on `main` and `dev`. Until you switch GitHub's default
-branch to `main` (step 5.2), the repo's front page shows an old branch
-without it, so bookmark
-https://github.com/liamdaly122/GymGo/blob/main/docs/ios-guide.md
+This guide is kept current on `dev`; the copy on `main` is the one from 10
+October. Bookmark
+https://github.com/liamdaly122/GymGo/blob/dev/docs/ios-guide.md
 
 ## How to use this guide
 
@@ -77,6 +84,8 @@ never shows up in the cloud chat.
 | Tells you exactly what to click, and when | Try the app in the gym and say what feels wrong |
 
 ## Part 2: Set up the Mac (once, about an hour)
+
+*Done by 10 October 2026 (the keys in 2.9 in time for build 2).*
 
 To open Terminal at any point: press **Cmd + Space**, type `Terminal`, press
 Enter. Type or paste a command, then press Enter to run it.
@@ -227,6 +236,9 @@ Never paste the secret or service-role key anywhere in the repo.
 
 ## Part 3: Move this chat to the Mac
 
+*Done by Plan B (3.5): the cloud chat was never teleported. To pick up
+again, use 3.6.*
+
 ### 3.1 Teleport (You)
 
 - [ ] In the cloud chat, check its last message says everything is committed
@@ -287,20 +299,20 @@ command for you.
 
 ```
 cd ~/Developer/GymGo
-git checkout claude/wonderful-galileo-6td7bh
+git checkout dev
 claude
 ```
 
-(Once Phase 0 is done, use `git checkout dev` instead of the long branch
-name.) Then paste this as the first message:
+(Phase 0 is done, so `dev` rather than the old long branch name.) Then paste
+this as the first message:
 
 > We are turning GymGo into an iPhone app and an Apple Watch companion. Read
-> docs/native-roadmap.md and docs/ios-guide.md first: they hold the plan, the
-> decisions and the steps. I am a beginner, so when a step needs me, tell me
-> exactly what to click. Start with Phase 0, and commit and push after each
-> working slice.
+> "Where things stand" in docs/native-roadmap.md first, then CLAUDE.md and
+> docs/ios-guide.md: they hold the plan, the decisions and the steps. I am a
+> beginner, so when a step needs me, tell me exactly what to click. Commit
+> and push after each working slice.
 
-If you have already got further, say which Part you have reached.
+Then say which Part you have reached.
 
 You can also run a fresh chat in the Claude desktop app: open the Code tab,
 choose **Local**, and pick the `~/Developer/GymGo` folder. It has a built-in
@@ -321,6 +333,10 @@ conversation without anything done on the Mac, and switch the folder to the
 old branch. If `--continue` says there is no conversation, use Plan B (3.5).
 
 ## Part 4: Connect your iPhone and watch to Xcode
+
+*Optional now: every build so far has reached the devices through
+TestFlight (Part 7). Pair a device only when Claude asks to run something on
+it from Xcode.*
 
 Do this when Claude asks: the iPhone in Phase 1, the watch in Phase 4.
 
@@ -377,6 +393,8 @@ the watch. After any update, pair the device in Device Hub again.
 
 ## Part 5: Phase 0, groundwork
 
+*Done 9–10 October 2026.*
+
 ### 5.1 What Claude does
 
 - Makes the browser tests run on a Mac. Today they look for a browser at a
@@ -394,17 +412,21 @@ Your repo has no `main` branch today. Its default branch is an old working
 branch called `claude/markdown-instructions-review-e0rk5v`. From here on,
 **`main` means "what is on your phone"**: Xcode Cloud builds every change to
 `main` and sends it to TestFlight. Claude works on a branch called `dev` and
-merges into `main` when you say a change is ready for the phone.
+merges into `main` when you say a change is ready for the phone. *Until Xcode
+Cloud exists (7.4), builds are archived by hand from `dev`, and `main` has
+not moved since build 2.*
 
 - [x] **Claude:** creates `main` and `dev` from the current branch and pushes
       both (it asks you first). Done 10 October 2026.
-- [ ] **You:** on github.com, open liamdaly122/GymGo > **Settings** (the tab
+- [x] **You:** on github.com, open liamdaly122/GymGo > **Settings** (the tab
       along the top) > **General**. Under **Default branch**, click the
       switch button (two arrows), choose `main`, click **Update**, and
-      confirm with "I understand, update the default branch".
+      confirm with "I understand, update the default branch". Done.
 
-Vercel keeps building the website as before, so the home-screen app carries on
-working until you retire it in Phase 2.
+Before the first merge into `main`, Claude checks with you which branch
+Vercel builds the website from (Vercel → Project → Settings → Git →
+Production Branch), so the home-screen app keeps working until you retire it
+in Phase 2.
 
 ### 5.3 Check (You)
 
@@ -412,6 +434,10 @@ working until you retire it in Phase 2.
       result. Everything should pass.
 
 ## Part 6: Phase 1, GymGo on your iPhone
+
+*Done 10 October 2026: build 1 was signed and archived from here. One answer
+is missing from 6.8: whether the keyboard should pop up by itself on the
+three screens listed there. Tell Claude.*
 
 ### 6.1 What Claude does
 
@@ -497,6 +523,8 @@ this whenever it wants to try something on the phone.
 
 ### 6.7 Stay signed out of backup while testing (You)
 
+*Over: the app has been signed in to the backup since build 2 (10 October).*
+
 Anything in the new app while it is signed in to backup goes into your real
 history. So for now **don't press Sign in** in the new app's Settings. Phase 2
 wipes the test data before the first sign-in.
@@ -537,6 +565,10 @@ backup.
       same is the goal.
 
 ## Part 7: Phase 2, TestFlight, Xcode Cloud and moving across
+
+*7.1 to 7.3 done 10 October 2026 (build 1); every build since has gone up the
+same way, by hand. 7.4 and 7.6 are not done, and 7.5 is half done (see its
+note).*
 
 ### 7.1 Create the app in App Store Connect (You)
 
@@ -594,8 +626,9 @@ From now on, a change merged into `main` should reach your phone by itself
 catching you out.
 
 - [ ] **Claude:** adds the build script (`ios/App/ci_scripts/ci_post_clone.sh`)
-      and the other files Xcode Cloud needs on `dev`, and merges `dev` into
-      `main`.
+      and the other files Xcode Cloud needs on `dev`. Once you have said yes
+      and Vercel's Production Branch has been checked (5.2), Claude merges
+      `dev` into `main`.
 - [ ] In Xcode, open the Report navigator (the last icon in the left sidebar,
       or Cmd + 9) and click **Cloud** at the top. Click **Get Started…**.
 - [ ] **Select Product:** the iPhone app (it may be listed as **App**, the
@@ -621,8 +654,9 @@ catching you out.
 - [ ] Before the first cloud build, set its build number. Xcode Cloud counts
       its own builds from 1, and TestFlight refuses a number it already has.
       In App Store Connect > Apps > GymGo > **Xcode Cloud** > **Settings** >
-      **Build Number**, set the next build number to one more than the build
-      you uploaded in 7.3 (ask Claude which number that was).
+      **Build Number**, set the next build number to one more than the last
+      build uploaded by hand: build 12 on 24 October 2026, so 13 or higher
+      (the roadmap's build table has the latest).
 - [ ] Back in Xcode, **Start First Build**.
 - [ ] **Claude:** commits the new `xcshareddata/xcodecloud/manifest.json` file
       Xcode made.
@@ -634,6 +668,11 @@ The membership includes 25 compute hours of Xcode Cloud a month. A build of
 this app takes a small slice of that.
 
 ### 7.5 Move your history across (You)
+
+*Half done. The new app has been signed in to the backup since build 2 (10
+October), so the wipe below no longer applies: don't do it. Nobody has
+checked that all of the website's history is in the new app. Ask Claude to
+walk you through comparing the two before the website is retired.*
 
 The new app cannot see the old home-screen app's data. Each keeps its own.
 Backup is the bridge.
@@ -685,7 +724,18 @@ Wait until you have trained at least once with the new app.
 
 ## Part 8: Phase 3, rest alerts and the Lock Screen countdown
 
-**From here on, the new app holds your real history and backs it up.** A
+> **Status, 15 October 2026: built differently from the plan below.** The
+> Lock Screen and Dynamic Island countdown was built in build 7 for sessions
+> the **watch** runs, as the target **GymGo Live ActivityExtension** (folder
+> `GymGo Live Activity`), driven by the
+> watch's reports (9.8). There is no `RestActivity` target, no Time Sensitive
+> Notifications capability and no App Group on the App target. **Do not do
+> 8.2 and 8.3 as written.** What is left of Part 8 is the phone-only
+> fallback: rest notifications, and a countdown for a rest the phone logs
+> with no watch. Claude will rewrite these steps when that is built.
+
+**The new app holds your real training, and has backed it up since build 2**
+(whether all of the website's older history is in it is 7.5). A
 finished session can never be deleted, and it counts towards your records,
 the plan's week, XP and the streak. So do the test lists below during real
 training sessions, with weights you actually lift. For a quick check away
@@ -696,8 +746,10 @@ then tap **Finish** > **Discard workout**. Never **Finish and save** a test.
 
 - Press **▶** in Xcode with scheme **App** and your iPhone (6.6). This is
   quickest. It replaces the TestFlight copy until the next TestFlight build.
-- Or tell Claude the change is ready for the phone. It merges into `main`,
-  and TestFlight installs it about 20 to 40 minutes later.
+- Or a TestFlight build: Claude raises the build number on all four targets
+  and runs `npm run ios`, and you archive and upload by hand (7.3).
+  TestFlight installs it once Apple has processed it. Once Xcode Cloud
+  exists (7.4), a merge into `main` does all of this.
 
 ### 8.1 What Claude does
 
@@ -772,57 +824,74 @@ iPhone. **GymGo on the watch** means our app.
 
 - Writes GymGo for the watch in Swift, styled like GymGo: near-black, big
   chalk numbers, one blue highlight.
-- Phase 4: the watch shows the set in hand and your heart rate, and counts
-  the rest down, with one tap on the wrist at the end. Starting a session on
-  the phone opens GymGo on the watch.
-- Phase 5: you log sets on the watch, with the Digital Crown for the weight,
-  and the **Action button or a double tap to log the set**. The phone takes
-  every set in the next time you open it.
+- Phase 4: the watch runs the session. You log sets on it, with the Digital
+  Crown for the weight and Done, a double tap or the **Action button** to
+  log the set. It shows your heart rate, counts the rest down with one tap
+  on the wrist at the end, and records the workout to Health. Starting a
+  session on the phone opens GymGo on the watch. The phone takes every set
+  in the next time you open it.
+- Phase 5: while the watch logs, the phone is the companion: the session,
+  notes, swaps, readiness, and **Log on this phone** to take logging back. A
+  session can start on either device.
 
 ### 9.2 Add the watch target (You)
 
-- [ ] In Xcode: **File > New > Target…**
-- [ ] Choose the **watchOS** tab, then **App**, then **Next**.
-- [ ] **Product Name:** `GymGo`. **Team:** Liam Daly.
-- [ ] Choose **Watch App for Existing iOS App**, and check the pop-up under
+- [x] In Xcode: **File > New > Target…**
+- [x] Choose the **watchOS** tab, then **App**, then **Next**.
+- [x] **Product Name:** `GymGo`. **Team:** Liam Daly.
+- [x] Choose **Watch App for Existing iOS App**, and check the pop-up under
       it says **App**. Click **Finish**.
-- [ ] If asked to activate the new scheme, click **Activate**.
-- [ ] Xcode adds "Watch App" to the name, so the new target and its scheme
+- [x] If asked to activate the new scheme, click **Activate**.
+- [x] Xcode adds "Watch App" to the name, so the new target and its scheme
       are called **GymGo Watch App**. Click it under TARGETS > Signing &
       Capabilities, and check the Bundle Identifier is
       `com.liamdaly.gymgo.watchkitapp` and the team is Liam Daly.
-- [ ] Still on **GymGo Watch App**, click **General** and set **Minimum
+- [x] Still on **GymGo Watch App**, click **General** and set **Minimum
       Deployments** to watchOS **26.0**. Xcode picks watchOS 27 for a new
       target, and your watch on 26.6 would refuse to install it.
+
+- [x] Add the local package `ios/GymGoKit` to the target (General > Frameworks, Libraries, and Embedded Content > + > Add Other > Add Package Dependency > Add Local), product **GymGoWatchUI**. Done 14 October 2026.
 
 ### 9.3 Capabilities and Health wording (You)
 
 On the **GymGo Watch App** target, Signing & Capabilities:
 
-- [ ] **+ Capability** > **HealthKit**. Don't tick Clinical Health Records.
-- [ ] **+ Capability** > **Background Modes** > tick **Workout processing**,
+Done 14 October 2026. (Audio ended up in the watch's `UIBackgroundModes`,
+which Claude set in `GymGo-Watch-App-Info.plist` after build 5 was refused
+for having it under `WKBackgroundModes`.)
+
+- [x] **+ Capability** > **HealthKit**. Don't tick Clinical Health Records.
+- [x] **+ Capability** > **Background Modes** > tick **Workout processing**,
       and also tick **Audio** (needed for the tap on the wrist while your arm
       is down).
 
 On the **App** target, Signing & Capabilities:
 
-- [ ] **+ Capability** > **HealthKit**. Leave Clinical Health Records and
+- [x] **+ Capability** > **HealthKit**. Leave Clinical Health Records and
       Background Delivery unticked.
 
 The Health wording: iOS shows these sentences when GymGo asks to use Apple
 Health. On **both** the App and the GymGo Watch App targets, click the
 **Info** tab, hover over a row, click the small **+**, and add:
 
-- [ ] **Privacy - Health Share Usage Description:** `GymGo reads your body
+- [x] **Privacy - Health Share Usage Description:** `GymGo reads your body
       weight from Apple Health and your heart rate during a workout.`
-- [ ] **Privacy - Health Update Usage Description:** `GymGo saves your
+- [x] **Privacy - Health Update Usage Description:** `GymGo saves your
       finished workouts to Apple Health.`
 
 Claude can add the wording instead if you prefer. Ask it.
 
-- [ ] Tell Claude 9.2 and 9.3 are done.
+*21 October 2026: Claude changed the watch's two sentences in
+`GymGo-Watch-App-Info.plist` for readiness and effort (9.12). They now say
+GymGo reads last night's sleep, heart rate variability and resting heart
+rate, and saves how hard each workout felt. The App target's are unchanged.*
+
+- [x] Tell Claude 9.2 and 9.3 are done.
 
 ### 9.4 Run it on the watch (You)
+
+Optional: every watch build so far has been installed through TestFlight
+instead (9.6).
 
 - [ ] Connect the watch (Part 4.2). Keep the iPhone plugged in.
 - [ ] In the toolbar, choose the scheme **GymGo Watch App** and your watch as
@@ -835,9 +904,15 @@ Claude can add the wording instead if you prefer. Ask it.
 ### 9.5 The Action button and double tap (You)
 
 - [ ] On the watch: Settings > **Action Button** > **Action: Workout** >
-      **App: GymGo**. During a GymGo workout, pressing the Action button then
-      logs the set in hand. GymGo only appears in that list once Claude has
-      added it in Phase 5; if it isn't there, tell Claude.
+      **App: GymGo** > **First Press: Today's Session** (built in build 7;
+      do this once build 8 is installed). Choose Today's Session, not Open
+      App: with Open App a press only opens GymGo and nothing starts.
+      - With no workout running, a press starts today's session, if it is
+        due today.
+      - During a workout (Health must be recording), a press logs the set on
+        screen, skips a rest, or resumes a pause. It never finishes.
+      - **Action + side button together** pause and resume.
+      - If GymGo isn't in the list, tell Claude.
 - [ ] On the watch: Settings > **Gestures** > turn on **Double Tap**. Double
       tap works while GymGo is on screen. It does not work in Low Power Mode.
 
@@ -864,8 +939,9 @@ the iPhone back in, and try again.
 
 Phase 4:
 
-- [ ] Start a session on the phone: GymGo opens on the watch by itself.
-- [ ] Press Done on the phone, lock the phone and pocket it. The watch counts
+- [ ] Start a session on the phone: GymGo opens on the watch by itself and
+      runs the session; the phone shows **On your watch**, with no Done bar.
+- [ ] Log a set on the watch, lock the phone and pocket it. The watch counts
       the rest down, taps your wrist once at the end, and shows the next set.
 - [ ] That rest ends with **one** tap on the wrist, not a tap and a phone
       notification as well.
@@ -878,9 +954,290 @@ Phase 5:
       Use the Crown, Done, the Action button and a double tap.
 - [ ] Open the phone: every set is there, with the right times and records,
       and it backs up.
-- [ ] Log a set on the phone: the watch keeps up.
+- [ ] Tap **Log on this phone**: the watch shows **Logging on your iPhone**,
+      and **Log here instead** on the watch hands it back.
+
+### 9.8 Build 7: complications and the Lock Screen countdown (You)
+
+Done 14 October 2026:
+
+- [x] **File > New > Target… > watchOS > Widget Extension**, named `GymGo
+      Complications`, embedded in **GymGo Watch App**, with no configuration
+      intent. Xcode lists the target as **GymGo ComplicationsExtension**
+      (bundle ID `com.liamdaly.gymgo.watchkitapp.GymGo-Complications`).
+- [x] **File > New > Target… > iOS > Widget Extension**, named `GymGo Live
+      Activity`, with **Include Live Activity** ticked, embedded in **App**.
+      Xcode lists it as **GymGo Live ActivityExtension** (bundle ID
+      `com.liamdaly.gymgo.GymGo-Live-Activity`).
+- [x] The App Group `group.com.liamdaly.gymgo` on **GymGo Watch App** and
+      **GymGo Complications** (not on the Live Activity, which needs none).
+- [x] **GymGoKit** linked to **App**, **GymGo Complications** and **GymGo
+      Live Activity** (General > Frameworks and Libraries > +).
+- Claude then set every target to iOS / watchOS 26.0 (Xcode 27 picks 27.0,
+  too new for the devices) and the same build number, and replaced Xcode's
+  template files.
+
+### 9.9 Build 8: setup and the test list (You)
+
+Build 8 is build 7's features (uploaded 15 October 2026). Once it is
+installed:
+
+- [ ] The Action button: 9.5.
+- [ ] Long-press the watch face > **Edit** > swipe to the complications > tap
+      a slot > **GymGo**. GymGo also appears in the Smart Stack (turn the
+      Digital Crown up from the face).
+- [ ] Allow Live Activities on the iPhone if asked, and Health and
+      notifications on the watch.
+
+In the gym:
+
+- [ ] A press of the Action button starts today's session.
+- [ ] A press logs the set on screen, or skips a rest. "Logged · Undo" shows
+      for 5 seconds after every set.
+- [ ] Tap Undo within the 5 seconds: the set comes back to log again, and it
+      never shows on the phone.
+- [ ] Action + side pauses, and a press resumes, with a tap each time.
+- [ ] Pause during a rest and lower your wrist: the tap at the end of the
+      rest still comes.
+- [ ] Falling short of the rep range: the next set starts lighter, marked
+      "Lighter".
+- [ ] The set header reads "Set 1 of 4 · Go up"; tapping the exercise's name
+      shows last time.
+- [ ] On This session, tap another exercise to go there. In the exercise's
+      sheet, **Skip this set** and **Done with this lift**.
+- [ ] Lock the phone during a rest: the countdown is on the Lock Screen and
+      in the Dynamic Island. Start a session on the watch with the phone
+      locked: does the countdown appear by itself, or only once GymGo is
+      opened? Tell Claude which.
+- [ ] Keep the phone locked for a whole session: the Lock Screen countdown
+      updates after each set.
+- [ ] The watch face shows today's session, and the rest counting down
+      during a workout.
+- [ ] With the face dimmed (Always On, wrist down), the complication's
+      countdown still shows.
+- [ ] Finish on the watch with the phone in your bag: opening the phone shows
+      **Finished on your watch** on Today, and **See how it went** opens the
+      "Done." poster.
+- [ ] If the iPhone's Live Activity card pops up over GymGo on the watch:
+      the Watch app on the iPhone > **Smart Stack** > **Live Activities** >
+      turn off **Auto-Launch** for GymGo.
+
+### 9.10 Build 9: the black screen and the Pro tour (You)
+
+Build 9 fixes the black screen after unlocking mid-session and adds the Pro
+tour (uploaded 21 October 2026). It changes nothing on the watch. Install it
+from TestFlight. Once it is installed:
+
+- [ ] Open **Settings** (the gear on Today). Under **Mode**, tap **Pro**. If
+      you are already in Pro, tap **Beginner** first, then **Pro**.
+- [ ] The tour opens by itself: five cards, each replaying a moment of the
+      workout screen. Swipe or tap **Next**; on the last card, **Got it**
+      closes it.
+- [ ] Tap **Beginner** and then **Pro** again: the tour does not open a
+      second time. **How Pro works**, just under the Mode switch, plays it
+      whenever you want.
+
+In the gym:
+
+- [ ] Mid-session, with music playing, lock the phone for ten minutes or
+      more. Unlock it and log a set. GymGo may blink once as it reloads
+      itself, then shows the same set, and **Done** moves on as normal.
+- [ ] Do that a few times in the session: during a rest, and between
+      exercises. The black screen came from iOS clearing memory while the
+      phone was locked, which does not happen every time, so the test is
+      several sessions with no black screen.
+- [ ] If a black screen ever comes back, tell Claude how long the phone was
+      locked and what was on screen before.
+- [ ] If a screen saying **Something broke** ever shows, tap **Reload**, and
+      send Claude a screenshot: the small line under the button says what
+      went wrong.
+
+### 9.11 Training-day reminders: the test list (You)
+
+Training-day reminders came in build 10 (uploaded 21 October 2026). Install
+it from TestFlight. Once it is installed:
+
+- [ ] Open GymGo and tap the **gear** on Today to open **Settings**. Scroll
+      down to **Reminders**.
+- [ ] Switch on **Training-day reminders**. iOS asks whether **GymGo** may
+      send you notifications: tap **Allow**. The **Time** row appears,
+      showing **12:00**, with a **Streak nudge** switch under it (off).
+- [ ] To see one now: check that Today has a session up for today. Tap the
+      **Time**, set it to **two minutes from now**, and tap anywhere else
+      to close the picker. Then press the side button to lock the phone.
+- [ ] Within two minutes a notification arrives: the session's name and
+      **today** on the first line ("Push A today"), and the week, the number
+      of exercises and the minutes under it. If the session was missed on
+      its own day, it reads "…, moved from Monday" over "Still to do · …".
+      With the watch on your wrist and the phone locked, the watch shows
+      it too.
+- [ ] Tap the notification: GymGo opens on **Today**.
+- [ ] Set the time to two minutes from now again, then tap **Start** on
+      Today's session and lock the phone. No reminder comes: the session is
+      under way. Finish or discard that session as you like afterwards.
+- [ ] The watch: on a training day, set the time to five minutes from now,
+      lock the phone and put it away, and start today's session **on the
+      watch**. No reminder comes for today, and on the next training day the
+      reminder names the next session, even if you never opened GymGo on
+      the phone in between.
+- [ ] Set the time back to when you want it (**12:00** if unsure). From now
+      on a reminder comes on each day a session is due, and again each day a
+      missed one rolls forward.
+- [ ] The **Streak nudge** only comes when you have a streak going and the
+      week is short, on the last day the week can still be made. Switch it
+      on if you want it; it shows up in a real week, not on demand.
+- [ ] If you tapped **Don't Allow** by mistake: Settings shows **Notifications
+      are off for GymGo**. Open the iPhone's **Settings** app → **Notifications**
+      → **GymGo**, switch on **Allow Notifications**, come back to GymGo, and
+      switch **Training-day reminders** on again.
+- [ ] A Focus or Do Not Disturb holds reminders back like any app's. To
+      stop them, switch **Training-day reminders** off.
+
+### 9.12 Readiness before Start, and effort after it (You)
+
+Two of your picks, built 21 October 2026: Rough / OK / Good on the watch's
+Today page, with last night's sleep and heart figures under it, and Easy /
+Solid / Max on the Done page, saved to Apple Health. They came in build
+10. Once it is on your watch:
+
+Setting up (once):
+
+- [ ] Open GymGo on the watch. It asks for Health access again, for the new
+      things. Tap **Review**.
+- [ ] On **Write Access**, turn on **All Requested Data Below** (the list now
+      has **Workout Effort Score**), scroll down and tap **Next**.
+- [ ] On **Read Access**, turn on **All Requested Data Below** (it now has
+      **Sleep**, **Heart Rate Variability** and **Resting Heart Rate**),
+      scroll down and tap **Continue**.
+- [ ] Asked how much history to share, either is fine: **Past 30 Days** is
+      all GymGo uses. Tap **Done**.
+- [ ] If you said no to something by mistake: on the iPhone, **Settings** >
+      **Privacy & Security** > **Health** > **GymGo**, and turn it on there.
+
+Before a session (the Today page on the watch):
+
+- [ ] Under the session's name: **How's today?** with **Rough**, **OK** and
+      **Good**. Under them, last night: your sleep (hours:minutes), HRV and
+      resting heart rate, and your usual for each on the line below (your
+      average over the last 30 days).
+- [ ] Compare with the Health app on the iPhone: the sleep should match last
+      night's in **Health** > **Sleep**; HRV and resting heart rate should be
+      close to Health's (GymGo's HRV is the average of the readings taken
+      while you slept). Tell Claude if any is far off.
+- [ ] No figures at all? They need a night slept with the watch on and the
+      Health access above. If they never show, tell Claude.
+- [ ] Tap **Rough**: it turns blue, and the line above says **10% lighter
+      today**. Tap it again and it goes. Tap **OK** or **Good**: the line says
+      **As planned**.
+- [ ] Pick **Rough** and tap **Start**, then tap the exercise's name: the
+      reason ends "Scaled down 10% because you logged low readiness.", and
+      the weight on the set screen is about 10% under the one the reason
+      works from ("…at 80kg. Add 2.5kg" means 82.5kg on a normal day).
+- [ ] Open GymGo on the iPhone during that session: under **How's today?**,
+      **Rough** is pressed.
+- [ ] Pick **Rough**, then start with the Action button rather than the
+      screen: it starts on the lighter numbers too.
+- [ ] The next day nothing is picked: a pick is for the day it was made.
+
+After a session (the Done page on the watch):
+
+- [ ] Under the session's figures: **How hard was it?** with **Easy**,
+      **Solid** and **Max**. Tap one: it turns blue, and the line under it
+      reads **Saved to Health · effort 6** (Easy is 3, Solid 6, Max 9).
+- [ ] Tap a different one: the number in that line changes to match.
+- [ ] Tapping **Done** without rating is fine: nothing is saved.
+- [ ] On the iPhone, open **Fitness**, tap the session under **Workouts**, and
+      look for **Effort**. It should say the number you picked (Solid shows
+      as "6 Moderate"). Tell Claude what Fitness shows: how it shows an effort
+      from another app can only be seen on your phone.
+- [ ] If the line says **Effort not saved: turn on Workout Effort Score for
+      GymGo in Health**, turn it on (the iPhone path above). GymGo tries
+      again the next time you open it; you don't need to rate again. If it
+      says **Effort not saved yet**, it also tries again by itself: tell
+      Claude if that line stays.
+
+The rating stays in Apple Health only: it never goes to the phone or the
+backup, and it never changes a suggestion.
+
+### 9.13 Holiday mode: the test list (You)
+
+Holiday mode came in build 11 (uploaded 21 October 2026). Install it from
+TestFlight. Once it is installed:
+
+At home:
+
+- [ ] Open GymGo, tap **Plan**, scroll to **Holiday** and tap **Going away?**.
+- [ ] Set **First day away** to today and **Last day away** to a week from
+      now, then tap **Save holiday**. Plan says **On holiday until …**, and
+      the block's end date under its name moves a week later.
+- [ ] Tap **Today**. It says **On holiday** with the day you are back, and
+      has no Start button. On the calendar, the days away say **Away**.
+- [ ] On the watch, open GymGo. Its Today page says **On holiday** with the
+      day you are back, and has no Start. A press of the Action button starts
+      nothing.
+- [ ] If GymGo is on your watch face, the round complication shows a plane,
+      and the others say **On holiday**.
+- [ ] With reminders on (9.11): no reminder comes on a day away. Check this
+      on a real holiday rather than leaving the test one on overnight.
+- [ ] On Today, tap **End holiday early**. The next session is back. The
+      watch follows once the phone has sent it, which is when GymGo is open.
+      A holiday ended on the day it began leaves no trace: the block is
+      exactly as it was.
+- [ ] To plan one ahead: on Plan, tap **Going away?**, pick days later in the
+      month and tap **Save holiday**. Plan shows **Away …** with the dates;
+      **Remove holiday** takes it away again.
+
+After a real break of two weeks or more without training, holiday or not:
+
+- [ ] The first session back starts about 10% lighter. Tap an exercise's
+      reason: it ends "Back after N days, so 10% lighter to ease back in."
+- [ ] The session after that builds on your numbers from before the break.
+
+### 9.14 Reps in reserve on the watch: the test list (You)
+
+Your ask: after a lift's last set, the rest on the watch asks how many reps
+you had left. It came in build 12 (uploaded 24 October 2026). Install it from
+TestFlight; the watch app updates with it. Once it is on your watch:
+
+During a session (on the watch):
+
+- [ ] Log every set of your first lift. On the rest after the last set,
+      under the clock: **Reps left · <the lift>** and **0 1 2 3 4**.
+- [ ] Tap **2**: it turns blue. Tap **2** again: it goes. Tap **3**: blue.
+      Each chip should answer one quick tap; tell Claude if any needs two.
+- [ ] Let the rest run out, or tap **Skip**. The question goes with the rest.
+- [ ] On a lift whose last set you do not want to rate, ignore the chips:
+      nothing is recorded.
+- [ ] After a set you logged by mistake, tap **Undo** within 5 seconds: the
+      question goes with the set, and comes back when you log it again.
+- [ ] In a superset, after the round that finishes both lifts, it asks about
+      one, then the other. Your answer stays blue for a moment before the
+      second question comes up; tapping it again in that moment takes it back.
+- [ ] Not asked after an AMRAP set, a drop set, or a lift with only one
+      working set (a pyramid's top set): the app would not use the answer.
+- [ ] With a new record on that set, the screen still fits: **New record**,
+      the clock, the record line, the chips, what is next, and **Skip**.
+
+On the iPhone:
+
+- [ ] During the session, once that rest is over, open GymGo, tap the lift in
+      **This session**, then its last set: under **RIR** your number is
+      pressed. (A finished session's page does not show RIR.)
+- [ ] Next time you train that lift, if every set hit the top of the range
+      and you answered **3** or **4**, the plan line says "You logged 3 left
+      in the tank, so this is a double jump." If you answered **0**, it holds
+      the weight: "The last set went to failure, so own this weight before
+      adding."
+
+The answer goes to the phone and the backup, as an RIR typed on the phone
+would. The Easy / Solid / Max rating on the Done page is separate and stays
+in Apple Health only (9.12).
 
 ## Part 10: Phase 6, Apple Health
+
+*Not built yet. The watch saves its own workouts to Health (Part 9); the
+phone neither reads from Health nor saves to it. A workout logged only on the
+phone is not saved to Health, and body weight is not read.*
 
 ### 10.1 What Claude does
 
@@ -918,7 +1275,9 @@ Run this short list on a new build before taking it to the gym. Do it in an
 empty workout that you end with **Finish** > **Discard workout**:
 
 - [ ] Cold start in aeroplane mode, and log a set.
-- [ ] A rest that ends with the phone locked: it buzzes.
+- [ ] A rest logged on the watch ends with one tap on the wrist. (A rest
+      logged on the phone gives no alert while the phone is locked: that is
+      Part 8's phone-only fallback, not built yet.)
 - [ ] A few sets logged on the watch with the phone in a bag, then the phone
       opened: they are all there.
 - [ ] Close the app mid-rest and reopen: the rest is still counting.
@@ -939,6 +1298,10 @@ empty workout that you end with **Finish** > **Discard workout**:
 | A watch install hangs | Quit Xcode, restart both devices, plug the iPhone in, try again. Or install through TestFlight |
 | The devices vanished from Device Hub after an iOS update | Pair them again. Every OS update needs it |
 | Upload fails with "PLA Update available" | Accept the agreement (2.4), wait a few minutes, try again |
+| Upload refused: "Invalid Info.plist value … WKBackgroundModes" (ITMS-90362) | Build 5 hit this: `audio` belongs under `UIBackgroundModes` in the watch's Info.plist. Give Claude the logs; it fixes it and raises the build number |
+| Upload refused: "Invalid Siri Support … cannot contain 'apple'" (ITMS-90626) | Build 7 hit this: no App Intent title, description or phrase may say "Apple". Give Claude the message; it fixes it and raises the build number |
+| An upload was refused and you try again | Claude raises the build number on every target first, so the retry cannot clash with the refused one |
+| The Action button does nothing during a workout | Settings > Action Button > First Press must be **Today's Session**, not Open App, and Health must be recording (9.5) |
 | A build says "Missing Compliance" in TestFlight | Click Manage, answer that the app only uses standard encryption (HTTPS). Claude's setting stops this happening again |
 | App Store Connect says the name is taken | Try a variant. The home-screen name stays GymGo |
 | GymGo isn't listed in TestFlight | Open Apple's invitation email on the iPhone and tap View in TestFlight. Check TestFlight is signed in with the same Apple account |
@@ -946,7 +1309,8 @@ empty workout that you end with **Finish** > **Discard workout**:
 | An Xcode Cloud build fails at the TestFlight step with a build number error | Raise the next build number (7.4) and start the build again |
 | TestFlight says the build expired | Start a build in Xcode Cloud (Manual Start). The weekly build should prevent this |
 | Xcode 27.2 or later shows a project format option | Leave it on the classic format. The JSON one breaks Capacitor |
-| One unit test fails just after midnight | A clock quirk Phase 0 fixes. Until then, run it again after 1am |
+| `test:rewards` fails between 21:00 and 07:00 | A known bug in the test (the Night owl and Early bird badges change the XP it expects), not in the app. `docs/backlog.md` has the workaround |
+| No tap at the end of a rest with your wrist down | Health is off for GymGo and a Focus or Do Not Disturb is on: the fallback notification is not Time Sensitive, so the Focus silences it. Turn Health on for GymGo, or the Focus off |
 | Teleport fails | See 3.2 |
 | You typed a command into the Claude window by mistake | Claude reads it as a message. Say "ignore that", and use a second Terminal window (3.4) |
 | The app opens empty after an iOS update or with a full phone | Settings > Backup, sign in: it restores. Or accept the app's offer to restore its own snapshot |
@@ -960,7 +1324,7 @@ empty workout that you end with **Finish** > **Discard workout**:
 | **Xcode** | Apple's app for building iPhone and watch apps. Claude drives it from the command line; you use its windows for a few one-off settings. |
 | **Device Hub** | Xcode 27's window for your simulators and real devices. Xcode > Open Developer Tool > Device Hub. |
 | **Project** | The Xcode file that describes the app: `ios/App/App.xcodeproj`. |
-| **Target** | One thing the project builds. GymGo will have three: the iPhone app (App), GymGo Watch App, and the widget extension for the Lock Screen countdown. |
+| **Target** | One thing the project builds. GymGo has four: the iPhone app (**App**), **GymGo Watch App**, and two widget extensions Xcode lists as **GymGo ComplicationsExtension** (the watch face) and **GymGo Live ActivityExtension** (the Lock Screen countdown). |
 | **Scheme** | Which target the Run button runs. Picked on the left of the toolbar's middle section. |
 | **Bundle ID** | The app's permanent name inside Apple's systems, like `com.liamdaly.gymgo`. Fixed for good after the first upload. |
 | **Team** | Your Apple Developer account, as Xcode sees it. Every target is signed by your team. |
@@ -969,12 +1333,12 @@ empty workout that you end with **Finish** > **Discard workout**:
 | **Minimum Deployments** | The oldest iOS or watchOS a target will install on. For GymGo it is 26.0 everywhere. |
 | **Simulator** | A pretend iPhone or watch on the Mac. Good for most checks; Health and the phone-to-watch link need the real devices. |
 | **Developer Mode** | A switch on the iPhone and the watch that lets them run apps straight from Xcode. |
-| **Branch** | A named line of work in git. `main` is what goes to your phone; Claude works on `dev`. |
+| **Branch** | A named line of work in git. Claude works on `dev`, and builds are archived from `dev` until Xcode Cloud builds `main` (7.4). `dev` goes into `main` only when you say so. |
 | **Terminal** | The Mac app for typing commands. Cmd + Space, type Terminal, Enter. |
 | **Capacitor** | The tool that puts the existing web app inside a real iPhone app. |
 | **Web view** | The part of the iPhone app that shows the web app. It uses the same engine as Safari. |
 | **Plugin** | A small piece of Swift that lets the web app use something only an app can (vibration, files, the watch, Health). |
-| **App Group** | A folder shared by the iPhone app and its Lock Screen widget. It does not reach the watch, which is a separate device. |
+| **App Group** | A folder shared by the watch app and its complications (`group.com.liamdaly.gymgo`). The iPhone app and the Live Activity do not use one. |
 | **Archive** | A finished build, ready to send to Apple. |
 | **App Store Connect** | Apple's website where the app's record and TestFlight live. Nothing there is public unless you submit it for review, which you never will. |
 | **TestFlight** | Apple's app for installing test builds. You are the only tester. Each build lasts 90 days. |

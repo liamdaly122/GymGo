@@ -1,0 +1,2690 @@
+[
+  {
+    "name": "today's session: a straight lift and a superset",
+    "snapshot": {
+      "version": 1,
+      "workoutId": "00000000-0000-4000-8000-000000000001",
+      "title": "Push A",
+      "startedAt": "2026-10-14T17:05:00.000Z",
+      "sentAt": "2026-10-14T17:05:00.000Z",
+      "stations": [
+        {
+          "name": "Barbell Bench Press",
+          "outline": "Barbell · 4 × 6–10",
+          "exerciseIds": [
+            "ex-bench"
+          ]
+        },
+        {
+          "name": "Cable Crossover + Side Lateral Raise",
+          "outline": "Superset · Cable + Dumbbell",
+          "exerciseIds": [
+            "ex-fly",
+            "ex-raise"
+          ]
+        }
+      ],
+      "sets": [
+        {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "exerciseId": "ex-bench",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000002",
+          "station": 0,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 1 of 4",
+          "weight": 82.5,
+          "reps": 8,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 150,
+          "upNext": {
+            "name": "Barbell Bench Press",
+            "detail": "Set 2 of 4 · 82.5 × 8"
+          },
+          "rough": {
+            "weight": 72.5,
+            "reps": 8,
+            "upNext": {
+              "name": "Barbell Bench Press",
+              "detail": "Set 2 of 4 · 72.5 × 8"
+            }
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000004",
+          "exerciseId": "ex-bench",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000002",
+          "station": 0,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 2 of 4",
+          "weight": 82.5,
+          "reps": 8,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 150,
+          "upNext": {
+            "name": "Barbell Bench Press",
+            "detail": "Set 3 of 4 · 82.5 × 8"
+          },
+          "rough": {
+            "weight": 72.5,
+            "reps": 8,
+            "upNext": {
+              "name": "Barbell Bench Press",
+              "detail": "Set 3 of 4 · 72.5 × 8"
+            }
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000005",
+          "exerciseId": "ex-bench",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000002",
+          "station": 0,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 3 of 4",
+          "weight": 82.5,
+          "reps": 8,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 150,
+          "upNext": {
+            "name": "Barbell Bench Press",
+            "detail": "Set 4 of 4 · 82.5 × 8"
+          },
+          "rough": {
+            "weight": 72.5,
+            "reps": 8,
+            "upNext": {
+              "name": "Barbell Bench Press",
+              "detail": "Set 4 of 4 · 72.5 × 8"
+            }
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000006",
+          "exerciseId": "ex-bench",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000002",
+          "station": 0,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 4 of 4",
+          "weight": 82.5,
+          "reps": 8,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 150,
+          "upNext": {
+            "name": "Cable Crossover + Side Lateral Raise",
+            "detail": "Superset · Cable + Dumbbell"
+          },
+          "rough": {
+            "weight": 72.5,
+            "reps": 8,
+            "upNext": {
+              "name": "Cable Crossover + Side Lateral Raise",
+              "detail": "Superset · Cable + Dumbbell"
+            }
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000008",
+          "exerciseId": "ex-fly",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000007",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 1 of 4",
+          "weight": 25,
+          "reps": 12,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": null,
+          "upNext": {
+            "name": "Side Lateral Raise",
+            "detail": "Set 1 of 4"
+          },
+          "rough": {
+            "weight": 20,
+            "reps": 12,
+            "upNext": {
+              "name": "Side Lateral Raise",
+              "detail": "Set 1 of 4"
+            }
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000013",
+          "exerciseId": "ex-raise",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000012",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 1 of 4",
+          "weight": null,
+          "reps": null,
+          "source": "none",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 75,
+          "upNext": {
+            "name": "Cable Crossover",
+            "detail": "Set 2 of 4 · 25 × 12"
+          },
+          "rough": {
+            "weight": null,
+            "reps": null,
+            "upNext": {
+              "name": "Cable Crossover",
+              "detail": "Set 2 of 4 · 20 × 12"
+            }
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000009",
+          "exerciseId": "ex-fly",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000007",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 2 of 4",
+          "weight": 25,
+          "reps": 12,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": null,
+          "upNext": {
+            "name": "Side Lateral Raise",
+            "detail": "Set 2 of 4"
+          },
+          "rough": {
+            "weight": 20,
+            "reps": 12,
+            "upNext": {
+              "name": "Side Lateral Raise",
+              "detail": "Set 2 of 4"
+            }
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000014",
+          "exerciseId": "ex-raise",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000012",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 2 of 4",
+          "weight": null,
+          "reps": null,
+          "source": "none",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 75,
+          "upNext": {
+            "name": "Cable Crossover",
+            "detail": "Set 3 of 4 · 25 × 12"
+          },
+          "rough": {
+            "weight": null,
+            "reps": null,
+            "upNext": {
+              "name": "Cable Crossover",
+              "detail": "Set 3 of 4 · 20 × 12"
+            }
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "exerciseId": "ex-fly",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000007",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 3 of 4",
+          "weight": 25,
+          "reps": 12,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": null,
+          "upNext": {
+            "name": "Side Lateral Raise",
+            "detail": "Set 3 of 4"
+          },
+          "rough": {
+            "weight": 20,
+            "reps": 12,
+            "upNext": {
+              "name": "Side Lateral Raise",
+              "detail": "Set 3 of 4"
+            }
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000015",
+          "exerciseId": "ex-raise",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000012",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 3 of 4",
+          "weight": null,
+          "reps": null,
+          "source": "none",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 75,
+          "upNext": {
+            "name": "Cable Crossover",
+            "detail": "Set 4 of 4 · 25 × 12"
+          },
+          "rough": {
+            "weight": null,
+            "reps": null,
+            "upNext": {
+              "name": "Cable Crossover",
+              "detail": "Set 4 of 4 · 20 × 12"
+            }
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000011",
+          "exerciseId": "ex-fly",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000007",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 4 of 4",
+          "weight": 25,
+          "reps": 12,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": null,
+          "upNext": {
+            "name": "Side Lateral Raise",
+            "detail": "Set 4 of 4"
+          },
+          "rough": {
+            "weight": 20,
+            "reps": 12,
+            "upNext": {
+              "name": "Side Lateral Raise",
+              "detail": "Set 4 of 4"
+            }
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000016",
+          "exerciseId": "ex-raise",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000012",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 4 of 4",
+          "weight": null,
+          "reps": null,
+          "source": "none",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 75,
+          "upNext": {
+            "name": "Finish",
+            "detail": "Last set done"
+          }
+        }
+      ],
+      "lifts": {
+        "ex-bench": {
+          "name": "Barbell Bench Press",
+          "unit": "kg",
+          "ladder": [
+            20,
+            22.5,
+            25,
+            27.5,
+            30,
+            32.5,
+            35,
+            37.5,
+            40,
+            42.5,
+            45,
+            47.5,
+            50,
+            52.5,
+            55,
+            57.5,
+            60,
+            62.5,
+            65,
+            67.5,
+            70,
+            72.5,
+            75,
+            77.5,
+            80,
+            82.5,
+            85,
+            87.5,
+            90,
+            92.5,
+            95,
+            97.5,
+            100,
+            102.5,
+            105,
+            107.5,
+            110,
+            112.5,
+            115,
+            117.5,
+            120,
+            122.5
+          ],
+          "setupNote": "Bench at 3, feet flat",
+          "priorMarks": {
+            "weight": 80,
+            "e1rm": 101.3,
+            "unloadedReps": 0
+          },
+          "doneToday": [],
+          "loading": {
+            "mode": "barbell",
+            "barWeight": 20,
+            "plates": [
+              25,
+              20,
+              15,
+              10,
+              5,
+              2.5,
+              1.25
+            ]
+          },
+          "plan": {
+            "kind": "add_weight",
+            "verb": "Go up",
+            "reason": "You hit 10 on every set at 80kg. Add 2.5kg."
+          },
+          "lastTime": {
+            "day": "2026-10-07",
+            "top": {
+              "weight": 80,
+              "reps": 10
+            },
+            "sets": [
+              {
+                "weight": 80,
+                "reps": 10
+              },
+              {
+                "weight": 80,
+                "reps": 10
+              },
+              {
+                "weight": 80,
+                "reps": 10
+              }
+            ]
+          },
+          "repLow": 6,
+          "roughPlan": {
+            "kind": "add_weight",
+            "verb": "Go up",
+            "reason": "You hit 10 on every set at 80kg. Add 2.5kg. Scaled down 10% because you logged low readiness."
+          }
+        },
+        "ex-fly": {
+          "name": "Cable Crossover",
+          "unit": "kg",
+          "ladder": [
+            0,
+            5,
+            10,
+            15,
+            20,
+            25,
+            30,
+            35,
+            40,
+            45,
+            50,
+            55,
+            60,
+            65
+          ],
+          "setupNote": null,
+          "priorMarks": null,
+          "doneToday": [],
+          "loading": {
+            "mode": "fixed_step",
+            "step": 5
+          },
+          "plan": {
+            "kind": "add_reps",
+            "verb": "More reps",
+            "reason": "Last time 25kg × 11. Go for 12."
+          },
+          "lastTime": null,
+          "repLow": 10,
+          "roughPlan": {
+            "kind": "add_reps",
+            "verb": "More reps",
+            "reason": "Last time 25kg × 11. Go for 12. Scaled down 10% because you logged low readiness."
+          }
+        },
+        "ex-raise": {
+          "name": "Side Lateral Raise",
+          "unit": "kg each",
+          "ladder": [
+            0,
+            2.5,
+            5,
+            7.5,
+            10,
+            12.5,
+            15,
+            17.5,
+            20,
+            22.5,
+            25,
+            27.5,
+            30,
+            32.5,
+            35,
+            37.5,
+            40,
+            42.5,
+            45,
+            47.5,
+            50,
+            52.5,
+            55,
+            57.5,
+            60
+          ],
+          "setupNote": null,
+          "priorMarks": null,
+          "doneToday": [],
+          "loading": {
+            "mode": "fixed_step",
+            "step": 2.5
+          },
+          "plan": null,
+          "lastTime": null,
+          "repLow": 12
+        }
+      }
+    },
+    "rough": {
+      "version": 1,
+      "workoutId": "00000000-0000-4000-8000-000000000001",
+      "title": "Push A",
+      "startedAt": "2026-10-14T17:05:00.000Z",
+      "sentAt": "2026-10-14T17:05:00.000Z",
+      "stations": [
+        {
+          "name": "Barbell Bench Press",
+          "outline": "Barbell · 4 × 6–10",
+          "exerciseIds": [
+            "ex-bench"
+          ]
+        },
+        {
+          "name": "Cable Crossover + Side Lateral Raise",
+          "outline": "Superset · Cable + Dumbbell",
+          "exerciseIds": [
+            "ex-fly",
+            "ex-raise"
+          ]
+        }
+      ],
+      "sets": [
+        {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "exerciseId": "ex-bench",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000002",
+          "station": 0,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 1 of 4",
+          "weight": 72.5,
+          "reps": 8,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 150,
+          "upNext": {
+            "name": "Barbell Bench Press",
+            "detail": "Set 2 of 4 · 72.5 × 8"
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000004",
+          "exerciseId": "ex-bench",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000002",
+          "station": 0,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 2 of 4",
+          "weight": 72.5,
+          "reps": 8,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 150,
+          "upNext": {
+            "name": "Barbell Bench Press",
+            "detail": "Set 3 of 4 · 72.5 × 8"
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000005",
+          "exerciseId": "ex-bench",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000002",
+          "station": 0,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 3 of 4",
+          "weight": 72.5,
+          "reps": 8,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 150,
+          "upNext": {
+            "name": "Barbell Bench Press",
+            "detail": "Set 4 of 4 · 72.5 × 8"
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000006",
+          "exerciseId": "ex-bench",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000002",
+          "station": 0,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 4 of 4",
+          "weight": 72.5,
+          "reps": 8,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 150,
+          "upNext": {
+            "name": "Cable Crossover + Side Lateral Raise",
+            "detail": "Superset · Cable + Dumbbell"
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000008",
+          "exerciseId": "ex-fly",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000007",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 1 of 4",
+          "weight": 20,
+          "reps": 12,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": null,
+          "upNext": {
+            "name": "Side Lateral Raise",
+            "detail": "Set 1 of 4"
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000013",
+          "exerciseId": "ex-raise",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000012",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 1 of 4",
+          "weight": null,
+          "reps": null,
+          "source": "none",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 75,
+          "upNext": {
+            "name": "Cable Crossover",
+            "detail": "Set 2 of 4 · 20 × 12"
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000009",
+          "exerciseId": "ex-fly",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000007",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 2 of 4",
+          "weight": 20,
+          "reps": 12,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": null,
+          "upNext": {
+            "name": "Side Lateral Raise",
+            "detail": "Set 2 of 4"
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000014",
+          "exerciseId": "ex-raise",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000012",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 2 of 4",
+          "weight": null,
+          "reps": null,
+          "source": "none",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 75,
+          "upNext": {
+            "name": "Cable Crossover",
+            "detail": "Set 3 of 4 · 20 × 12"
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "exerciseId": "ex-fly",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000007",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 3 of 4",
+          "weight": 20,
+          "reps": 12,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": null,
+          "upNext": {
+            "name": "Side Lateral Raise",
+            "detail": "Set 3 of 4"
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000015",
+          "exerciseId": "ex-raise",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000012",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 3 of 4",
+          "weight": null,
+          "reps": null,
+          "source": "none",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 75,
+          "upNext": {
+            "name": "Cable Crossover",
+            "detail": "Set 4 of 4 · 20 × 12"
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000011",
+          "exerciseId": "ex-fly",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000007",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 4 of 4",
+          "weight": 20,
+          "reps": 12,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": null,
+          "upNext": {
+            "name": "Side Lateral Raise",
+            "detail": "Set 4 of 4"
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000016",
+          "exerciseId": "ex-raise",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000012",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 4 of 4",
+          "weight": null,
+          "reps": null,
+          "source": "none",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 75,
+          "upNext": {
+            "name": "Finish",
+            "detail": "Last set done"
+          }
+        }
+      ],
+      "lifts": {
+        "ex-bench": {
+          "name": "Barbell Bench Press",
+          "unit": "kg",
+          "ladder": [
+            20,
+            22.5,
+            25,
+            27.5,
+            30,
+            32.5,
+            35,
+            37.5,
+            40,
+            42.5,
+            45,
+            47.5,
+            50,
+            52.5,
+            55,
+            57.5,
+            60,
+            62.5,
+            65,
+            67.5,
+            70,
+            72.5,
+            75,
+            77.5,
+            80,
+            82.5,
+            85,
+            87.5,
+            90,
+            92.5,
+            95,
+            97.5,
+            100,
+            102.5,
+            105,
+            107.5,
+            110,
+            112.5,
+            115,
+            117.5,
+            120,
+            122.5
+          ],
+          "setupNote": "Bench at 3, feet flat",
+          "priorMarks": {
+            "weight": 80,
+            "e1rm": 101.3,
+            "unloadedReps": 0
+          },
+          "doneToday": [],
+          "loading": {
+            "mode": "barbell",
+            "barWeight": 20,
+            "plates": [
+              25,
+              20,
+              15,
+              10,
+              5,
+              2.5,
+              1.25
+            ]
+          },
+          "plan": {
+            "kind": "add_weight",
+            "verb": "Go up",
+            "reason": "You hit 10 on every set at 80kg. Add 2.5kg. Scaled down 10% because you logged low readiness."
+          },
+          "lastTime": {
+            "day": "2026-10-07",
+            "top": {
+              "weight": 80,
+              "reps": 10
+            },
+            "sets": [
+              {
+                "weight": 80,
+                "reps": 10
+              },
+              {
+                "weight": 80,
+                "reps": 10
+              },
+              {
+                "weight": 80,
+                "reps": 10
+              }
+            ]
+          },
+          "repLow": 6
+        },
+        "ex-fly": {
+          "name": "Cable Crossover",
+          "unit": "kg",
+          "ladder": [
+            0,
+            5,
+            10,
+            15,
+            20,
+            25,
+            30,
+            35,
+            40,
+            45,
+            50,
+            55,
+            60,
+            65
+          ],
+          "setupNote": null,
+          "priorMarks": null,
+          "doneToday": [],
+          "loading": {
+            "mode": "fixed_step",
+            "step": 5
+          },
+          "plan": {
+            "kind": "add_reps",
+            "verb": "More reps",
+            "reason": "Last time 25kg × 11. Go for 12. Scaled down 10% because you logged low readiness."
+          },
+          "lastTime": null,
+          "repLow": 10
+        },
+        "ex-raise": {
+          "name": "Side Lateral Raise",
+          "unit": "kg each",
+          "ladder": [
+            0,
+            2.5,
+            5,
+            7.5,
+            10,
+            12.5,
+            15,
+            17.5,
+            20,
+            22.5,
+            25,
+            27.5,
+            30,
+            32.5,
+            35,
+            37.5,
+            40,
+            42.5,
+            45,
+            47.5,
+            50,
+            52.5,
+            55,
+            57.5,
+            60
+          ],
+          "setupNote": null,
+          "priorMarks": null,
+          "doneToday": [],
+          "loading": {
+            "mode": "fixed_step",
+            "step": 2.5
+          },
+          "plan": null,
+          "lastTime": null,
+          "repLow": 12
+        }
+      }
+    },
+    "plain": {
+      "version": 1,
+      "workoutId": "00000000-0000-4000-8000-000000000001",
+      "title": "Push A",
+      "startedAt": "2026-10-14T17:05:00.000Z",
+      "sentAt": "2026-10-14T17:05:00.000Z",
+      "stations": [
+        {
+          "name": "Barbell Bench Press",
+          "outline": "Barbell · 4 × 6–10",
+          "exerciseIds": [
+            "ex-bench"
+          ]
+        },
+        {
+          "name": "Cable Crossover + Side Lateral Raise",
+          "outline": "Superset · Cable + Dumbbell",
+          "exerciseIds": [
+            "ex-fly",
+            "ex-raise"
+          ]
+        }
+      ],
+      "sets": [
+        {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "exerciseId": "ex-bench",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000002",
+          "station": 0,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 1 of 4",
+          "weight": 82.5,
+          "reps": 8,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 150,
+          "upNext": {
+            "name": "Barbell Bench Press",
+            "detail": "Set 2 of 4 · 82.5 × 8"
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000004",
+          "exerciseId": "ex-bench",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000002",
+          "station": 0,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 2 of 4",
+          "weight": 82.5,
+          "reps": 8,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 150,
+          "upNext": {
+            "name": "Barbell Bench Press",
+            "detail": "Set 3 of 4 · 82.5 × 8"
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000005",
+          "exerciseId": "ex-bench",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000002",
+          "station": 0,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 3 of 4",
+          "weight": 82.5,
+          "reps": 8,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 150,
+          "upNext": {
+            "name": "Barbell Bench Press",
+            "detail": "Set 4 of 4 · 82.5 × 8"
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000006",
+          "exerciseId": "ex-bench",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000002",
+          "station": 0,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 4 of 4",
+          "weight": 82.5,
+          "reps": 8,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 150,
+          "upNext": {
+            "name": "Cable Crossover + Side Lateral Raise",
+            "detail": "Superset · Cable + Dumbbell"
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000008",
+          "exerciseId": "ex-fly",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000007",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 1 of 4",
+          "weight": 25,
+          "reps": 12,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": null,
+          "upNext": {
+            "name": "Side Lateral Raise",
+            "detail": "Set 1 of 4"
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000013",
+          "exerciseId": "ex-raise",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000012",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 1 of 4",
+          "weight": null,
+          "reps": null,
+          "source": "none",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 75,
+          "upNext": {
+            "name": "Cable Crossover",
+            "detail": "Set 2 of 4 · 25 × 12"
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000009",
+          "exerciseId": "ex-fly",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000007",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 2 of 4",
+          "weight": 25,
+          "reps": 12,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": null,
+          "upNext": {
+            "name": "Side Lateral Raise",
+            "detail": "Set 2 of 4"
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000014",
+          "exerciseId": "ex-raise",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000012",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 2 of 4",
+          "weight": null,
+          "reps": null,
+          "source": "none",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 75,
+          "upNext": {
+            "name": "Cable Crossover",
+            "detail": "Set 3 of 4 · 25 × 12"
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "exerciseId": "ex-fly",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000007",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 3 of 4",
+          "weight": 25,
+          "reps": 12,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": null,
+          "upNext": {
+            "name": "Side Lateral Raise",
+            "detail": "Set 3 of 4"
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000015",
+          "exerciseId": "ex-raise",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000012",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 3 of 4",
+          "weight": null,
+          "reps": null,
+          "source": "none",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 75,
+          "upNext": {
+            "name": "Cable Crossover",
+            "detail": "Set 4 of 4 · 25 × 12"
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000011",
+          "exerciseId": "ex-fly",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000007",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 4 of 4",
+          "weight": 25,
+          "reps": 12,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": null,
+          "upNext": {
+            "name": "Side Lateral Raise",
+            "detail": "Set 4 of 4"
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000016",
+          "exerciseId": "ex-raise",
+          "workoutExerciseId": "00000000-0000-4000-8000-000000000012",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 4 of 4",
+          "weight": null,
+          "reps": null,
+          "source": "none",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 75,
+          "upNext": {
+            "name": "Finish",
+            "detail": "Last set done"
+          }
+        }
+      ],
+      "lifts": {
+        "ex-bench": {
+          "name": "Barbell Bench Press",
+          "unit": "kg",
+          "ladder": [
+            20,
+            22.5,
+            25,
+            27.5,
+            30,
+            32.5,
+            35,
+            37.5,
+            40,
+            42.5,
+            45,
+            47.5,
+            50,
+            52.5,
+            55,
+            57.5,
+            60,
+            62.5,
+            65,
+            67.5,
+            70,
+            72.5,
+            75,
+            77.5,
+            80,
+            82.5,
+            85,
+            87.5,
+            90,
+            92.5,
+            95,
+            97.5,
+            100,
+            102.5,
+            105,
+            107.5,
+            110,
+            112.5,
+            115,
+            117.5,
+            120,
+            122.5
+          ],
+          "setupNote": "Bench at 3, feet flat",
+          "priorMarks": {
+            "weight": 80,
+            "e1rm": 101.3,
+            "unloadedReps": 0
+          },
+          "doneToday": [],
+          "loading": {
+            "mode": "barbell",
+            "barWeight": 20,
+            "plates": [
+              25,
+              20,
+              15,
+              10,
+              5,
+              2.5,
+              1.25
+            ]
+          },
+          "plan": {
+            "kind": "add_weight",
+            "verb": "Go up",
+            "reason": "You hit 10 on every set at 80kg. Add 2.5kg."
+          },
+          "lastTime": {
+            "day": "2026-10-07",
+            "top": {
+              "weight": 80,
+              "reps": 10
+            },
+            "sets": [
+              {
+                "weight": 80,
+                "reps": 10
+              },
+              {
+                "weight": 80,
+                "reps": 10
+              },
+              {
+                "weight": 80,
+                "reps": 10
+              }
+            ]
+          },
+          "repLow": 6
+        },
+        "ex-fly": {
+          "name": "Cable Crossover",
+          "unit": "kg",
+          "ladder": [
+            0,
+            5,
+            10,
+            15,
+            20,
+            25,
+            30,
+            35,
+            40,
+            45,
+            50,
+            55,
+            60,
+            65
+          ],
+          "setupNote": null,
+          "priorMarks": null,
+          "doneToday": [],
+          "loading": {
+            "mode": "fixed_step",
+            "step": 5
+          },
+          "plan": {
+            "kind": "add_reps",
+            "verb": "More reps",
+            "reason": "Last time 25kg × 11. Go for 12."
+          },
+          "lastTime": null,
+          "repLow": 10
+        },
+        "ex-raise": {
+          "name": "Side Lateral Raise",
+          "unit": "kg each",
+          "ladder": [
+            0,
+            2.5,
+            5,
+            7.5,
+            10,
+            12.5,
+            15,
+            17.5,
+            20,
+            22.5,
+            25,
+            27.5,
+            30,
+            32.5,
+            35,
+            37.5,
+            40,
+            42.5,
+            45,
+            47.5,
+            50,
+            52.5,
+            55,
+            57.5,
+            60
+          ],
+          "setupNote": null,
+          "priorMarks": null,
+          "doneToday": [],
+          "loading": {
+            "mode": "fixed_step",
+            "step": 2.5
+          },
+          "plan": null,
+          "lastTime": null,
+          "repLow": 12
+        }
+      }
+    }
+  },
+  {
+    "name": "a reverse pyramid, a cable row and unloaded pull-ups",
+    "snapshot": {
+      "version": 1,
+      "workoutId": "w-pyramid",
+      "title": "Pull A",
+      "startedAt": "2026-10-14T17:05:00.000Z",
+      "sentAt": "2026-10-14T17:05:00.000Z",
+      "stations": [
+        {
+          "name": "Lift a",
+          "outline": "Barbell · 3 × 5",
+          "exerciseIds": [
+            "ex-a"
+          ]
+        },
+        {
+          "name": "Lift b",
+          "outline": "Cable · 3 × 10",
+          "exerciseIds": [
+            "ex-b"
+          ]
+        },
+        {
+          "name": "Pull-up",
+          "outline": "Bodyweight · 3 sets",
+          "exerciseIds": [
+            "ex-c"
+          ]
+        }
+      ],
+      "sets": [
+        {
+          "id": "a-s0",
+          "exerciseId": "ex-a",
+          "workoutExerciseId": "a",
+          "station": 0,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 1 of 3",
+          "weight": 100,
+          "reps": 5,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 150,
+          "upNext": {
+            "name": "Lift a",
+            "detail": "Set 2 of 3 · Back-off · 90 × 7"
+          },
+          "rough": {
+            "weight": 90,
+            "reps": 5,
+            "upNext": {
+              "name": "Lift a",
+              "detail": "Set 2 of 3 · Back-off · 80 × 7"
+            }
+          }
+        },
+        {
+          "id": "a-s1",
+          "exerciseId": "ex-a",
+          "workoutExerciseId": "a",
+          "station": 0,
+          "type": "back_off",
+          "parentSetId": null,
+          "label": "Set 2 of 3 · Back-off",
+          "weight": 90,
+          "reps": 7,
+          "source": "scheme",
+          "carries": false,
+          "scheme": {
+            "stepsFromTop": 1,
+            "topSetId": "a-s0"
+          },
+          "restAfter": 150,
+          "upNext": {
+            "name": "Lift a",
+            "detail": "Set 3 of 3 · Back-off · 80 × 9"
+          },
+          "rough": {
+            "weight": 80,
+            "reps": 7,
+            "upNext": {
+              "name": "Lift a",
+              "detail": "Set 3 of 3 · Back-off · 70 × 9"
+            }
+          }
+        },
+        {
+          "id": "a-s2",
+          "exerciseId": "ex-a",
+          "workoutExerciseId": "a",
+          "station": 0,
+          "type": "back_off",
+          "parentSetId": null,
+          "label": "Set 3 of 3 · Back-off",
+          "weight": 80,
+          "reps": 9,
+          "source": "scheme",
+          "carries": false,
+          "scheme": {
+            "stepsFromTop": 2,
+            "topSetId": "a-s0"
+          },
+          "restAfter": 150,
+          "upNext": {
+            "name": "Lift b",
+            "detail": "Cable · 3 × 10"
+          },
+          "rough": {
+            "weight": 70,
+            "reps": 9,
+            "upNext": {
+              "name": "Lift b",
+              "detail": "Cable · 3 × 10"
+            }
+          }
+        },
+        {
+          "id": "b-s0",
+          "exerciseId": "ex-b",
+          "workoutExerciseId": "b",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 1 of 3",
+          "weight": 60,
+          "reps": 10,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 120,
+          "upNext": {
+            "name": "Lift b",
+            "detail": "Set 2 of 3 · 60 × 10"
+          },
+          "rough": {
+            "weight": 50,
+            "reps": 10,
+            "upNext": {
+              "name": "Lift b",
+              "detail": "Set 2 of 3 · 50 × 10"
+            }
+          }
+        },
+        {
+          "id": "b-s1",
+          "exerciseId": "ex-b",
+          "workoutExerciseId": "b",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 2 of 3",
+          "weight": 60,
+          "reps": 10,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 120,
+          "upNext": {
+            "name": "Lift b",
+            "detail": "Set 3 of 3 · 60 × 10"
+          },
+          "rough": {
+            "weight": 50,
+            "reps": 10,
+            "upNext": {
+              "name": "Lift b",
+              "detail": "Set 3 of 3 · 50 × 10"
+            }
+          }
+        },
+        {
+          "id": "b-s2",
+          "exerciseId": "ex-b",
+          "workoutExerciseId": "b",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 3 of 3",
+          "weight": 60,
+          "reps": 10,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 120,
+          "upNext": {
+            "name": "Pull-up",
+            "detail": "Bodyweight · 3 sets"
+          },
+          "rough": {
+            "weight": 50,
+            "reps": 10,
+            "upNext": {
+              "name": "Pull-up",
+              "detail": "Bodyweight · 3 sets"
+            }
+          }
+        },
+        {
+          "id": "c-s0",
+          "exerciseId": "ex-c",
+          "workoutExerciseId": "c",
+          "station": 2,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 1 of 3",
+          "weight": 0,
+          "reps": null,
+          "source": "none",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 150,
+          "upNext": {
+            "name": "Pull-up",
+            "detail": "Set 2 of 3"
+          }
+        },
+        {
+          "id": "c-s1",
+          "exerciseId": "ex-c",
+          "workoutExerciseId": "c",
+          "station": 2,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 2 of 3",
+          "weight": 0,
+          "reps": null,
+          "source": "none",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 150,
+          "upNext": {
+            "name": "Pull-up",
+            "detail": "Set 3 of 3"
+          }
+        },
+        {
+          "id": "c-s2",
+          "exerciseId": "ex-c",
+          "workoutExerciseId": "c",
+          "station": 2,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 3 of 3",
+          "weight": 0,
+          "reps": null,
+          "source": "none",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 150,
+          "upNext": {
+            "name": "Finish",
+            "detail": "Last set done"
+          }
+        }
+      ],
+      "lifts": {
+        "ex-a": {
+          "name": "Lift a",
+          "unit": "kg",
+          "ladder": [
+            20,
+            22.5,
+            25,
+            27.5,
+            30,
+            32.5,
+            35,
+            37.5,
+            40,
+            42.5,
+            45,
+            47.5,
+            50,
+            52.5,
+            55,
+            57.5,
+            60,
+            62.5,
+            65,
+            67.5,
+            70,
+            72.5,
+            75,
+            77.5,
+            80,
+            82.5,
+            85,
+            87.5,
+            90,
+            92.5,
+            95,
+            97.5,
+            100,
+            102.5,
+            105,
+            107.5,
+            110,
+            112.5,
+            115,
+            117.5,
+            120,
+            122.5,
+            125,
+            127.5,
+            130,
+            132.5,
+            135,
+            137.5,
+            140,
+            142.5,
+            145,
+            147.5,
+            150
+          ],
+          "setupNote": null,
+          "priorMarks": {
+            "weight": 100,
+            "e1rm": 116.7,
+            "unloadedReps": 0
+          },
+          "doneToday": [],
+          "loading": {
+            "mode": "barbell",
+            "barWeight": 20,
+            "plates": [
+              25,
+              20,
+              15,
+              10,
+              5,
+              2.5,
+              1.25
+            ]
+          },
+          "plan": {
+            "kind": "add_weight",
+            "verb": "Go up",
+            "reason": "You hit 5 on every set at 97.5kg. Add 2.5kg."
+          },
+          "lastTime": null,
+          "repLow": null,
+          "roughPlan": {
+            "kind": "add_weight",
+            "verb": "Go up",
+            "reason": "You hit 5 on every set at 97.5kg. Add 2.5kg. Scaled down 10% because you logged low readiness."
+          }
+        },
+        "ex-b": {
+          "name": "Lift b",
+          "unit": "kg",
+          "ladder": [
+            0,
+            5,
+            10,
+            15,
+            20,
+            25,
+            30,
+            35,
+            40,
+            45,
+            50,
+            55,
+            60,
+            65,
+            70,
+            75,
+            80,
+            85,
+            90,
+            95,
+            100,
+            105,
+            110,
+            115,
+            120,
+            125,
+            130,
+            135,
+            140,
+            145,
+            150
+          ],
+          "setupNote": null,
+          "priorMarks": {
+            "weight": 100,
+            "e1rm": 116.7,
+            "unloadedReps": 0
+          },
+          "doneToday": [],
+          "loading": {
+            "mode": "fixed_step",
+            "step": 5
+          },
+          "plan": {
+            "kind": "add_reps",
+            "verb": "More reps",
+            "reason": "Last time 60kg × 9. Go for 10."
+          },
+          "lastTime": null,
+          "repLow": null,
+          "roughPlan": {
+            "kind": "add_reps",
+            "verb": "More reps",
+            "reason": "Last time 60kg × 9. Go for 10. Scaled down 10% because you logged low readiness."
+          }
+        },
+        "ex-c": {
+          "name": "Pull-up",
+          "unit": "kg added",
+          "ladder": [
+            0,
+            1.25,
+            2.5,
+            3.75,
+            5,
+            6.25,
+            7.5,
+            8.75,
+            10,
+            11.25,
+            12.5,
+            13.75,
+            15,
+            16.25,
+            17.5,
+            18.75,
+            20,
+            21.25,
+            22.5,
+            23.75,
+            25,
+            26.25,
+            27.5,
+            28.75,
+            30,
+            31.25,
+            32.5,
+            33.75,
+            35,
+            36.25,
+            37.5,
+            38.75,
+            40,
+            41.25,
+            42.5,
+            43.75,
+            45,
+            46.25,
+            47.5,
+            48.75,
+            50,
+            51.25,
+            52.5,
+            53.75,
+            55,
+            56.25,
+            57.5,
+            58.75,
+            60
+          ],
+          "setupNote": null,
+          "priorMarks": null,
+          "doneToday": [],
+          "loading": {
+            "mode": "free"
+          },
+          "plan": null,
+          "lastTime": null,
+          "repLow": null
+        }
+      }
+    },
+    "rough": {
+      "version": 1,
+      "workoutId": "w-pyramid",
+      "title": "Pull A",
+      "startedAt": "2026-10-14T17:05:00.000Z",
+      "sentAt": "2026-10-14T17:05:00.000Z",
+      "stations": [
+        {
+          "name": "Lift a",
+          "outline": "Barbell · 3 × 5",
+          "exerciseIds": [
+            "ex-a"
+          ]
+        },
+        {
+          "name": "Lift b",
+          "outline": "Cable · 3 × 10",
+          "exerciseIds": [
+            "ex-b"
+          ]
+        },
+        {
+          "name": "Pull-up",
+          "outline": "Bodyweight · 3 sets",
+          "exerciseIds": [
+            "ex-c"
+          ]
+        }
+      ],
+      "sets": [
+        {
+          "id": "a-s0",
+          "exerciseId": "ex-a",
+          "workoutExerciseId": "a",
+          "station": 0,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 1 of 3",
+          "weight": 90,
+          "reps": 5,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 150,
+          "upNext": {
+            "name": "Lift a",
+            "detail": "Set 2 of 3 · Back-off · 80 × 7"
+          }
+        },
+        {
+          "id": "a-s1",
+          "exerciseId": "ex-a",
+          "workoutExerciseId": "a",
+          "station": 0,
+          "type": "back_off",
+          "parentSetId": null,
+          "label": "Set 2 of 3 · Back-off",
+          "weight": 80,
+          "reps": 7,
+          "source": "scheme",
+          "carries": false,
+          "scheme": {
+            "stepsFromTop": 1,
+            "topSetId": "a-s0"
+          },
+          "restAfter": 150,
+          "upNext": {
+            "name": "Lift a",
+            "detail": "Set 3 of 3 · Back-off · 70 × 9"
+          }
+        },
+        {
+          "id": "a-s2",
+          "exerciseId": "ex-a",
+          "workoutExerciseId": "a",
+          "station": 0,
+          "type": "back_off",
+          "parentSetId": null,
+          "label": "Set 3 of 3 · Back-off",
+          "weight": 70,
+          "reps": 9,
+          "source": "scheme",
+          "carries": false,
+          "scheme": {
+            "stepsFromTop": 2,
+            "topSetId": "a-s0"
+          },
+          "restAfter": 150,
+          "upNext": {
+            "name": "Lift b",
+            "detail": "Cable · 3 × 10"
+          }
+        },
+        {
+          "id": "b-s0",
+          "exerciseId": "ex-b",
+          "workoutExerciseId": "b",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 1 of 3",
+          "weight": 50,
+          "reps": 10,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 120,
+          "upNext": {
+            "name": "Lift b",
+            "detail": "Set 2 of 3 · 50 × 10"
+          }
+        },
+        {
+          "id": "b-s1",
+          "exerciseId": "ex-b",
+          "workoutExerciseId": "b",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 2 of 3",
+          "weight": 50,
+          "reps": 10,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 120,
+          "upNext": {
+            "name": "Lift b",
+            "detail": "Set 3 of 3 · 50 × 10"
+          }
+        },
+        {
+          "id": "b-s2",
+          "exerciseId": "ex-b",
+          "workoutExerciseId": "b",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 3 of 3",
+          "weight": 50,
+          "reps": 10,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 120,
+          "upNext": {
+            "name": "Pull-up",
+            "detail": "Bodyweight · 3 sets"
+          }
+        },
+        {
+          "id": "c-s0",
+          "exerciseId": "ex-c",
+          "workoutExerciseId": "c",
+          "station": 2,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 1 of 3",
+          "weight": 0,
+          "reps": null,
+          "source": "none",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 150,
+          "upNext": {
+            "name": "Pull-up",
+            "detail": "Set 2 of 3"
+          }
+        },
+        {
+          "id": "c-s1",
+          "exerciseId": "ex-c",
+          "workoutExerciseId": "c",
+          "station": 2,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 2 of 3",
+          "weight": 0,
+          "reps": null,
+          "source": "none",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 150,
+          "upNext": {
+            "name": "Pull-up",
+            "detail": "Set 3 of 3"
+          }
+        },
+        {
+          "id": "c-s2",
+          "exerciseId": "ex-c",
+          "workoutExerciseId": "c",
+          "station": 2,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 3 of 3",
+          "weight": 0,
+          "reps": null,
+          "source": "none",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 150,
+          "upNext": {
+            "name": "Finish",
+            "detail": "Last set done"
+          }
+        }
+      ],
+      "lifts": {
+        "ex-a": {
+          "name": "Lift a",
+          "unit": "kg",
+          "ladder": [
+            20,
+            22.5,
+            25,
+            27.5,
+            30,
+            32.5,
+            35,
+            37.5,
+            40,
+            42.5,
+            45,
+            47.5,
+            50,
+            52.5,
+            55,
+            57.5,
+            60,
+            62.5,
+            65,
+            67.5,
+            70,
+            72.5,
+            75,
+            77.5,
+            80,
+            82.5,
+            85,
+            87.5,
+            90,
+            92.5,
+            95,
+            97.5,
+            100,
+            102.5,
+            105,
+            107.5,
+            110,
+            112.5,
+            115,
+            117.5,
+            120,
+            122.5,
+            125,
+            127.5,
+            130,
+            132.5,
+            135,
+            137.5,
+            140,
+            142.5,
+            145,
+            147.5,
+            150
+          ],
+          "setupNote": null,
+          "priorMarks": {
+            "weight": 100,
+            "e1rm": 116.7,
+            "unloadedReps": 0
+          },
+          "doneToday": [],
+          "loading": {
+            "mode": "barbell",
+            "barWeight": 20,
+            "plates": [
+              25,
+              20,
+              15,
+              10,
+              5,
+              2.5,
+              1.25
+            ]
+          },
+          "plan": {
+            "kind": "add_weight",
+            "verb": "Go up",
+            "reason": "You hit 5 on every set at 97.5kg. Add 2.5kg. Scaled down 10% because you logged low readiness."
+          },
+          "lastTime": null,
+          "repLow": null
+        },
+        "ex-b": {
+          "name": "Lift b",
+          "unit": "kg",
+          "ladder": [
+            0,
+            5,
+            10,
+            15,
+            20,
+            25,
+            30,
+            35,
+            40,
+            45,
+            50,
+            55,
+            60,
+            65,
+            70,
+            75,
+            80,
+            85,
+            90,
+            95,
+            100,
+            105,
+            110,
+            115,
+            120,
+            125,
+            130,
+            135,
+            140,
+            145,
+            150
+          ],
+          "setupNote": null,
+          "priorMarks": {
+            "weight": 100,
+            "e1rm": 116.7,
+            "unloadedReps": 0
+          },
+          "doneToday": [],
+          "loading": {
+            "mode": "fixed_step",
+            "step": 5
+          },
+          "plan": {
+            "kind": "add_reps",
+            "verb": "More reps",
+            "reason": "Last time 60kg × 9. Go for 10. Scaled down 10% because you logged low readiness."
+          },
+          "lastTime": null,
+          "repLow": null
+        },
+        "ex-c": {
+          "name": "Pull-up",
+          "unit": "kg added",
+          "ladder": [
+            0,
+            1.25,
+            2.5,
+            3.75,
+            5,
+            6.25,
+            7.5,
+            8.75,
+            10,
+            11.25,
+            12.5,
+            13.75,
+            15,
+            16.25,
+            17.5,
+            18.75,
+            20,
+            21.25,
+            22.5,
+            23.75,
+            25,
+            26.25,
+            27.5,
+            28.75,
+            30,
+            31.25,
+            32.5,
+            33.75,
+            35,
+            36.25,
+            37.5,
+            38.75,
+            40,
+            41.25,
+            42.5,
+            43.75,
+            45,
+            46.25,
+            47.5,
+            48.75,
+            50,
+            51.25,
+            52.5,
+            53.75,
+            55,
+            56.25,
+            57.5,
+            58.75,
+            60
+          ],
+          "setupNote": null,
+          "priorMarks": null,
+          "doneToday": [],
+          "loading": {
+            "mode": "free"
+          },
+          "plan": null,
+          "lastTime": null,
+          "repLow": null
+        }
+      }
+    },
+    "plain": {
+      "version": 1,
+      "workoutId": "w-pyramid",
+      "title": "Pull A",
+      "startedAt": "2026-10-14T17:05:00.000Z",
+      "sentAt": "2026-10-14T17:05:00.000Z",
+      "stations": [
+        {
+          "name": "Lift a",
+          "outline": "Barbell · 3 × 5",
+          "exerciseIds": [
+            "ex-a"
+          ]
+        },
+        {
+          "name": "Lift b",
+          "outline": "Cable · 3 × 10",
+          "exerciseIds": [
+            "ex-b"
+          ]
+        },
+        {
+          "name": "Pull-up",
+          "outline": "Bodyweight · 3 sets",
+          "exerciseIds": [
+            "ex-c"
+          ]
+        }
+      ],
+      "sets": [
+        {
+          "id": "a-s0",
+          "exerciseId": "ex-a",
+          "workoutExerciseId": "a",
+          "station": 0,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 1 of 3",
+          "weight": 100,
+          "reps": 5,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 150,
+          "upNext": {
+            "name": "Lift a",
+            "detail": "Set 2 of 3 · Back-off · 90 × 7"
+          }
+        },
+        {
+          "id": "a-s1",
+          "exerciseId": "ex-a",
+          "workoutExerciseId": "a",
+          "station": 0,
+          "type": "back_off",
+          "parentSetId": null,
+          "label": "Set 2 of 3 · Back-off",
+          "weight": 90,
+          "reps": 7,
+          "source": "scheme",
+          "carries": false,
+          "scheme": {
+            "stepsFromTop": 1,
+            "topSetId": "a-s0"
+          },
+          "restAfter": 150,
+          "upNext": {
+            "name": "Lift a",
+            "detail": "Set 3 of 3 · Back-off · 80 × 9"
+          }
+        },
+        {
+          "id": "a-s2",
+          "exerciseId": "ex-a",
+          "workoutExerciseId": "a",
+          "station": 0,
+          "type": "back_off",
+          "parentSetId": null,
+          "label": "Set 3 of 3 · Back-off",
+          "weight": 80,
+          "reps": 9,
+          "source": "scheme",
+          "carries": false,
+          "scheme": {
+            "stepsFromTop": 2,
+            "topSetId": "a-s0"
+          },
+          "restAfter": 150,
+          "upNext": {
+            "name": "Lift b",
+            "detail": "Cable · 3 × 10"
+          }
+        },
+        {
+          "id": "b-s0",
+          "exerciseId": "ex-b",
+          "workoutExerciseId": "b",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 1 of 3",
+          "weight": 60,
+          "reps": 10,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 120,
+          "upNext": {
+            "name": "Lift b",
+            "detail": "Set 2 of 3 · 60 × 10"
+          }
+        },
+        {
+          "id": "b-s1",
+          "exerciseId": "ex-b",
+          "workoutExerciseId": "b",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 2 of 3",
+          "weight": 60,
+          "reps": 10,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 120,
+          "upNext": {
+            "name": "Lift b",
+            "detail": "Set 3 of 3 · 60 × 10"
+          }
+        },
+        {
+          "id": "b-s2",
+          "exerciseId": "ex-b",
+          "workoutExerciseId": "b",
+          "station": 1,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 3 of 3",
+          "weight": 60,
+          "reps": 10,
+          "source": "suggestion",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 120,
+          "upNext": {
+            "name": "Pull-up",
+            "detail": "Bodyweight · 3 sets"
+          }
+        },
+        {
+          "id": "c-s0",
+          "exerciseId": "ex-c",
+          "workoutExerciseId": "c",
+          "station": 2,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 1 of 3",
+          "weight": 0,
+          "reps": null,
+          "source": "none",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 150,
+          "upNext": {
+            "name": "Pull-up",
+            "detail": "Set 2 of 3"
+          }
+        },
+        {
+          "id": "c-s1",
+          "exerciseId": "ex-c",
+          "workoutExerciseId": "c",
+          "station": 2,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 2 of 3",
+          "weight": 0,
+          "reps": null,
+          "source": "none",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 150,
+          "upNext": {
+            "name": "Pull-up",
+            "detail": "Set 3 of 3"
+          }
+        },
+        {
+          "id": "c-s2",
+          "exerciseId": "ex-c",
+          "workoutExerciseId": "c",
+          "station": 2,
+          "type": "working",
+          "parentSetId": null,
+          "label": "Set 3 of 3",
+          "weight": 0,
+          "reps": null,
+          "source": "none",
+          "carries": true,
+          "scheme": null,
+          "restAfter": 150,
+          "upNext": {
+            "name": "Finish",
+            "detail": "Last set done"
+          }
+        }
+      ],
+      "lifts": {
+        "ex-a": {
+          "name": "Lift a",
+          "unit": "kg",
+          "ladder": [
+            20,
+            22.5,
+            25,
+            27.5,
+            30,
+            32.5,
+            35,
+            37.5,
+            40,
+            42.5,
+            45,
+            47.5,
+            50,
+            52.5,
+            55,
+            57.5,
+            60,
+            62.5,
+            65,
+            67.5,
+            70,
+            72.5,
+            75,
+            77.5,
+            80,
+            82.5,
+            85,
+            87.5,
+            90,
+            92.5,
+            95,
+            97.5,
+            100,
+            102.5,
+            105,
+            107.5,
+            110,
+            112.5,
+            115,
+            117.5,
+            120,
+            122.5,
+            125,
+            127.5,
+            130,
+            132.5,
+            135,
+            137.5,
+            140,
+            142.5,
+            145,
+            147.5,
+            150
+          ],
+          "setupNote": null,
+          "priorMarks": {
+            "weight": 100,
+            "e1rm": 116.7,
+            "unloadedReps": 0
+          },
+          "doneToday": [],
+          "loading": {
+            "mode": "barbell",
+            "barWeight": 20,
+            "plates": [
+              25,
+              20,
+              15,
+              10,
+              5,
+              2.5,
+              1.25
+            ]
+          },
+          "plan": {
+            "kind": "add_weight",
+            "verb": "Go up",
+            "reason": "You hit 5 on every set at 97.5kg. Add 2.5kg."
+          },
+          "lastTime": null,
+          "repLow": null
+        },
+        "ex-b": {
+          "name": "Lift b",
+          "unit": "kg",
+          "ladder": [
+            0,
+            5,
+            10,
+            15,
+            20,
+            25,
+            30,
+            35,
+            40,
+            45,
+            50,
+            55,
+            60,
+            65,
+            70,
+            75,
+            80,
+            85,
+            90,
+            95,
+            100,
+            105,
+            110,
+            115,
+            120,
+            125,
+            130,
+            135,
+            140,
+            145,
+            150
+          ],
+          "setupNote": null,
+          "priorMarks": {
+            "weight": 100,
+            "e1rm": 116.7,
+            "unloadedReps": 0
+          },
+          "doneToday": [],
+          "loading": {
+            "mode": "fixed_step",
+            "step": 5
+          },
+          "plan": {
+            "kind": "add_reps",
+            "verb": "More reps",
+            "reason": "Last time 60kg × 9. Go for 10."
+          },
+          "lastTime": null,
+          "repLow": null
+        },
+        "ex-c": {
+          "name": "Pull-up",
+          "unit": "kg added",
+          "ladder": [
+            0,
+            1.25,
+            2.5,
+            3.75,
+            5,
+            6.25,
+            7.5,
+            8.75,
+            10,
+            11.25,
+            12.5,
+            13.75,
+            15,
+            16.25,
+            17.5,
+            18.75,
+            20,
+            21.25,
+            22.5,
+            23.75,
+            25,
+            26.25,
+            27.5,
+            28.75,
+            30,
+            31.25,
+            32.5,
+            33.75,
+            35,
+            36.25,
+            37.5,
+            38.75,
+            40,
+            41.25,
+            42.5,
+            43.75,
+            45,
+            46.25,
+            47.5,
+            48.75,
+            50,
+            51.25,
+            52.5,
+            53.75,
+            55,
+            56.25,
+            57.5,
+            58.75,
+            60
+          ],
+          "setupNote": null,
+          "priorMarks": null,
+          "doneToday": [],
+          "loading": {
+            "mode": "free"
+          },
+          "plan": null,
+          "lastTime": null,
+          "repLow": null
+        }
+      }
+    }
+  }
+]

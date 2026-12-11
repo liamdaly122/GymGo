@@ -58,6 +58,17 @@ Every chart, PR and progression suggestion reads from the **workout** tables,
 never from the routine tables. If this gets collapsed into one table to save
 effort, the history becomes worthless.
 
+Two writes reach a finished workout, and only two, both for what the watch
+did before a Finish on the phone that reached the phone after it:
+- `reviveTidiedSet` puts back a set logged on the wrist. Only a set that
+  Finish itself tidied away (its `deleted_at` equals `finished_at`), never
+  completed, logged before that Finish. Without it, a set in transit when the
+  phone's Finish landed was lost.
+- `rateSetFromWatch` writes the reps in reserve answered on the wrist after
+  a lift's last set (see "Reps in reserve on the wrist"). Only the `rir` of a
+  set done and live, answered before that Finish; never the numbers or the
+  tick.
+
 ### 3. Child set counting
 
 A child set is any set with a non-null `parent_set_id` — drop set continuations,
@@ -227,7 +238,46 @@ The iPhone app is this web app, unchanged, inside Capacitor. It runs the same
 React code and the same Dexie database, so it is identical because it is the
 same code. The plan, the phases and the decisions are in
 `docs/native-roadmap.md`; the step-by-step for the Mac and the devices is
-`docs/ios-guide.md`.
+`docs/ios-guide.md`. **Where the work stands, the builds sent to TestFlight
+and what is next: the roadmap's first section, "Where things stand".** Keep
+it current when a build ships or a phase moves.
+
+**Shipping a build** (Liam archives and uploads from `dev`; Claude prepares
+it; `main` moves only when Liam says so):
+- The project has four targets, by Xcode's names: **App**
+  (`com.liamdaly.gymgo`), **GymGo Watch App**
+  (`com.liamdaly.gymgo.watchkitapp`), **GymGo ComplicationsExtension**
+  (folder `ios/App/GymGo Complications`,
+  `com.liamdaly.gymgo.watchkitapp.GymGo-Complications`, inside the watch
+  app) and **GymGo Live ActivityExtension** (folder `ios/App/GymGo Live
+  Activity`, `com.liamdaly.gymgo.GymGo-Live-Activity`, inside App).
+  HealthKit is on App and the watch app; the App Group
+  `group.com.liamdaly.gymgo` is on the watch app and the complications only.
+  Each target has a Debug and a Release configuration. Raise
+  `CURRENT_PROJECT_VERSION` in **all eight** together: an embedded app or
+  extension must match its app's build number. Every target stays at iOS /
+  watchOS **26.0**; Xcode gives a new target 27.0, too new for the devices.
+- Before handing over, in order: `npm run typecheck`; `npm test`; `npm run
+  fixtures:watch`, after which `git status` must show no change; every
+  browser suite (see "Testing"); `cd ios/GymGoKit && swift test`; then `npm
+  run ios` and, from the repo root, `xcodebuild -project
+  ios/App/App.xcodeproj -scheme App -destination 'generic/platform=iOS
+  Simulator' CODE_SIGNING_ALLOWED=NO build`, which builds the watch app and
+  both extensions too, and the same with `-configuration Release
+  -destination 'generic/platform=iOS'` as the device check. The watch's
+  screens alone: `cd ios/GymGoKit && xcodebuild -scheme GymGoWatchUI
+  -destination 'generic/platform=watchOS Simulator' build`.
+- Run `npm run ios` immediately before Liam archives, and before any Xcode
+  build: `ios/App/App/public` is gitignored, so Xcode bundles whatever was
+  last synced (build 1 shipped a stale bundle with no Supabase keys). Liam's
+  clicks are the guide's 7.3: scheme App, Any iOS Device, Product > Archive,
+  Distribute App > TestFlight Internal Only.
+- App Store Connect has refused two uploads: `audio` under the watch's
+  `WKBackgroundModes` (it belongs under `UIBackgroundModes`; build 5) and the
+  word "Apple" in an App Intent's description (build 7). After a refusal, fix
+  it and raise the build number again before the retry.
+- After an upload, record the build in the roadmap's table and give Liam the
+  device test list for it (the guide's Part 9).
 
 - **Two builds from one source.** `npm run build:ios` is `vite build --mode
   ios`, which leaves out the PWA plugin: WKWebView does not run a service
@@ -267,6 +317,8 @@ what they always did. Nothing outside `src/platform/` may import
 - An export is written to the app's cache and offered through the share sheet
   (`files.ts`), because an anchor download does nothing in a web view.
   Closing the sheet is "cancelled", not an error, and gets no message.
+- Training-day reminders are local notifications (`notifications.ts`, through
+  `@capacitor/local-notifications`); see "Training-day reminders".
 - `@capacitor/keyboard` is deliberately left out: it hides the bar above the
   keyboard by default, and that bar holds the Done key the number pads need.
 
@@ -277,7 +329,10 @@ the one place the app is weaker by default:
 1. The Supabase backup, unchanged: a wiped app restores on the next sign-in.
 2. **A snapshot on the phone itself** (`snapshots.ts`): the same JSON as
    "Export everything", written into the app's Documents folder after every
-   Finish and once a day, the newest seven kept. iOS does not reclaim those
+   Finish and once a day, the newest seven kept. One written within a
+   minute of the last replaces it (`snapshotsReplacedBy`), so a Finish and
+   the late sets from the watch after it leave one copy rather than pushing
+   older restore points out. iOS does not reclaim those
    files, they go into the phone's iCloud backup, and they show in Files
    under On My iPhone → GymGo. Nothing is written while there is nothing of
    the lifter's own to keep (`hasUserData`), or a fresh install would offer
@@ -290,13 +345,233 @@ the one place the app is weaker by default:
    never offered back.
 
 The small localStorage keys that matter are **mirrored into UserDefaults**
-(`durable.ts`): the once-per-phone flags, the plan builder's choices and the
-backup ledger, copied back at launch before anything reads them. The once
+(`durable.ts`): the once-per-phone flags, the plan builder's choices, the
+reminder choices and the backup ledger, copied back at launch before anything
+reads them. The once
 flags matter most: with localStorage cleared and the database intact,
 `clearGeneratedRests` would run a second time and could clear a rest typed by
 hand. The Supabase session lives in UserDefaults inside the app, so a
 reclaimed web view does not sign the backup out. The running rest
 (`gymgo.rest`) stays where it is: it is throwaway by design.
+
+**A locked phone can take the database away mid-session.** WebKit keeps
+IndexedDB in a helper process, and iOS may end it while the app is
+suspended. On unlock Dexie reconnects by itself, but its live queries do not
+come through: a read in flight never answers, which left the workout screen
+on "Loading…" over black, and the reads that had answered stop following
+writes, so Done saved the set and nothing on screen moved. The owner had to
+close the app to get back in. Now:
+- `onConnectionLost` (`src/db/connection.ts`) hears the browser end the
+  connection: IndexedDB's `close` event, which an app closing its own never
+  fires, so a wipe, an import or a version change cannot set it off.
+- `reloadToRecover` (`src/lib/recover.ts`) then reloads the page, which is
+  WebKit's own advice and loses nothing: the sets are in the database, the
+  screen is in the hash, and a running rest comes back from localStorage.
+- Never twice within ten seconds, or failing storage would reload on a loop.
+  `Recovery` (`src/components/Recovery.tsx`) shows a Reload button instead,
+  and catches any error a screen throws, because the app has no address bar
+  to reload from and a thrown error used to leave a dead black page.
+- `test:resume` ends the storage process of Playwright's WebKit, the
+  iPhone's engine, mid-session, and expects the app back working by itself.
+- A killed page process is Capacitor's to handle, and it reloads the web
+  view (`webViewWebContentProcessDidTerminate`).
+
+## The Apple Watch runs the session; the phone is the companion
+
+The watch app is native SwiftUI. Its logic and screens live in a Swift
+package, `ios/GymGoKit` (`GymGoKit`: the contract types, the session model,
+the whole watch state as a pure value type, the cue table, the glance and
+`TodayCard`, the Pause rules, `HealthWorkout`, `FreshIds`, readiness and
+last night's figures (`Readiness.swift`), the effort rating (`Effort.swift`),
+and the Live Activity's `LiveSession` and `GymGoSessionAttributes`; `GymGoWatchUI`: the
+screens, the HealthKit controller, haptics and the WatchConnectivity link).
+The watch target (`ios/App/GymGo Watch App`) is a thin shell around
+`GymGoWatchUI`; App and both extensions link `GymGoKit` itself.
+`cd ios/GymGoKit && swift test` runs its tests on the Mac. `npm run
+fonts:watch` rebuilds the watch's TrueType fonts from `@fontsource` into
+`GymGoWatchUI/Fonts`; re-run it after a font update.
+
+**The contract is `docs/watch-protocol.md`**, with the shapes in
+`src/domain/watchProtocol.ts` and, field for field, `GymGoKit/Protocol.swift`.
+Read it before changing anything on either side of the link. In short:
+- the phone sends one context (the live workout, the watch's home pages with a
+  ready session to start on the wrist, workouts closed on the phone, its claim
+  on logging, its settings) as the application context, whole, every time;
+- the watch sends events (start, set, a lift's reps in reserve, skip, finish
+  carrying its unconfirmed sets and answers, discard), applied once each by
+  ID and acknowledged only when applied or skipped for good, and state
+  reports (newest `seq` wins);
+- iOS freezes the phone's JavaScript while it is locked, so native code
+  (`ios/App/App/WatchLink.swift`) files the watch's events in an inbox and the
+  web app drains it (`src/platform/watch.ts`) on launch, on resume, when
+  something lands, and always before Finish.
+
+**The watch walks a list the phone worked out** (`buildWatchSnapshot` in
+`src/domain/watch.ts`) and keeps exactly six rules of its own, each a port
+of one TypeScript function with a fixture file:
+- carry forward, with its step-down (`carryForward`, `carry.json`);
+- the back-off target (`schemeTarget`, `scheme.json`), which never replaces
+  a number typed on the phone where the list marks the set `typed`;
+- the record check (`setBreaksRecord`, `records.json`);
+- where the session goes after a station tapped or skipped on the wrist
+  (`nextStation`, `stations.json`);
+- how Up next words the set that follows once the wrist has left the list's
+  order (`upNextFor`, `upnext.json`);
+- when to ask how many reps were left (`asksForRir`, `rir.json`).
+
+`npm run fixtures:watch` writes them, Vitest fails if they fall behind, and
+the Swift tests run the ports over the same cases and decode the snapshot,
+context, event and state fixtures. Another rule on the watch needs a fixture
+too, or it does not go in. The plan's verb and reason, last time (its day
+and best working set), the bottom of the range and AMRAP all come in the
+list, so the watch never re-derives the engine's choices or the
+previous-performance rule.
+
+**A session started on the watch is replayed exactly.** The phone lays out
+the next session without writing it (`planRoutineStart` →
+`layoutFromRoutine` in `src/domain/startLayout.ts`) with real random UUIDs;
+the watch echoes the layout back in its start event, and `replayWatchStart`
+writes those rows, filed under the block slot only if it is still the one
+`planSlot` gives. `startWorkoutFromRoutine` is the same plan-then-persist
+path, so a tap and a wrist start produce the same rows. After a Discard on
+the wrist the watch may start the same offer again under workout, exercise
+and set IDs it mints itself (`FreshIds.swift`), so a row ID added to the
+layout has to be added to its `LayoutIds` too.
+
+**Who logs sets is one rule:** `loggingSurface` in `src/domain/companion.ts`.
+While the watch logs, the workout screen is the companion
+(`CompanionView`): the watch's station with its photo, notes, target and
+details, readiness, what is next and the whole session, and no set in hand,
+Done bar, steppers, rest takeover or phone cue. "Log on this phone" takes it
+back. With no watch reporting, the screen is exactly the phone's own. Screens
+read the watch only through `useCompanionMode`; `scripts/boundaries.test.ts`
+keeps `@/platform/watchState` and the plugin out of `src/features`.
+
+**While the watch logs, the companion follows it:** the report's `skipped`
+sets are left out of what is open (`openStations`), so its Up next is the
+watch's, and a paused watch shows "Paused" and stays the logging surface for
+an hour rather than five minutes (`staleAfter`). A Finish the watch made
+while the phone was locked or closed is recorded by the drain
+(`src/lib/celebrate.ts`), and Today offers its "Done." poster once
+(`celebrationFor` in `src/domain/celebrate.ts`, a banner above the level
+strip); a summary shown with `fresh` marks it seen. Seeded, imported and
+restored history never raise it, because only the drain writes the list.
+
+**Around the session:** the Ultra's Action button starts today's session and,
+once Health records, logs the set in hand, skips a rest or resumes (App
+Intents in the watch target, never in GymGoKit); Action and side pause and
+resume. Every set logged on the wrist has a 5-second Undo. The watch face's
+complications read `glance.json`, which the watch app writes to the App Group
+`group.com.liamdaly.gymgo`; the Today card is worded by one rule,
+`TodayCard(inputs, now:)`, for the app and the face. The iPhone's Lock Screen
+and Dynamic Island show the watch's session as a Live Activity, driven
+natively from the reports (`LiveSessionActivities.swift`, added to the App
+target in `project.pbxproj` by hand), started at the phone's Start, on
+opening GymGo, or from the background through HealthKit workout mirroring.
+
+**The watch records the workout to Apple Health** (an `HKWorkoutSession`,
+traditionalStrengthTraining, tagged `gymgo.workout.<id>`), which also keeps
+the app running wrist-down so the rest cues play. The phone never saves a
+copy of a workout the watch recorded. The phone's Start wakes the watch app
+through `HKHealthStore.startWatchApp`.
+
+**Readiness before Start, and effort after it** (two of Liam's picks, built
+21 October 2026, both on the wrist):
+- **Rough, OK and Good sit above Start** on the watch's Today page, the
+  phone's own words; nothing picked means as planned. Only Rough moves a
+  number, by the phone's rule. The ready session carries how it starts on a
+  rough day: the same rows built again at readiness `low`, laid over the
+  snapshot wherever a set's numbers, its Up next or a lift's plan differ
+  (`withRoughDay` in `src/domain/watch.ts`: `rough` on a set, `roughPlan` on a
+  lift). The watch picks between the two (`WatchSnapshot.forReadiness`, a
+  port of `snapshotForReadiness` held to it by `fixtures/watch/readiness.json`),
+  so it keeps no rule for readiness. The Crown's ladder stays the plain
+  day's, which holds every rung of a rough day's.
+- The start event carries `readiness`, and `replayWatchStart` writes it as
+  the phone's own question would, so the phone then shows exactly the rough
+  day the watch started on. Anything but the three values is no answer.
+- A pick is for its offer and its day (`ReadinessPick`): a session not
+  trained rolls forward under the same key, and yesterday's Rough says
+  nothing about today. The Action button's start uses the pick.
+- **Last night's sleep, HRV and resting heart rate sit under the answers**,
+  each over its 30-day usual (`ReadinessEvidence.from` in GymGoKit): the
+  latest night of three hours' sleep or more that ended in the last 24 hours
+  (neither a nap nor yesterday's lie-in), the HRV readings taken during it,
+  and Health's latest resting heart rate. They are
+  shown and never acted on. The watch never picks for the lifter: a session
+  called rough is left out of the failure count, so a pick made for them
+  could hold a deload off. They are kept in the watch's state so Today opens
+  with them, shown only on the day they were read, and a read that finds
+  nothing keeps that day's. Read at most every 10 minutes once there are
+  figures to show; one asked for while a read is on its way runs after it,
+  behind the app's Health question. Below a 45 mm screen the usuals give
+  way, and on a 40 mm the figures, so Start stays whole.
+- **Easy, Solid and Max on the Done page rate the whole session**, saved to
+  Apple Health as the workout's effort score: 3, 6 and 9 (Fitness labels 1–3
+  Easy, 4–6 Moderate, 7–8 Hard, 9–10 All Out, and adds it to Training Load).
+  Health only, by Liam's choice: no column, no backup, nothing to the phone,
+  and never `sets.rir`, which `loggedRir` reads set by set. Reps in reserve
+  per lift is a separate answer, asked on the rest, which does go to the
+  phone (next section). An effort score
+  cannot be saved on its own: relating it to the saved workout
+  (`relateWorkoutEffortSample`, activity nil) is what saves it, and that needs
+  the type shared and read. Each write then unrelates and deletes every other
+  effort score GymGo wrote for that workout (found by the workout's span and
+  GymGo's source), so one stays, even after a write that timed out and
+  landed anyway. A rating lives in the watch's state apart from the summary
+  (`EffortRating`) and is written until Health has the latest pick: a pick
+  changed while a write is on its way is written next, and neither Done nor
+  a new session loses one. One Health will not take is tried again whenever
+  the app comes to the front, for a week, and the Done page says why
+  (Health turned off for it, or not yet).
+- Health asks again on the first foreground after an update that adds a
+  type (`statusForAuthorizationRequest`). watchOS 27 also asks how much
+  history to share: 30 days is enough for the usuals.
+
+**Reps in reserve on the wrist** (Liam's ask, 24 October 2026; decisions
+29 to 31; device test list in guide 9.14):
+- **After a lift's last set, the rest asks "Reps left · <lift>"** with chips
+  0 to 4 (4 meaning 4 or more). A tap picks (blue), the same again clears it,
+  and leaving it records nothing. Beginner and Pro alike: the watch does not
+  know the mode, and the question is on the rest, not the set screen.
+- **When is rule 6, `asksForRir`** (`src/domain/rir.ts`, `rir.json`): nothing
+  of the lift left to do, the set a top-level working set that is not AMRAP,
+  and two such sets of the lift or more today, so the engine will read the
+  answer. So never after an AMRAP, a drop, a back-off or a pyramid's lone top
+  set, and never after "Done with this lift". An exercise done twice in one
+  session is asked about once, after its very last set, though the engine
+  reads each entry on its own, so that answer may go unread (rare; accepted).
+- **The question waits for the lifter to move on** (`RirAsk`, saved in
+  `watch-state.json`): the rest ends or is skipped, a set at another station
+  is logged, Finish, or the phone finishing or claiming the session. Then an
+  answer becomes one `rateSet` event, and no answer, nothing. A superset's
+  halves are asked in turn on the rest that ends the round; a tap answers the
+  question it was drawn for, which stays on screen for 1.2 s so a second tap
+  clears it rather than answering the partner. Undo of the set withdraws its
+  question and any answer; Undo of a set at another station asks the
+  questions it closed unanswered again. A rating never leaves while its set
+  is held for Undo, goes straight after it, and a Finish carries it.
+- **Room on the rest.** Below 240 points tall (41 mm and smaller) the
+  question takes Up next's detail and note lines, leaving the next lift's
+  name; on 45 mm and larger they stay, as they matter most on this rest. The
+  clock shrinks a step, to 36 on a 40 mm. Checked with a record line in the
+  40, 41, 45 and 49 mm simulators.
+- **The phone files it** (`rateSetFromWatch`, one transaction, queued). A
+  later answer replaces an earlier one, including an RIR typed on the
+  phone's set sheet during the same rest: both are the lifter's (accepted).
+  It waits for its set's log an hour at most (`RATING_WAITS_FOR_LOG_MS`),
+  never lands on a set done again after it was given (unticked on the phone
+  and redone), and reaches a workout finished on the phone only as rule 2's
+  second narrow exception. What the engine makes of it is under "What the
+  suggestion engine may read".
+
+`npm run test:companion` drives the companion screen through a
+development-only seam, `window.__gymgoWatch`. The Swift tests compile
+GymGoWatchUI too, with HealthKit and WatchKit left out, so the store's
+wiring (which cues and notifications a change starts or stops, the build-4
+upgrade) is tested on the Mac. HealthKit, haptics wrist-down, notification
+delivery, the phone waking the watch and the real WatchConnectivity round
+trip only work on real devices.
 
 ## Writes go through one place
 
@@ -393,6 +668,34 @@ changes, so a phone left open overnight would still show yesterday's plan.
 `useToday` (`src/hooks/useToday.ts`) ticks at local midnight and when the app
 returns to the foreground, and every schedule query takes it as a dependency.
 
+**A holiday pauses the block** (Liam's idea; `src/domain/holidays.ts`, set on
+Plan with its first and last day away). Before it, going away rolled the
+missed sessions onto consecutive days on the way back, the reminders named
+them every day, and a fortnight away broke the streak.
+- **The dates.** Each session is planned on the next of the block's training
+  days that is not a day away. So the sessions a holiday would have held
+  start on the training days after it, in the usual rhythm, and the block
+  ends that much later. Nothing rolls onto a day away; it waits for the
+  first day back. Days before the block began are never skipped.
+- **An input, like the date.** Every schedule query takes the holidays as a
+  dependency (`useHolidays`), and `planScheduleFor` reads `storedHolidays()`.
+  Nothing about the block is stored. Past holidays are kept, because the
+  dates after them were shifted by them.
+- **Kept on this phone only** (`src/lib/holidays.ts`, mirrored into
+  UserDefaults as `gymgo.holidays`), the owner's choice over a synced column,
+  which would be a migration run by hand. A restore onto a new phone forgets
+  it, and the plan carries on from where it was, by the rolling rule.
+- **The screens.** Today says "On holiday" with the day back, offers nothing
+  to start, and keeps "End holiday early", which ends it yesterday. The
+  calendar marks the days away. A session trained while away counts as
+  normal, the owner's choice; a plan session started anyway sits on the day
+  it was trained.
+- **Everything built on the calendar follows.** The reminders book nothing on
+  a day away. A day away asks nothing of the streak's week, so a week away
+  is `away` and neither counts nor breaks it. The watch is told
+  (`home.away`) and says so on its own clock, with no Start and no Action
+  button start. `test:holiday` drives it through the screens.
+
 `isBlockComplete` is the rule: nothing is today and nothing is upcoming — which,
 since nothing can be missed, means every session is done. A skipped week holds
 the block open by design; **End this block early** is the deliberate way out.
@@ -442,21 +745,48 @@ runs the same function over the same rows (`nextBlockRotation` in
 `src/db/blocks.ts`), so it lists exactly what starting will do. The switch
 beside it keeps the accessories as they are.
 
+**A stalled accessory rotates, and one still climbing can stay.** The rotation
+reads each accessory's `liftTrend` over every finished session of it, deload
+week left out. One stalled rotates, and its row in the list says why ("Stuck
+at 20kg × 12 for 4 sessions."): a new lift is the way out of a stall a whole
+block could not break. One still climbing, whose last movement was up (a new
+best at its weight, or a heavier weight), rotates too unless its `Keep
+<Exercise>` switch is on; the list then shows it staying, and starting leaves
+its row untouched and unqueued. `rotateAccessories` ignores `keep` for
+anything not climbing, so a stalled lift can never be kept.
+
+**A main lift that stalled is offered another version of itself, off until the
+lifter turns it on.** The owner's choice: the main lifts are what a block
+measures, and a new version starts its history again, so one never changes on
+its own. Any row the plan wrote that is not an accessory (a primary or a
+secondary; never one added by hand) whose `liftTrend` stalled is listed under
+`Main lifts that stalled`, saying why and that it stays ("Barbell Squat
+stays"), with a `Rotate <Exercise>` switch naming what it would become and
+that its first weights are estimated from this lift. The version is the same
+family only, never a different lift (none to offer, no switch), on the same
+kit where the gym has one, so a barbell lift stays as fine to load, and
+nothing the plan already holds. It is worked out before the accessories, from
+the plan as it stands, so it is the same whether they rotate or stay; turning
+it on applies it even with `Rotate accessories` off.
+
 **The block report** (`/progress/blocks/:planId`, `buildBlockReport` in
 `src/domain/blockReport.ts`) is what a block did: sessions trained of planned,
 each main lift's estimated max from its first session to its last, the records
 it set, and the weekly sets each muscle got against the goal's target
 (`WEEKLY_SET_TARGET`). Every number comes from the workout tables through the
 usual gates. The routines only say which lifts are main: rows prescribed as
-primaries, which rotation never touches. The deload week is left out of the
-lift changes, the sparkline and the weekly average — it is lighter on purpose,
-and counting it made every lift look as if it dropped at the end. A record has
-to beat every earlier session, this block's included. A lift's first session
-ever is a first, not a record, and a freestyle session mid-block is history
-but not the block's record. Today's finished hero opens the report, Plan's
-finished card and the report both carry the next-block panel, and Progress
-lists past blocks that had something trained in them, and the running block
-"so far".
+primaries. Rotation changes one only when the lifter rotates a stalled main
+lift, and then to a version of the same lift, and the routines are shared from
+block to block, so a block that has ended reports the version it trained: a
+named lift it never trained is matched by family (`mainLiftsOf`), same kit
+first. The deload week is left out of the lift changes, the sparkline and the
+weekly average — it is lighter on purpose, and counting it made every lift
+look as if it dropped at the end. A record has to beat every earlier session,
+this block's included. A lift's first session ever is a first, not a record,
+and a freestyle session mid-block is history but not the block's record.
+Today's finished hero opens the report, Plan's finished card and the report
+both carry the next-block panel, and Progress lists past blocks that had
+something trained in them, and the running block "so far".
 
 ## The logging screen shows one station, and one set
 
@@ -489,16 +819,43 @@ the number rather than logging zero. The button says what it will log
 
 **From the second set on, the placeholder is the set just done.** In order:
 - a pyramid's scheme target;
-- the working set done most recently today (`latestWorkingSet` in
-  `src/domain/sets.ts`);
+- the working set done most recently today, a notch lighter when it fell
+  short of the range (`carryForward` in `src/domain/carry.ts`);
 - the suggestion;
 - last time.
 
 So set 1 starts at the suggestion, and every set after it starts at what you
-actually did. The next set is then a nudge of a stepper, not two numbers typed
+actually did, **a notch lighter when it fell short of the range**
+(`carryForward` in `src/domain/carry.ts`: the weight that should give the
+bottom of the range, at least one loadable step and at most 10% lighter
+unless one step is more; unchanged when nothing lighter can be loaded, for
+AMRAP, for bodyweight-plus-load kit and with no range). The plan line then
+shows the chip **Lighter** with "5 was under 8, so 90kg for 8.", until
+either field is typed. The next set is then a nudge of a stepper, not two numbers typed
 again. That was the owner's first note from the gym: a lift with no history
 showed "–" on every set. Warm-ups, drops, back-offs and old 0 × 0 ticks are
-never carried.
+never carried (`latestWorkingSet` in `src/domain/sets.ts` picks the set).
+
+**A set that fell short of the range steps down a notch.** Asking again for
+the weight just missed is asking to miss it again, so when the set carried has
+fewer reps than the bottom of the range, the next one aims for the bottom of
+the range at the weight Epley says gives it (the records' own estimate), at
+most 10% lighter unless one real step already is, rounded down through the
+plates. 100 × 5 on 8–10 becomes 90 × 8; 100 × 7 becomes 95 × 8; a 40kg stack
+at 9 on 10–15 becomes 35 × 10. Its source is `stepped` rather than `carried`,
+and `SetHints.stepDown` holds what fell short, for the plan line ("5 was under
+8, so 90kg for 8."). It is carried exactly as done at or above the range, with
+no range (freestyle), for an AMRAP set, for unloaded work and `free` loading
+(whose numbers fall off the watch's ladder), and when nothing lighter can be
+loaded: a bare bar at 20 × 5 stays 20 × 5, because raising the target to reps
+just missed would be wrong. The watch keeps the same rule, held to it by
+`fixtures/watch/carry.json`.
+
+That order is one function, `setHints` in `src/domain/setHints.ts`, and the
+set in hand, the companion screen and the watch's list (`buildWatchSnapshot`)
+all read it. A typed number beats every placeholder, and each field resolves
+on its own (`startingNumbers`): a typed weight with no reps still takes its
+reps from the hint.
 
 **Focus moves on when the last rest is over, and never on a tick.**
 - **On arrival** focus is pinned to the first station with anything unticked.
@@ -593,7 +950,9 @@ confirm would be friction for its own sake. Delete lives in the set's sheet, so
 the set in hand has none — it used to sit one thumb-width from the tick you
 press after every single set. Add set carries forward what was typed into the
 set in hand, never its placeholder: the new set gets the same suggestion as its
-own.
+own. "Add set" or "Add round" under "All sets done", and the companion's Add
+set, add an **empty** set after a working set, so the carry fills it and steps
+it down after a short set; after a pyramid's back-off they copy its numbers.
 
 ## Rest follows the lift
 
@@ -704,6 +1063,34 @@ because a sheet is already a tap away. The set in hand's RIR row and the rest
 screen's technique row stay Pro, which keeps Beginner's logging screen as plain
 as it promises; `test:pro` checks exactly that screen.
 
+**The Pro tour shows what those two rows are for** (`ProTour` in
+`src/features/onboarding/`), because a new lifter switching Pro on met an RIR
+row and five technique buttons with nothing to say what they do. Four cards
+and a last one, each playing a few seconds of the logging screen on a loop:
+the RIR row arriving, a 2 tapped before Done, an AMRAP rolling past the
+range, a drop loaded from the rest screen.
+- **Built from the logging screen's own parts.** The `rir` row, the set
+  chips, `rb-attach`, the real `PlateDiagram`, so what is learned there is
+  what is seen under the bar. The stage is `inert` and `aria-hidden`; the
+  words carry everything for a screen reader.
+- **Every animated part's resting style is its last frame.** That is what
+  Reduce Motion shows, since the rule at the foot of `index.css` switches the
+  animations off.
+- **The copy states the engine's rules, so it moves with them.**
+  - RIR counts once a lift's last set is rated (`loggedRir`), and the watch
+    asks for exactly that.
+  - 3 left at the top of the range, or an AMRAP 3 past it, doubles the jump.
+  - 0 left holds the weight.
+  - Drops and back-offs count toward volume, never records.
+- **It opens by itself once,** the first time Pro is switched on on this
+  phone, and any time from **How Pro works** under the Mode switch. Never
+  mid-session: nothing stands between the lifter and logging a set. The flag
+  is `gymgo.once.pro-tour`, so the app mirrors it into UserDefaults
+  (`durable.ts`).
+- From Beginner, the last card offers **Turn on Pro**. The tour sits outside
+  `#root` and makes the app beneath `inert` while it is up. `test:tour`
+  holds all of this at 375 × 667.
+
 Each lift's screen has a **weight step** (`exercise.increment_kg`, which
 `incrementFor` always read and nothing set) and the brief's **percentage
 table**: from the best estimated max or one you type, each row rounded down
@@ -759,7 +1146,9 @@ than one; with no block running, the last block's days a week; with none
 ever, three. Any session that counts goes toward it, freestyle included, so a
 missed plan session can be made up. Every fourth week in a row banks a free
 week, two at most, spent by itself on a short week: it keeps the streak going
-without adding to it. The week under way never breaks anything.
+without adding to it. A holiday needs no free week: a day away asks for
+nothing, so a week away is `away` and the streak goes on through it. The week
+under way never breaks anything.
 
 **Badges** (`badges.ts`): 38 in seven families — sessions, streak weeks,
 records, tonnes lifted (through `volume.ts`, so drops count), blocks finished
@@ -791,6 +1180,68 @@ uses. The art names no colour at all — every one comes from a class in
 gets in. The next badge in each family wears a blue ring as far round as the
 family has got. A badge earned in the session just finished stamps itself in.
 The art is `aria-hidden`, so the tiles' accessible names are unchanged.
+
+## Training-day reminders
+
+Off until switched on, in Settings → Reminders, with a time (noon to start
+with, the owner's choice) and, on a switch of its own, the streak nudge.
+Only the iPhone app sends them. On the website the switch works and is kept,
+and nothing is asked or booked (`src/platform/notifications.ts`); `test:e2e`
+holds it to that.
+
+**A reminder names the session actually due that day.** `planReminders` in
+`src/domain/reminders.ts` reads the schedule as Today does. A session not
+trained rolls forward (`buildSchedule`), so its reminder comes again the next
+day, and every day until it is done, which is the owner's choice. None comes
+on a day with nothing due, and none once that day's session is under way or
+done. The wording is the owner's: "Push A today" over "Week 2 of 5 · 6
+exercises · about 55 min", and once rolled, "Push A, moved from Monday" over
+"Still to do · 6 exercises · about 55 min".
+
+**They are booked ahead, on one assumption: nothing more is trained.** A
+notification comes whether the app runs or not. With nothing more trained the
+session up next stays up next, rolling a day at a time, so it is due every
+day from its date and nothing after it ever is. Two weeks are booked
+(`REMINDER_DAYS`); two weeks without opening the app and they stop. Training
+on the phone changes the database and the app books afresh: at launch, on
+resume, at midnight, a second after the database changes, and when Settings
+changes. The tests hold every booked day to `buildSchedule` read on that day,
+so a change to the rollover rule the reminders do not follow fails them.
+
+**A session started on the watch while the phone is locked** never reaches
+the web app, which iOS has frozen. So the plan also carries what to have
+waiting once the session up next is under way: the session after it, every
+day from its date, a date the rollover rule does not move with the day the
+first is trained. The plan is left in UserDefaults, under
+`CapacitorStorage.gymgo.reminderPlan` (Preferences' prefix), and WatchLink
+hands each event the watch sends to `TrainingReminders` in GymGoKit
+(`onEventNative`, set in the app delegate). It swaps that list in on the
+start, back on a discard of that workout, and books nothing at all on a
+discard of the workout the plan counted as under way, since the plan cannot
+name what is due then. That one rule, `remindersAfterWatchEvent`, is ported to
+Swift (`ReminderRules`) and held to the TypeScript by
+`fixtures/watch/reminders.json`, as the watch's rules are. A reminder's ID is
+its day as a number times ten, plus 1 for a session or 2 for the streak, so
+booking one again replaces it, from JavaScript or Swift.
+
+**The streak nudge:** with a streak going and the week short of its target,
+one notification on the last day the week can still be made at a session a
+day: "Keep your 6-week streak" over "One more session this week does it." A
+session under way counts. On a day a session is due, the nudge rides on that
+reminder as a second line, so the phone never buzzes twice at once.
+
+A reminder delivered and still on the Lock Screen is cleared when the app
+comes to the front, tapping one opens Today, and none shows while the app is
+open (`presentationOptions` in `capacitor.config.ts`): Today says it. The
+choices are this phone's (`src/lib/reminderPrefs.ts`, mirrored into
+UserDefaults by `durable.ts`): notifications belong to the phone, and a synced
+home would be a new column.
+
+In a simulator booted for the first time, iOS dropped every booking ("Dropping
+records because local client does not exist" in the simulator's log) until the
+simulator was restarted; after that the same build booked and delivered as it
+should. What a booking holds can be read from the simulator's copy of the
+plan, in the app container's `Library/Preferences/com.liamdaly.gymgo.plist`.
 
 ## Gyms
 
@@ -919,15 +1370,30 @@ of every plan session arrived carrying an RIR nobody had judged. Reading that
 back would have handed week 1 a double jump on the strength of a number the app
 wrote itself. `startWorkoutFromRoutine` now writes `rir: null`; the week's target
 still reaches the lifter, as a prescription on `routine_exercises.target_rir` and
-`weekModifier.targetRir`, not as a pre-filled answer. Rows written before that
-change are guarded by a fingerprint: an RIR identical across every set of a
-session is not read back. That ignores a genuine "2, 2, 2", which errs
-conservative — the safe direction for a self-reported number.
+`weekModifier.targetRir`, not as a pre-filled answer.
 
-**Effort may withhold a jump or raise a rep target. It may never add load.**
-That asymmetry is what makes a self-reported number safe to act on at all. An
-AMRAP is the exception, because it is an objective count rather than a feeling —
-but an AMRAP result must never *become* the next target either, so the fallback
+**A rating on the last set done counts on its own** (`loggedRir` in
+`src/domain/rir.ts`, beside the watch's rule for asking, so the two agree on
+which sets count). The last set is the most tired, so its answer is the
+honest one, and it is the one the watch asks about; a rating on an earlier
+set alone is ignored. With the last set rated, every rated set counts and the
+lowest wins, both ways: 3 or more at the top of the range is the double jump,
+0 holds. Only top-level working sets that are not AMRAP are read, and never
+one on its own. A session with a set made while the stamping ran (19 August
+to 24 September 2026; `STAMPING_ENDED` is 1 October, a week's margin) is read
+as it was then: only with every readable set rated, and not when they all say
+the same, since nobody assesses four sets and finds exactly the same answer
+each time. Clearing one stamped set does not make the rest an answer. Since
+then the same answer on every set is an answer.
+
+**Effort may withhold a jump, raise a rep target, or double a jump the
+numbers already earned. It never adds load the numbers did not earn.** The
+double jump needs every judged set at one weight and at the top of the range
+first; RIR only decides whether that one step becomes two. It never moves the
+weight a session builds on, and never overrides a deload or a stall. That is
+what makes a self-reported number safe to act on at all. An AMRAP's overshoot
+can double a jump the same way, because it is an objective count rather than a
+feeling — but an AMRAP result must never *become* the next target either, so the fallback
 rep range is built from the heaviest **non**-AMRAP set. Otherwise an open-ended
 15 would demand 15 forever.
 
@@ -938,20 +1404,97 @@ failure. It does *not* require the failures to be at the same weight: the brief
 says "in two consecutive sessions", and backing off and still missing is exactly
 when a deload is due.
 
+**After a step-down, the next session builds from the weight that worked.**
+When the top set fell short of the range and a lighter set reached it, the
+suggestion progresses from that lighter set ("100kg × 5 was under 8; 90kg × 8
+worked. Go for 9."), with its reps kept inside the range. Only the sets the
+app's own step-down produced count (`stepDownSets`): each lighter than the
+short set straight before it and within one loadable step below
+`carryForward`'s answer for it, so two steps down in a session count, and the
+sets after it at that weight. A burnout, ramp-up sets or a planned top
+single's back-offs are not a step-down, and the top set stays the thing to
+build on. The failure counter is unchanged, so a session where even
+the lighter sets missed still counts towards the deload. Without this, the
+step-down's in-range sets ended every failure streak and the lifter was asked
+for one more rep at the weight just missed, forever.
+
+**The deload week is not judged, as a bad day is not.** `exerciseSessions`
+(`src/db/history.ts`) marks a session trained in a block's deload week
+(`isDeloadWeek` in `src/domain/programmes/block.ts`, which the block report
+reads too), and `judgeableSessions` skips it as it skips a low-readiness one:
+it counts toward neither the failure counter nor a stall, and ends neither.
+The next block builds on the week before the deload. Read as history, the
+deload had every block open on its numbers, 10% light, and climb back to
+where the last one had already been. With nothing judgeable at all, a lift
+first done in a deload week or only on bad days, the newest of those
+sessions is still built on.
+
+**A lift stuck for three sessions says so, and offers a way out.** It used to
+say "Match 100kg × 8" forever: never short of the range twice, so no deload,
+and never the top of it on every set, so no jump. `liftTrend` in
+`src/domain/progression.ts` is the rule. It reads the judgeable sessions in a
+row at the weight the newest one builds on (after a step-down, the weight that
+worked), oldest first, and a session moves the lift when it beats the best
+before it there: more reps, totalled over as many of the best sets as both
+sessions have, since a block's weeks add sets and the extra ones come out
+shorter. Three sessions without moving is a stall.
+- One rep more on any set is movement, so a slow climber (8, 8, 7, then 8, 8,
+  8, then 9, 8, 8) is never stuck. A heavier weight is movement by itself; a
+  lighter one starts the count again, since a reset has already happened.
+- The reason leads with it, "Stuck at 100kg × 8 for 3 sessions."
+  (`describeStall`), naming the best set since anything moved. The numbers
+  are the way out, so taking it is the one tap that logs it.
+- Where the next weight up is more than 10% heavier (a light stack, the light
+  dumbbells), nothing lighter can be loaded, or the work is unloaded, it is two
+  reps past that set at the same weight, past the top of the range if need
+  be, under "More reps": "35kg is a big jump from 30kg, so chase 14 first, or
+  swap it." It comes before the jump, so three sessions at the top of the range
+  without taking a coarse jump is a stall too, and so is a jump that failed
+  and stepped back down to the same weight.
+- Anywhere else it is a reset, the kind `reset` with the verb "Reset" in
+  amber: 10% lighter and at least one real step, rounded down, at the reps it
+  stalled at, kept inside the range. "Reset to 90kg × 8 and build back up, or
+  swap it." Not on fine kit that hit the top of the range on every set: there
+  the jump is the way on.
+- It gives way to the deload when two sessions fell short, and says nothing on
+  a day lighter on purpose (low readiness, a deload week), which will not be
+  judged either. The watch shows the same reason and verb, sent in the list.
+
 **A cold start reasons from a lift you have done, never from a table.**
 `estimateOpeningWeight` ranks references with `swapSuggestions`, where the same
 movement on the same muscle comes first, prefers a reference on the same equipment, takes a
 conservative fraction, rounds **down** through `loadableWeight`, and returns null
 when nothing related has history. Saying nothing beats guessing. It surfaces as
-`kind: 'estimate'` with a reason that names the reference, because it must never
-read as history.
+`kind: 'estimate'` with a reason that names the exercise and the reference
+("First time on …. From your …"), because it must never read as history, and a
+variant of a lift already logged must read as the new exercise it is.
+**Related means the same primary muscle, or the same movement.** "Isolation"
+and "core" are labels, not movements (`isLoosePattern`), so sharing one counts
+for nothing: counting it made every isolation lift related to every other, and
+the owner saw curls, pushdowns and leg curls all estimated from side lateral
+raises.
 
-**Low readiness is the one thing that scales a suggested load**, by
-`LOW_READINESS_MULTIPLIER`, and it applies to a cold-start estimate too — a
-control that moved the numbers on some lifts and not others would look broken.
-`ReadinessPrompt` is the only writer of `workout.readiness`; brief rule 5 was
-implemented and unit tested for most of this project's life with no screen able
-to trigger it.
+**Low readiness scales a suggested load**, by `LOW_READINESS_MULTIPLIER`, and
+it applies to a cold-start estimate too — a control that moved the numbers on
+some lifts and not others would look broken. So does a first session back,
+below.
+`ReadinessPrompt`, the companion's `ReadinessControl`, which reuses its
+choices, and a start on the wrist, which writes what was picked on the
+watch's Today page (null when nothing was), are the only writers of
+`workout.readiness`; brief rule 5 was implemented and unit tested for most of
+this project's life with no screen able to trigger it.
+
+**The first session back after a long break is eased in** (`comeback.ts`).
+After any break of `COMEBACK_DAYS` (14) or more, holiday or not (the owner's
+choice), the first session back is 10% lighter, worded "Back after N days, so
+10% lighter to ease back in", a cold-start estimate included.
+- It is never judged. Like a bad day and a deload week, `judgeableSessions`
+  leaves it out, so it counts towards neither a deload nor a stall, and the
+  next session builds on the last one before the break.
+- A rough day back is one 10% step, not two.
+- Days away are read across every finished workout, since a break is from
+  training, not from one lift. The watch's ready session gets the same
+  numbers, because it is laid out as a workout starting now.
 
 ## Security
 
@@ -964,7 +1507,7 @@ to trigger it.
 
 ## Testing
 
-Three layers, each earning its place:
+Four layers, each earning its place:
 
 - `npm run test` — Vitest. `src/domain/` is pure so the counting rules are
   tested directly; `src/db/` is tested against `fake-indexeddb`, which is where
@@ -976,29 +1519,44 @@ Three layers, each earning its place:
 - `npm run test:offline` — installs the service worker against a production
   build, cuts the network, then logs a workout. This is the gym-basement case
   the whole architecture exists for, so it is not optional before a release.
+- `cd ios/GymGoKit && swift test` — the watch's Swift: the ported rules over
+  the shared fixtures, decoding every contract fixture, and the store's
+  wiring with HealthKit and WatchKit compiled out. With it, an `xcodebuild`
+  of the App scheme, which builds the watch app and both extensions (the
+  commands are under "Shipping a build"). What only the devices can prove is
+  in the guide's Part 9 lists.
 
-The browser suites are split by feature: `test:e2e` (smoke, backup round trip),
+The browser suites are split by feature: `test:e2e` (smoke, backup round trip,
+the reminders' switch on the website),
 `test:plans`, `test:swap`, `test:gyms`, `test:pro`, `test:block`,
-`test:programme`, `test:toolkit`, `test:smart`, `test:session`,
-`test:rollover`, `test:planswap`, `test:report`, `test:body` and
-`test:rewards`, which runs at 375 × 667 to prove a record fits the rest screen
-of the smallest phone. They expect a dev server on `127.0.0.1:5185`
-(`npx vite --port 5185`), and each takes a `BASE_URL` override.
-`test:offline` expects a preview server on `127.0.0.1:5190`
-(`npm run preview -- --port 5190`), starts none of its own, and takes
-`PREVIEW_URL` instead. `test:backup` is self-contained: it starts the
-stand-in Supabase on 54329, builds a copy of the app pointed at it, and serves
-that on 5191. Every suite launches through `e2e/browser.mjs`: Playwright's
+`test:programme`, `test:toolkit`, `test:smart`, `test:stall`, `test:session`,
+`test:rollover`, `test:planswap`, `test:report`, `test:body`, `test:companion`,
+`test:tour`, `test:holiday` and `test:rewards`, which runs at 375 × 667 to prove a record fits
+the rest screen of the smallest phone. They expect a dev server on `127.0.0.1:5185`
+(`npx vite --port 5185 --strictPort --host 127.0.0.1`), and each takes a
+`BASE_URL` override. `test:offline` expects a preview server on
+`127.0.0.1:5190` (`npm run build`, then `npm run preview -- --port 5190`),
+starts none of its own, and takes `PREVIEW_URL` instead. `test:resume` uses
+the same preview server and `PREVIEW_URL`: in development Vite's own client
+reloads the page when the storage process dies, which would hide the bug it
+is for. `test:backup` is self-contained: it starts the stand-in Supabase on
+54329, builds a copy of the app pointed at it, and serves that on 5191. That
+makes 22 suites. Every suite launches through `e2e/browser.mjs`: Playwright's
 own Chromium (`npx playwright install chromium`, once per machine), unless
-`CHROMIUM_PATH` points at another build.
+`CHROMIUM_PATH` points at another build. `test:resume` alone runs in
+Playwright's WebKit (`npx playwright install webkit`, once per machine). Between 21:00 and 07:00 local time `test:rewards`
+fails, because the session it finishes earns Night owl or Early bird; run it
+with `TZ=Pacific/Honolulu` then (`docs/backlog.md`).
 
-**Accessible names are this app's test API.** Around 1,700 lines of Playwright
-key on them, so renaming one is a breaking change to the suites even when the
-screen looks identical. These in particular are load-bearing:
+**Accessible names are this app's test API.** The 22 suites, about 5,100
+lines of Playwright, key on them, so renaming one is a breaking change to the
+suites even when the screen looks identical. These in particular are
+load-bearing:
 
 - `Set N weight in kilograms`, `Set N repetitions` — the set in hand's fields,
   and the same fields in a set's sheet; `Warm-up N …` and `Drop under set N …`
-  on their own sequences
+  on their own sequences. `Set N reps in reserve R`, with `aria-pressed`, is
+  the RIR row in both, and how `test:companion` sees an answer from the wrist
 - `Mark set N done` — the Done bar. Its name goes on to say what it will log
   ("Mark set 1 done, 100kg × 5"), so match it with a pattern
 - `Edit set N…` — a set's chip, which opens its sheet; `Delete set N` and
@@ -1019,11 +1577,16 @@ screen looks identical. These in particular are load-bearing:
   and `Previous week` / `Next week`
 - `See the block report` on Today's finished hero and Plan's finished card;
   the report's `Main lifts`, `Records` and `Next block` regions; `Rotate
-  accessories` (a switch), `See what changes` and `Start the next block`; and
-  `Past blocks` and `See the block so far` on Progress
+  accessories` (a switch), `See what changes`, the `Accessories that change`
+  list with a `Keep <Exercise>` switch on each one still climbing, the `Main
+  lifts that stalled` list with a `Rotate <Exercise>` switch on each, and
+  `Start the next block`; and `Past blocks` and `See the block so far` on
+  Progress
 - the `Backup` region in Settings: `Email address`, `Password`, `Sign in`,
   `Back up now`, and its `status`, which reads `Backed up` once nothing is
   waiting
+- the `Reminders` region in Settings: `Training-day reminders` and `Streak
+  nudge` (switches), and `Reminder time`
 - `Body` on Progress, with `Today's weight in kilograms` and `Save weight`;
   on a lift's screen, the `Percentage table` region with `Your max in
   kilograms`, and the `Weight step` group
@@ -1041,7 +1604,23 @@ screen looks identical. These in particular are load-bearing:
   the `This session` dialog: one row per station, a superset's members inside
   it, each row named by its exercises, kit and work, ending `, done` when
   finished
+- `How Pro works`: the button under the Mode switch, and the dialog it opens,
+  which holds `Next`, `Back`, `Skip`, `Got it`, and from Beginner `Turn on
+  Pro` and `Not now`
+- Plan's `Holiday` region: `Going away?`, then `Change dates`, `Remove
+  holiday` and `End holiday early`; the `Going away` dialog with `First day
+  away`, `Last day away` and `Save holiday`; Today's `On holiday` region;
+  a calendar day's name ending `, away`
 - `Add exercise`, `Add set`, `Finish`, `Finish and save`, `Start empty workout`
+- `Finished on your watch`, Today's region after a Finish on the wrist, with
+  its link `See how it went`
+- the companion screen, present only while the watch logs: `On your watch`
+  (the bar's text, and the station's region, which reads `Coming up` or
+  `Done` when another station is picked), `Log on this phone`, the timer
+  `Rest on your watch`, the regions `This session` and `Up next`, `Setup notes
+  for <Exercise>`, `Details for <Exercise>`, `Back to the watch's exercise`,
+  and `Readiness low` / `normal` / `high` with `aria-pressed` in the group `How
+  is today going?`
 
 `Add exercise` names exactly one control at a time: the empty state owns it
 until there is a session, then the strip's `+` does. Two controls under one name

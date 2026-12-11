@@ -9,8 +9,11 @@
  * A week's target is the block's own days. Any session that counts goes
  * toward it, freestyle included, so a missed plan session can be made up.
  * Every fourth week in a row banks a free week (two at most), spent by itself
- * when a week falls short — a holiday or a cold keeps the streak, without
- * adding to it. A week still under way never breaks anything.
+ * when a week falls short — a cold keeps the streak, without adding to it. A
+ * holiday set on Plan (`src/domain/holidays.ts`) needs no free week: a day
+ * away asks for nothing, so a week away is `away`, and the streak goes on
+ * through it neither longer nor shorter. A week still under way never breaks
+ * anything.
  *
  * Nothing is stored. Like the schedule, it is worked out from the plans, the
  * sessions and the date, so a restore or a new phone tells the same story.
@@ -18,6 +21,7 @@
  * Pure.
  */
 import type { Plan } from '@/db/schema';
+import { isAway, type Holiday } from '../holidays';
 import { localIsoDate } from '../schedule';
 
 /** What a week asks for when no block has ever run. */
@@ -31,9 +35,10 @@ export const MAX_BANKED = 2;
  * - `hit`: the target was met;
  * - `banked`: it fell short, and a banked week kept the streak going;
  * - `short`: it fell short, and the streak ended;
- * - `open`: this week, still under way.
+ * - `open`: this week, still under way;
+ * - `away`: a holiday took every day it asked for, so it asked for nothing.
  */
-export type WeekStatus = 'hit' | 'banked' | 'short' | 'open';
+export type WeekStatus = 'hit' | 'banked' | 'short' | 'open' | 'away';
 
 export interface StreakWeek {
   /** The week's first day, ISO date only, local. */
@@ -91,18 +96,25 @@ function planOn(day: string, plans: readonly Plan[]): Plan | null {
  * it has left, and one closed midweek only for the days it ran — but a week
  * with a block in it always asks for at least one. With no block at all that
  * week, the last block's days a week; with none ever, three.
+ *
+ * Days away ask for nothing. A week with a block running asks only for its
+ * training days at home, and nothing at all when every one was away; with no
+ * block, the week's ask is cut by the share of its days away.
  */
-export function weekTarget(weekStart: string, plans: readonly Plan[]): number {
+export function weekTarget(weekStart: string, plans: readonly Plan[], holidays: readonly Holiday[] = []): number {
   let planned = 0;
+  let away = 0;
   let running = false;
   for (let offset = 0; offset < 7; offset += 1) {
     const day = addIsoDays(weekStart, offset);
     const plan = planOn(day, plans);
     if (!plan) continue;
     running = true;
-    if (plan.training_days.includes(noon(day).getDay())) planned += 1;
+    if (!plan.training_days.includes(noon(day).getDay())) continue;
+    if (isAway(day, holidays)) away += 1;
+    else planned += 1;
   }
-  if (running) return Math.max(1, planned);
+  if (running) return planned > 0 ? planned : away > 0 ? 0 : 1;
 
   const weekEnd = addIsoDays(weekStart, 6);
   let last: Plan | null = null;
@@ -110,7 +122,11 @@ export function weekTarget(weekStart: string, plans: readonly Plan[]): number {
     if (plan.deleted_at !== null || dayOf(plan.started_at) > weekEnd) continue;
     if (!last || plan.started_at > last.started_at) last = plan;
   }
-  return last && last.training_days.length > 0 ? last.training_days.length : DEFAULT_WEEKLY_TARGET;
+  const usual = last && last.training_days.length > 0 ? last.training_days.length : DEFAULT_WEEKLY_TARGET;
+  let home = 0;
+  for (let offset = 0; offset < 7; offset += 1) if (!isAway(addIsoDays(weekStart, offset), holidays)) home += 1;
+  if (home === 7) return usual;
+  return home === 0 ? 0 : Math.max(1, Math.round((usual * home) / 7));
 }
 
 /**
@@ -118,20 +134,25 @@ export function weekTarget(weekStart: string, plans: readonly Plan[]): number {
  * a week's target can be credited with it. `count` takes each session that
  * counts; `finish` closes every week before today's and reports.
  */
-export function streakWalk(plans: readonly Plan[], weekStartsOn: number) {
+export function streakWalk(plans: readonly Plan[], weekStartsOn: number, holidays: readonly Holiday[] = []) {
   const weeks: StreakWeek[] = [];
   let run = 0;
   let best = 0;
   let banked = 0;
 
   const open = (start: string): StreakWeek => {
-    const week: StreakWeek = { start, target: weekTarget(start, plans), sessions: 0, status: 'open' };
+    const week: StreakWeek = { start, target: weekTarget(start, plans, holidays), sessions: 0, status: 'open' };
     weeks.push(week);
     return week;
   };
 
   const close = (week: StreakWeek) => {
     if (week.status !== 'open') return;
+    // Away for all of it: nothing was asked, so nothing is lost or gained.
+    if (week.target === 0) {
+      week.status = 'away';
+      return;
+    }
     if (run > 0 && banked > 0) {
       week.status = 'banked';
       banked -= 1;
@@ -177,7 +198,7 @@ export function streakWalk(plans: readonly Plan[], weekStartsOn: number) {
       const thisWeek =
         current && current.start === start
           ? { start, sessions: current.sessions, target: current.target, hit: current.status === 'hit' }
-          : { start, sessions: 0, target: weekTarget(start, plans), hit: false };
+          : { start, sessions: 0, target: weekTarget(start, plans, holidays), hit: false };
       return { current: run, best, banked, thisWeek, weeks };
     },
   };

@@ -9,6 +9,7 @@ import { formatDayLabel } from '@/lib/dates';
 import { weekModifier } from '@/domain/programmes/block';
 import type { ScheduledSession } from '@/domain/schedule';
 import BlockOverview from './BlockOverview';
+import HolidayPanel from './HolidayPanel';
 import NextBlockPanel from './NextBlockPanel';
 import { describeBlockProgress, movedLabel } from './blockCopy';
 
@@ -141,6 +142,8 @@ export default function PlanScreen() {
             </Button>
           </section>
         )}
+
+        <HolidayPanel today={today} />
 
         {plan && comingUp.length > 0 ? (
           <section aria-labelledby="coming-up">

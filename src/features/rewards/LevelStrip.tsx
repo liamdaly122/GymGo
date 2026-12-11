@@ -17,7 +17,8 @@ export default function LevelStrip() {
   const { level, streak } = rewards;
   const week = streak.thisWeek;
   const streakText = streakLabel(streak);
-  const weekText = week.hit ? 'week hit' : `${week.sessions} of ${week.target} this week`;
+  // A week away asks for nothing (`src/domain/holidays.ts`), so it is not "0 of 0".
+  const weekText = week.hit ? 'week hit' : week.target === 0 ? 'on holiday this week' : `${week.sessions} of ${week.target} this week`;
 
   return (
     <Link

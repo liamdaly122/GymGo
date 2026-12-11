@@ -1,0 +1,264 @@
+[
+  {
+    "name": "the last of three working sets asks",
+    "earlier": [
+      {
+        "weight": 100,
+        "reps": 8,
+        "at": "2026-10-14T17:01:00.000Z"
+      },
+      {
+        "weight": 100,
+        "reps": 8,
+        "at": "2026-10-14T17:04:00.000Z"
+      }
+    ],
+    "set": {
+      "weight": 100,
+      "reps": 8,
+      "at": "2026-10-14T17:07:00.000Z"
+    },
+    "leftToDo": 0,
+    "expected": true
+  },
+  {
+    "name": "the last of two asks",
+    "earlier": [
+      {
+        "weight": 100,
+        "reps": 8,
+        "at": "2026-10-14T17:01:00.000Z"
+      }
+    ],
+    "set": {
+      "weight": 100,
+      "reps": 8,
+      "at": "2026-10-14T17:04:00.000Z"
+    },
+    "leftToDo": 0,
+    "expected": true
+  },
+  {
+    "name": "not while a set of the lift is left to do",
+    "earlier": [
+      {
+        "weight": 100,
+        "reps": 8,
+        "at": "2026-10-14T17:01:00.000Z"
+      }
+    ],
+    "set": {
+      "weight": 100,
+      "reps": 8,
+      "at": "2026-10-14T17:04:00.000Z"
+    },
+    "leftToDo": 1,
+    "expected": false
+  },
+  {
+    "name": "a lift with one working set does not ask: one reading is never read",
+    "earlier": [],
+    "set": {
+      "weight": 100,
+      "reps": 8,
+      "at": "2026-10-14T17:04:00.000Z"
+    },
+    "leftToDo": 0,
+    "expected": false
+  },
+  {
+    "name": "warm-ups do not count towards two",
+    "earlier": [
+      {
+        "weight": 60,
+        "reps": 8,
+        "at": "2026-10-14T17:01:00.000Z",
+        "type": "warmup"
+      },
+      {
+        "weight": 80,
+        "reps": 8,
+        "at": "2026-10-14T17:02:00.000Z",
+        "type": "warmup"
+      }
+    ],
+    "set": {
+      "weight": 100,
+      "reps": 8,
+      "at": "2026-10-14T17:04:00.000Z"
+    },
+    "leftToDo": 0,
+    "expected": false
+  },
+  {
+    "name": "an AMRAP last set does not ask",
+    "earlier": [
+      {
+        "weight": 100,
+        "reps": 8,
+        "at": "2026-10-14T17:01:00.000Z"
+      },
+      {
+        "weight": 100,
+        "reps": 8,
+        "at": "2026-10-14T17:04:00.000Z"
+      }
+    ],
+    "set": {
+      "weight": 100,
+      "reps": 12,
+      "at": "2026-10-14T17:07:00.000Z",
+      "amrap": true
+    },
+    "leftToDo": 0,
+    "expected": false
+  },
+  {
+    "name": "an earlier AMRAP set does not count towards two",
+    "earlier": [
+      {
+        "weight": 100,
+        "reps": 12,
+        "at": "2026-10-14T17:01:00.000Z",
+        "amrap": true
+      }
+    ],
+    "set": {
+      "weight": 100,
+      "reps": 8,
+      "at": "2026-10-14T17:04:00.000Z"
+    },
+    "leftToDo": 0,
+    "expected": false
+  },
+  {
+    "name": "a drop logged last does not ask",
+    "earlier": [
+      {
+        "weight": 100,
+        "reps": 8,
+        "at": "2026-10-14T17:01:00.000Z"
+      },
+      {
+        "weight": 100,
+        "reps": 8,
+        "at": "2026-10-14T17:04:00.000Z"
+      }
+    ],
+    "set": {
+      "weight": 80,
+      "reps": 8,
+      "at": "2026-10-14T17:05:00.000Z",
+      "type": "drop",
+      "parent": true
+    },
+    "leftToDo": 0,
+    "expected": false
+  },
+  {
+    "name": "a reverse pyramid ends on a back-off, which does not ask",
+    "earlier": [
+      {
+        "weight": 100,
+        "reps": 5,
+        "at": "2026-10-14T17:01:00.000Z"
+      }
+    ],
+    "set": {
+      "weight": 90,
+      "reps": 7,
+      "at": "2026-10-14T17:04:00.000Z",
+      "type": "back_off"
+    },
+    "leftToDo": 0,
+    "expected": false
+  },
+  {
+    "name": "a pyramid ends on its one working set, which does not ask",
+    "earlier": [
+      {
+        "weight": 80,
+        "reps": 9,
+        "at": "2026-10-14T17:01:00.000Z",
+        "type": "back_off"
+      },
+      {
+        "weight": 90,
+        "reps": 7,
+        "at": "2026-10-14T17:04:00.000Z",
+        "type": "back_off"
+      }
+    ],
+    "set": {
+      "weight": 100,
+      "reps": 5,
+      "at": "2026-10-14T17:07:00.000Z"
+    },
+    "leftToDo": 0,
+    "expected": false
+  },
+  {
+    "name": "a warm-up logged last does not ask",
+    "earlier": [
+      {
+        "weight": 100,
+        "reps": 8,
+        "at": "2026-10-14T17:01:00.000Z"
+      },
+      {
+        "weight": 100,
+        "reps": 8,
+        "at": "2026-10-14T17:04:00.000Z"
+      }
+    ],
+    "set": {
+      "weight": 60,
+      "reps": 8,
+      "at": "2026-10-14T17:06:00.000Z",
+      "type": "warmup"
+    },
+    "leftToDo": 0,
+    "expected": false
+  },
+  {
+    "name": "unloaded bodyweight work asks too",
+    "earlier": [
+      {
+        "weight": 0,
+        "reps": 10,
+        "at": "2026-10-14T17:01:00.000Z"
+      }
+    ],
+    "set": {
+      "weight": 0,
+      "reps": 8,
+      "at": "2026-10-14T17:04:00.000Z"
+    },
+    "leftToDo": 0,
+    "expected": true
+  },
+  {
+    "name": "a working set after a drop asks",
+    "earlier": [
+      {
+        "weight": 100,
+        "reps": 8,
+        "at": "2026-10-14T17:01:00.000Z"
+      },
+      {
+        "weight": 80,
+        "reps": 8,
+        "at": "2026-10-14T17:02:00.000Z",
+        "type": "drop",
+        "parent": true
+      }
+    ],
+    "set": {
+      "weight": 100,
+      "reps": 8,
+      "at": "2026-10-14T17:05:00.000Z"
+    },
+    "leftToDo": 0,
+    "expected": true
+  }
+]

@@ -1,0 +1,847 @@
+[
+  {
+    "name": "the watch starts the session up next on its day",
+    "plan": {
+      "v": 1,
+      "madeAt": "2026-10-05T07:00:00.000Z",
+      "routineId": "routine-push",
+      "underWay": null,
+      "pending": [
+        {
+          "id": 202610051,
+          "kind": "session",
+          "day": "2026-10-05",
+          "at": "2026-10-05T11:00:00.000Z",
+          "title": "Push A today",
+          "body": "Week 1 of 5 · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610061,
+          "kind": "session",
+          "day": "2026-10-06",
+          "at": "2026-10-06T11:00:00.000Z",
+          "title": "Push A, moved from Monday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610071,
+          "kind": "session",
+          "day": "2026-10-07",
+          "at": "2026-10-07T11:00:00.000Z",
+          "title": "Push A, moved from Monday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        }
+      ],
+      "afterStart": [
+        {
+          "id": 202610071,
+          "kind": "session",
+          "day": "2026-10-07",
+          "at": "2026-10-07T11:00:00.000Z",
+          "title": "Pull A today",
+          "body": "Week 1 of 5 · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610081,
+          "kind": "session",
+          "day": "2026-10-08",
+          "at": "2026-10-08T11:00:00.000Z",
+          "title": "Pull A, moved from Wednesday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610112,
+          "kind": "streak",
+          "day": "2026-10-11",
+          "at": "2026-10-11T11:00:00.000Z",
+          "title": "Keep your 6-week streak",
+          "body": "One more session this week does it."
+        }
+      ]
+    },
+    "event": {
+      "id": "00000000-0000-4000-8000-000000000801",
+      "kind": "startWorkout",
+      "workoutId": "00000000-0000-4000-8000-000000000800",
+      "at": "2026-10-05T10:30:00.000Z",
+      "routineId": "routine-push",
+      "layout": "{}"
+    },
+    "swap": null,
+    "now": "2026-10-05T10:30:05.000Z",
+    "expected": {
+      "ids": [
+        202610071,
+        202610081,
+        202610112
+      ],
+      "swap": {
+        "madeAt": "2026-10-05T07:00:00.000Z",
+        "workoutId": "00000000-0000-4000-8000-000000000800"
+      }
+    }
+  },
+  {
+    "name": "started two days late: the days up to the start are left out",
+    "plan": {
+      "v": 1,
+      "madeAt": "2026-10-05T07:00:00.000Z",
+      "routineId": "routine-push",
+      "underWay": null,
+      "pending": [
+        {
+          "id": 202610051,
+          "kind": "session",
+          "day": "2026-10-05",
+          "at": "2026-10-05T11:00:00.000Z",
+          "title": "Push A today",
+          "body": "Week 1 of 5 · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610061,
+          "kind": "session",
+          "day": "2026-10-06",
+          "at": "2026-10-06T11:00:00.000Z",
+          "title": "Push A, moved from Monday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610071,
+          "kind": "session",
+          "day": "2026-10-07",
+          "at": "2026-10-07T11:00:00.000Z",
+          "title": "Push A, moved from Monday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        }
+      ],
+      "afterStart": [
+        {
+          "id": 202610071,
+          "kind": "session",
+          "day": "2026-10-07",
+          "at": "2026-10-07T11:00:00.000Z",
+          "title": "Pull A today",
+          "body": "Week 1 of 5 · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610081,
+          "kind": "session",
+          "day": "2026-10-08",
+          "at": "2026-10-08T11:00:00.000Z",
+          "title": "Pull A, moved from Wednesday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610112,
+          "kind": "streak",
+          "day": "2026-10-11",
+          "at": "2026-10-11T11:00:00.000Z",
+          "title": "Keep your 6-week streak",
+          "body": "One more session this week does it."
+        }
+      ]
+    },
+    "event": {
+      "id": "00000000-0000-4000-8000-000000000802",
+      "kind": "startWorkout",
+      "workoutId": "00000000-0000-4000-8000-000000000800",
+      "at": "2026-10-07T10:30:00.000Z",
+      "routineId": "routine-push",
+      "layout": "{}"
+    },
+    "swap": null,
+    "now": "2026-10-07T10:30:05.000Z",
+    "expected": {
+      "ids": [
+        202610081,
+        202610112
+      ],
+      "swap": {
+        "madeAt": "2026-10-05T07:00:00.000Z",
+        "workoutId": "00000000-0000-4000-8000-000000000800"
+      }
+    }
+  },
+  {
+    "name": "a start that reaches the phone days late books none whose time has gone",
+    "plan": {
+      "v": 1,
+      "madeAt": "2026-10-05T07:00:00.000Z",
+      "routineId": "routine-push",
+      "underWay": null,
+      "pending": [
+        {
+          "id": 202610051,
+          "kind": "session",
+          "day": "2026-10-05",
+          "at": "2026-10-05T11:00:00.000Z",
+          "title": "Push A today",
+          "body": "Week 1 of 5 · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610061,
+          "kind": "session",
+          "day": "2026-10-06",
+          "at": "2026-10-06T11:00:00.000Z",
+          "title": "Push A, moved from Monday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610071,
+          "kind": "session",
+          "day": "2026-10-07",
+          "at": "2026-10-07T11:00:00.000Z",
+          "title": "Push A, moved from Monday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        }
+      ],
+      "afterStart": [
+        {
+          "id": 202610071,
+          "kind": "session",
+          "day": "2026-10-07",
+          "at": "2026-10-07T11:00:00.000Z",
+          "title": "Pull A today",
+          "body": "Week 1 of 5 · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610081,
+          "kind": "session",
+          "day": "2026-10-08",
+          "at": "2026-10-08T11:00:00.000Z",
+          "title": "Pull A, moved from Wednesday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610112,
+          "kind": "streak",
+          "day": "2026-10-11",
+          "at": "2026-10-11T11:00:00.000Z",
+          "title": "Keep your 6-week streak",
+          "body": "One more session this week does it."
+        }
+      ]
+    },
+    "event": {
+      "id": "00000000-0000-4000-8000-000000000810",
+      "kind": "startWorkout",
+      "workoutId": "00000000-0000-4000-8000-000000000800",
+      "at": "2026-10-05T10:30:00.000Z",
+      "routineId": "routine-push",
+      "layout": "{}"
+    },
+    "swap": null,
+    "now": "2026-10-08T12:00:00.000Z",
+    "expected": {
+      "ids": [
+        202610112
+      ],
+      "swap": {
+        "madeAt": "2026-10-05T07:00:00.000Z",
+        "workoutId": "00000000-0000-4000-8000-000000000800"
+      }
+    }
+  },
+  {
+    "name": "a start of something the plan did not offer changes nothing",
+    "plan": {
+      "v": 1,
+      "madeAt": "2026-10-05T07:00:00.000Z",
+      "routineId": "routine-push",
+      "underWay": null,
+      "pending": [
+        {
+          "id": 202610051,
+          "kind": "session",
+          "day": "2026-10-05",
+          "at": "2026-10-05T11:00:00.000Z",
+          "title": "Push A today",
+          "body": "Week 1 of 5 · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610061,
+          "kind": "session",
+          "day": "2026-10-06",
+          "at": "2026-10-06T11:00:00.000Z",
+          "title": "Push A, moved from Monday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610071,
+          "kind": "session",
+          "day": "2026-10-07",
+          "at": "2026-10-07T11:00:00.000Z",
+          "title": "Push A, moved from Monday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        }
+      ],
+      "afterStart": [
+        {
+          "id": 202610071,
+          "kind": "session",
+          "day": "2026-10-07",
+          "at": "2026-10-07T11:00:00.000Z",
+          "title": "Pull A today",
+          "body": "Week 1 of 5 · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610081,
+          "kind": "session",
+          "day": "2026-10-08",
+          "at": "2026-10-08T11:00:00.000Z",
+          "title": "Pull A, moved from Wednesday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610112,
+          "kind": "streak",
+          "day": "2026-10-11",
+          "at": "2026-10-11T11:00:00.000Z",
+          "title": "Keep your 6-week streak",
+          "body": "One more session this week does it."
+        }
+      ]
+    },
+    "event": {
+      "id": "00000000-0000-4000-8000-000000000803",
+      "kind": "startWorkout",
+      "workoutId": "00000000-0000-4000-8000-000000000800",
+      "at": "2026-10-05T10:30:00.000Z",
+      "routineId": "routine-legs",
+      "layout": "{}"
+    },
+    "swap": null,
+    "now": "2026-10-05T10:30:05.000Z",
+    "expected": null
+  },
+  {
+    "name": "that workout thrown away before its reminder's time: the plan's own again, that day's too",
+    "plan": {
+      "v": 1,
+      "madeAt": "2026-10-05T07:00:00.000Z",
+      "routineId": "routine-push",
+      "underWay": null,
+      "pending": [
+        {
+          "id": 202610051,
+          "kind": "session",
+          "day": "2026-10-05",
+          "at": "2026-10-05T11:00:00.000Z",
+          "title": "Push A today",
+          "body": "Week 1 of 5 · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610061,
+          "kind": "session",
+          "day": "2026-10-06",
+          "at": "2026-10-06T11:00:00.000Z",
+          "title": "Push A, moved from Monday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610071,
+          "kind": "session",
+          "day": "2026-10-07",
+          "at": "2026-10-07T11:00:00.000Z",
+          "title": "Push A, moved from Monday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        }
+      ],
+      "afterStart": [
+        {
+          "id": 202610071,
+          "kind": "session",
+          "day": "2026-10-07",
+          "at": "2026-10-07T11:00:00.000Z",
+          "title": "Pull A today",
+          "body": "Week 1 of 5 · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610081,
+          "kind": "session",
+          "day": "2026-10-08",
+          "at": "2026-10-08T11:00:00.000Z",
+          "title": "Pull A, moved from Wednesday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610112,
+          "kind": "streak",
+          "day": "2026-10-11",
+          "at": "2026-10-11T11:00:00.000Z",
+          "title": "Keep your 6-week streak",
+          "body": "One more session this week does it."
+        }
+      ]
+    },
+    "event": {
+      "id": "00000000-0000-4000-8000-000000000804",
+      "kind": "discard",
+      "workoutId": "00000000-0000-4000-8000-000000000800",
+      "at": "2026-10-05T10:45:00.000Z"
+    },
+    "swap": {
+      "madeAt": "2026-10-05T07:00:00.000Z",
+      "workoutId": "00000000-0000-4000-8000-000000000800"
+    },
+    "now": "2026-10-05T10:45:00.000Z",
+    "expected": {
+      "ids": [
+        202610051,
+        202610061,
+        202610071
+      ],
+      "swap": null
+    }
+  },
+  {
+    "name": "thrown away after its reminder's time: from the next day",
+    "plan": {
+      "v": 1,
+      "madeAt": "2026-10-05T07:00:00.000Z",
+      "routineId": "routine-push",
+      "underWay": null,
+      "pending": [
+        {
+          "id": 202610051,
+          "kind": "session",
+          "day": "2026-10-05",
+          "at": "2026-10-05T11:00:00.000Z",
+          "title": "Push A today",
+          "body": "Week 1 of 5 · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610061,
+          "kind": "session",
+          "day": "2026-10-06",
+          "at": "2026-10-06T11:00:00.000Z",
+          "title": "Push A, moved from Monday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610071,
+          "kind": "session",
+          "day": "2026-10-07",
+          "at": "2026-10-07T11:00:00.000Z",
+          "title": "Push A, moved from Monday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        }
+      ],
+      "afterStart": [
+        {
+          "id": 202610071,
+          "kind": "session",
+          "day": "2026-10-07",
+          "at": "2026-10-07T11:00:00.000Z",
+          "title": "Pull A today",
+          "body": "Week 1 of 5 · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610081,
+          "kind": "session",
+          "day": "2026-10-08",
+          "at": "2026-10-08T11:00:00.000Z",
+          "title": "Pull A, moved from Wednesday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610112,
+          "kind": "streak",
+          "day": "2026-10-11",
+          "at": "2026-10-11T11:00:00.000Z",
+          "title": "Keep your 6-week streak",
+          "body": "One more session this week does it."
+        }
+      ]
+    },
+    "event": {
+      "id": "00000000-0000-4000-8000-000000000805",
+      "kind": "discard",
+      "workoutId": "00000000-0000-4000-8000-000000000800",
+      "at": "2026-10-05T11:30:00.000Z"
+    },
+    "swap": {
+      "madeAt": "2026-10-05T07:00:00.000Z",
+      "workoutId": "00000000-0000-4000-8000-000000000800"
+    },
+    "now": "2026-10-05T11:30:00.000Z",
+    "expected": {
+      "ids": [
+        202610061,
+        202610071
+      ],
+      "swap": null
+    }
+  },
+  {
+    "name": "a swap noted against an older plan is left alone",
+    "plan": {
+      "v": 1,
+      "madeAt": "2026-10-05T07:00:00.000Z",
+      "routineId": "routine-push",
+      "underWay": null,
+      "pending": [
+        {
+          "id": 202610051,
+          "kind": "session",
+          "day": "2026-10-05",
+          "at": "2026-10-05T11:00:00.000Z",
+          "title": "Push A today",
+          "body": "Week 1 of 5 · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610061,
+          "kind": "session",
+          "day": "2026-10-06",
+          "at": "2026-10-06T11:00:00.000Z",
+          "title": "Push A, moved from Monday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610071,
+          "kind": "session",
+          "day": "2026-10-07",
+          "at": "2026-10-07T11:00:00.000Z",
+          "title": "Push A, moved from Monday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        }
+      ],
+      "afterStart": [
+        {
+          "id": 202610071,
+          "kind": "session",
+          "day": "2026-10-07",
+          "at": "2026-10-07T11:00:00.000Z",
+          "title": "Pull A today",
+          "body": "Week 1 of 5 · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610081,
+          "kind": "session",
+          "day": "2026-10-08",
+          "at": "2026-10-08T11:00:00.000Z",
+          "title": "Pull A, moved from Wednesday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610112,
+          "kind": "streak",
+          "day": "2026-10-11",
+          "at": "2026-10-11T11:00:00.000Z",
+          "title": "Keep your 6-week streak",
+          "body": "One more session this week does it."
+        }
+      ]
+    },
+    "event": {
+      "id": "00000000-0000-4000-8000-000000000806",
+      "kind": "discard",
+      "workoutId": "00000000-0000-4000-8000-000000000800",
+      "at": "2026-10-05T10:45:00.000Z"
+    },
+    "swap": {
+      "madeAt": "2026-10-04T07:00:00.000Z",
+      "workoutId": "00000000-0000-4000-8000-000000000800"
+    },
+    "now": "2026-10-05T10:45:00.000Z",
+    "expected": null
+  },
+  {
+    "name": "the workout the plan counted as under way thrown away: nothing waits",
+    "plan": {
+      "v": 1,
+      "madeAt": "2026-10-05T07:00:00.000Z",
+      "routineId": "routine-push",
+      "underWay": "00000000-0000-4000-8000-000000000800",
+      "pending": [
+        {
+          "id": 202610051,
+          "kind": "session",
+          "day": "2026-10-05",
+          "at": "2026-10-05T11:00:00.000Z",
+          "title": "Push A today",
+          "body": "Week 1 of 5 · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610061,
+          "kind": "session",
+          "day": "2026-10-06",
+          "at": "2026-10-06T11:00:00.000Z",
+          "title": "Push A, moved from Monday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610071,
+          "kind": "session",
+          "day": "2026-10-07",
+          "at": "2026-10-07T11:00:00.000Z",
+          "title": "Push A, moved from Monday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        }
+      ],
+      "afterStart": [
+        {
+          "id": 202610071,
+          "kind": "session",
+          "day": "2026-10-07",
+          "at": "2026-10-07T11:00:00.000Z",
+          "title": "Pull A today",
+          "body": "Week 1 of 5 · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610081,
+          "kind": "session",
+          "day": "2026-10-08",
+          "at": "2026-10-08T11:00:00.000Z",
+          "title": "Pull A, moved from Wednesday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610112,
+          "kind": "streak",
+          "day": "2026-10-11",
+          "at": "2026-10-11T11:00:00.000Z",
+          "title": "Keep your 6-week streak",
+          "body": "One more session this week does it."
+        }
+      ]
+    },
+    "event": {
+      "id": "00000000-0000-4000-8000-000000000807",
+      "kind": "discard",
+      "workoutId": "00000000-0000-4000-8000-000000000800",
+      "at": "2026-10-05T10:45:00.000Z"
+    },
+    "swap": null,
+    "now": "2026-10-05T10:45:00.000Z",
+    "expected": {
+      "ids": [],
+      "swap": null
+    }
+  },
+  {
+    "name": "a finish changes nothing",
+    "plan": {
+      "v": 1,
+      "madeAt": "2026-10-05T07:00:00.000Z",
+      "routineId": "routine-push",
+      "underWay": null,
+      "pending": [
+        {
+          "id": 202610051,
+          "kind": "session",
+          "day": "2026-10-05",
+          "at": "2026-10-05T11:00:00.000Z",
+          "title": "Push A today",
+          "body": "Week 1 of 5 · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610061,
+          "kind": "session",
+          "day": "2026-10-06",
+          "at": "2026-10-06T11:00:00.000Z",
+          "title": "Push A, moved from Monday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610071,
+          "kind": "session",
+          "day": "2026-10-07",
+          "at": "2026-10-07T11:00:00.000Z",
+          "title": "Push A, moved from Monday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        }
+      ],
+      "afterStart": [
+        {
+          "id": 202610071,
+          "kind": "session",
+          "day": "2026-10-07",
+          "at": "2026-10-07T11:00:00.000Z",
+          "title": "Pull A today",
+          "body": "Week 1 of 5 · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610081,
+          "kind": "session",
+          "day": "2026-10-08",
+          "at": "2026-10-08T11:00:00.000Z",
+          "title": "Pull A, moved from Wednesday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610112,
+          "kind": "streak",
+          "day": "2026-10-11",
+          "at": "2026-10-11T11:00:00.000Z",
+          "title": "Keep your 6-week streak",
+          "body": "One more session this week does it."
+        }
+      ]
+    },
+    "event": {
+      "id": "00000000-0000-4000-8000-000000000808",
+      "kind": "finish",
+      "workoutId": "00000000-0000-4000-8000-000000000800",
+      "at": "2026-10-05T11:30:00.000Z",
+      "sets": []
+    },
+    "swap": {
+      "madeAt": "2026-10-05T07:00:00.000Z",
+      "workoutId": "00000000-0000-4000-8000-000000000800"
+    },
+    "now": "2026-10-05T11:30:00.000Z",
+    "expected": null
+  },
+  {
+    "name": "a set changes nothing",
+    "plan": {
+      "v": 1,
+      "madeAt": "2026-10-05T07:00:00.000Z",
+      "routineId": "routine-push",
+      "underWay": null,
+      "pending": [
+        {
+          "id": 202610051,
+          "kind": "session",
+          "day": "2026-10-05",
+          "at": "2026-10-05T11:00:00.000Z",
+          "title": "Push A today",
+          "body": "Week 1 of 5 · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610061,
+          "kind": "session",
+          "day": "2026-10-06",
+          "at": "2026-10-06T11:00:00.000Z",
+          "title": "Push A, moved from Monday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610071,
+          "kind": "session",
+          "day": "2026-10-07",
+          "at": "2026-10-07T11:00:00.000Z",
+          "title": "Push A, moved from Monday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        }
+      ],
+      "afterStart": [
+        {
+          "id": 202610071,
+          "kind": "session",
+          "day": "2026-10-07",
+          "at": "2026-10-07T11:00:00.000Z",
+          "title": "Pull A today",
+          "body": "Week 1 of 5 · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610081,
+          "kind": "session",
+          "day": "2026-10-08",
+          "at": "2026-10-08T11:00:00.000Z",
+          "title": "Pull A, moved from Wednesday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610112,
+          "kind": "streak",
+          "day": "2026-10-11",
+          "at": "2026-10-11T11:00:00.000Z",
+          "title": "Keep your 6-week streak",
+          "body": "One more session this week does it."
+        }
+      ]
+    },
+    "event": {
+      "id": "00000000-0000-4000-8000-000000000809",
+      "kind": "completeSet",
+      "workoutId": "00000000-0000-4000-8000-000000000800",
+      "at": "2026-10-05T10:40:00.000Z",
+      "setId": "a-s0",
+      "weight": 100,
+      "reps": 5
+    },
+    "swap": {
+      "madeAt": "2026-10-05T07:00:00.000Z",
+      "workoutId": "00000000-0000-4000-8000-000000000800"
+    },
+    "now": "2026-10-05T10:40:00.000Z",
+    "expected": null
+  },
+  {
+    "name": "a rating changes nothing",
+    "plan": {
+      "v": 1,
+      "madeAt": "2026-10-05T07:00:00.000Z",
+      "routineId": "routine-push",
+      "underWay": null,
+      "pending": [
+        {
+          "id": 202610051,
+          "kind": "session",
+          "day": "2026-10-05",
+          "at": "2026-10-05T11:00:00.000Z",
+          "title": "Push A today",
+          "body": "Week 1 of 5 · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610061,
+          "kind": "session",
+          "day": "2026-10-06",
+          "at": "2026-10-06T11:00:00.000Z",
+          "title": "Push A, moved from Monday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610071,
+          "kind": "session",
+          "day": "2026-10-07",
+          "at": "2026-10-07T11:00:00.000Z",
+          "title": "Push A, moved from Monday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        }
+      ],
+      "afterStart": [
+        {
+          "id": 202610071,
+          "kind": "session",
+          "day": "2026-10-07",
+          "at": "2026-10-07T11:00:00.000Z",
+          "title": "Pull A today",
+          "body": "Week 1 of 5 · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610081,
+          "kind": "session",
+          "day": "2026-10-08",
+          "at": "2026-10-08T11:00:00.000Z",
+          "title": "Pull A, moved from Wednesday",
+          "body": "Still to do · 6 exercises · about 55 min"
+        },
+        {
+          "id": 202610112,
+          "kind": "streak",
+          "day": "2026-10-11",
+          "at": "2026-10-11T11:00:00.000Z",
+          "title": "Keep your 6-week streak",
+          "body": "One more session this week does it."
+        }
+      ]
+    },
+    "event": {
+      "id": "00000000-0000-4000-8000-000000000811",
+      "kind": "rateSet",
+      "workoutId": "00000000-0000-4000-8000-000000000800",
+      "at": "2026-10-05T10:41:00.000Z",
+      "setId": "a-s0",
+      "rir": 2
+    },
+    "swap": {
+      "madeAt": "2026-10-05T07:00:00.000Z",
+      "workoutId": "00000000-0000-4000-8000-000000000800"
+    },
+    "now": "2026-10-05T10:41:00.000Z",
+    "expected": null
+  }
+]

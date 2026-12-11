@@ -26,16 +26,19 @@ import {
   type WorkoutSet,
 } from './schema';
 import { newId } from '@/lib/ids';
+import { storedHolidays } from '@/lib/holidays';
 import { nowIso } from '@/lib/dates';
 import type { BodyMetricKind, Goal, Readiness, SetType, Technique } from '@/domain/types';
 import type { GeneratedPlan } from '@/domain/programmes/plan';
 import { roleForPrescription, wasGeneratedRest } from '@/domain/programmes/prescribe';
-import { DEFAULT_BLOCK_WEEKS, setsForWeek, weekModifier } from '@/domain/programmes/block';
+import { DEFAULT_BLOCK_WEEKS, weekModifier } from '@/domain/programmes/block';
 import { buildSchedule, currentWeek, runningPlan, slotForRoutine } from '@/domain/schedule';
 import { loadableWeight, loadingProfileFor, nextLoadableBelow, type LoadingProfile } from '@/domain/plates';
 import { warmupRamp } from '@/domain/warmup';
 import { planSwapTargets } from '@/domain/search';
 import { schemeSetTypes } from '@/domain/schemes';
+import { RIR_VALUES } from '@/domain/rir';
+import { layoutFromRoutine, rowsFromLayout, type StartFiling, type StartLayout } from '@/domain/startLayout';
 import { baseBlockName, defaultGym, nextBlockNumber, nextBlockRotation } from './blocks';
 
 /** Thrown when something tries to edit a workout that has already been finished. */
@@ -117,30 +120,24 @@ export async function startFreestyleWorkout(options: {
 }
 
 /**
- * Starts a workout from a routine by COPYING the routine's exercises into
- * workout_exercises.
+ * Which slot of the block a workout started from this routine would fill, and
+ * which week the block is in. Reads only.
  *
- * This copy is the whole point. The workout holds a snapshot, never a live
- * reference, which is what makes editing a routine afterwards unable to change
- * a session already performed. Do not "optimise" this into a join.
+ * The slot is the earliest session still to do for the routine, wherever it
+ * has rolled to. Reading the week off "where the block is up to" instead could
+ * name a week whose session for this routine was already trained, and the new
+ * workout would overwrite it. Null when every session for the routine is done,
+ * so an extra workout never steals a slot.
+ *
+ * This used to write `current_week` as a side effect, which is why it is split
+ * from `refreshCurrentWeek`: the watch's ready session is laid out from it
+ * without writing anything.
  */
-/**
- * Which slot of the block a workout started from this routine fills.
- *
- * The earliest session still to do for the routine, wherever it has rolled to.
- * Reading the week off "where the block is up to" instead could name a week
- * whose session for this routine was already trained, and the new workout
- * would overwrite it. Null when every session for the routine is done, so an
- * extra workout never steals a slot.
- *
- * `current_week` is kept as a cache for display and refreshed here, derived
- * from what has been trained rather than read from the counter, so one that
- * was never bumped — a crash, an import — cannot hold the block at week 1.
- */
-async function resolvePlanSlot(
+async function planSlot(
   plan: Plan,
   routineId: string,
-): Promise<{ week: number; sessionIndex: number } | null> {
+  today?: Date,
+): Promise<{ slot: { week: number; sessionIndex: number } | null; week: number }> {
   const routines = await db.routines.bulkGet(plan.routine_ids);
   const routineNames = new Map(
     routines.filter(Boolean).map((routine) => [routine!.id, routine!.name]),
@@ -149,21 +146,27 @@ async function resolvePlanSlot(
     (workout) => workout.deleted_at === null,
   );
 
-  const schedule = buildSchedule({ plan, routineNames, workouts });
+  const schedule = buildSchedule({ plan, routineNames, workouts, today, holidays: storedHolidays() });
   const week = schedule.length > 0 ? currentWeek(schedule) : plan.current_week;
-
-  if (week !== plan.current_week) {
-    const patch = {
-      current_week: week,
-      phase_name: weekModifier(week, plan.block_weeks).label,
-      updated_at: nowIso(),
-    };
-    await db.plans.update(plan.id, patch);
-    await enqueue('plans', plan.id, 'put', patch);
-  }
-
   const slot = slotForRoutine(schedule, routineId);
-  return slot ? { week: slot.week, sessionIndex: slot.sessionIndex } : null;
+  return { slot: slot ? { week: slot.week, sessionIndex: slot.sessionIndex } : null, week };
+}
+
+/**
+ * `current_week` is kept as a cache for display, refreshed whenever a session
+ * starts, derived from what has been trained rather than read from the
+ * counter, so one that was never bumped (a crash, an import) cannot hold the
+ * block at week 1.
+ */
+async function refreshCurrentWeek(plan: Plan, week: number): Promise<void> {
+  if (week === plan.current_week) return;
+  const patch = {
+    current_week: week,
+    phase_name: weekModifier(week, plan.block_weeks).label,
+    updated_at: nowIso(),
+  };
+  await db.plans.update(plan.id, patch);
+  await enqueue('plans', plan.id, 'put', patch);
 }
 
 /**
@@ -174,14 +177,19 @@ async function runningPlanFor(routineId: string): Promise<Plan | undefined> {
   return runningPlan(await db.plans.toArray(), routineId) ?? undefined;
 }
 
-export async function startWorkoutFromRoutine(
-  routineId: string,
-  options: { gymId?: string | null; readiness?: Readiness | null } = {},
-): Promise<string> {
-  const routine = await db.routines.get(routineId);
-  if (!routine) throw new Error(`Routine ${routineId} not found`);
+/** A routine's start, laid out, with what writing it needs to know. */
+interface PlannedStart {
+  layout: StartLayout;
+  plan: Plan | undefined;
+  /** The week the block is in now, for `refreshCurrentWeek`. */
+  week: number | null;
+}
 
-  const routineExercises = (await db.routine_exercises.where({ routine_id: routineId }).toArray())
+async function prepareStart(routineId: string, today?: Date): Promise<PlannedStart | null> {
+  const routine = await db.routines.get(routineId);
+  if (!routine) return null;
+
+  const rows = (await db.routine_exercises.where({ routine_id: routineId }).toArray())
     .filter((re) => re.deleted_at === null)
     .sort((a, b) => a.position - b.position);
 
@@ -189,96 +197,161 @@ export async function startWorkoutFromRoutine(
   // of the rotation, so the calendar can mark it done and the progression engine
   // knows which week's targets applied.
   const plan = await runningPlanFor(routineId);
-  const slot = plan ? await resolvePlanSlot(plan, routineId) : null;
-  const week = slot?.week ?? null;
+  const placed = plan ? await planSlot(plan, routineId, today) : null;
+  const slot = plan && placed?.slot ? { planId: plan.id, ...placed.slot } : null;
 
-  const workout: Workout = {
-    id: newId(),
-    routine_id: routineId,
-    plan_id: plan?.id ?? null,
-    plan_week: week,
-    plan_session_index: slot?.sessionIndex ?? null,
-    gym_id: options.gymId ?? (await defaultGymId()),
-    started_at: nowIso(),
-    finished_at: null,
-    bodyweight_kg: null,
-    readiness: options.readiness ?? null,
-    notes: null,
-    ...freshSyncFields(),
-  };
-
-  const copied: WorkoutExercise[] = routineExercises.map((re, index) => ({
-    id: newId(),
-    workout_id: workout.id,
-    exercise_id: re.exercise_id,
-    position: index,
-    superset_group: re.superset_group,
-    technique: re.technique,
-    notes: null,
-    // Copied, not referenced: editing the routine's rest later must not change
-    // what this session was performed under.
-    rest_seconds: re.rest_seconds,
-    tempo: re.tempo,
-    ...freshSyncFields(),
-  }));
-
-  /*
-   * Lay out the sets the routine plans for, empty and unticked.
-   *
-   * The routine says "3 sets of 5 to 8"; starting it should put three rows on
-   * screen ready to type into, not an exercise with nothing under it. They
-   * count for nothing until ticked, and finishWorkout discards any left
-   * untouched, so an abandoned plan never becomes fake history.
-   */
   // A block week reshapes the session: week 3 adds two sets to every exercise,
   // the deload halves them. Without this the block would be five identical weeks.
-  const modifier = plan && week ? weekModifier(week, plan.block_weeks) : null;
+  const modifier = plan && slot ? weekModifier(slot.week, plan.block_weeks) : null;
 
-  const plannedSets: WorkoutSet[] = copied.flatMap((we, index) => {
-    const source = routineExercises[index];
-    const base = Math.max(1, source?.target_sets ?? 1);
-    const targetSets = modifier ? setsForWeek(base, modifier) : base;
-    // A pyramid lays out one working top set and back-off sets around it.
-    const types = schemeSetTypes(we.technique, targetSets);
-    return Array.from({ length: targetSets }, (_unused, setIndex) => ({
-      id: newId(),
-      workout_exercise_id: we.id,
-      parent_set_id: null,
-      set_index: setIndex,
-      type: types[setIndex] ?? ('working' as const),
-      weight_kg: 0,
-      reps: 0,
-      /*
-       * Null, always. `rir` means "what the lifter assessed", and nothing else.
-       *
-       * This used to be seeded with `modifier?.targetRir ?? source?.target_rir`,
-       * so every set of every plan session arrived carrying the block week's
-       * PRESCRIBED reps-in-reserve — a number nobody had judged. The moment the
-       * progression engine started reading rir back, that turned into the engine
-       * reading its own prescription as evidence and handing out a double jump
-       * in week one on the strength of it. The target still reaches the lifter,
-       * from `routine_exercises.target_rir` and `weekModifier.targetRir`, shown
-       * as a target rather than pre-filled as an answer.
-       */
-      rir: null,
-      is_amrap: false,
-      completed: false,
-      completed_at: null,
-      ...freshSyncFields(),
-    }));
+  const layout = layoutFromRoutine(rows, { routineId, gymId: await defaultGymId(), slot }, modifier, newId);
+  return { layout, plan, week: placed?.week ?? null };
+}
+
+/**
+ * A routine's session laid out as it would start now, with fresh IDs, and
+ * nothing written: no rows, no outbox entry, no `current_week`. What the
+ * watch is sent as its ready session. Null when the routine does not exist.
+ */
+export async function planRoutineStart(
+  routineId: string,
+  options: { today?: Date } = {},
+): Promise<StartLayout | null> {
+  return (await prepareStart(routineId, options.today))?.layout ?? null;
+}
+
+/**
+ * Writes a laid-out start: the workout, its exercises and its sets, in one
+ * transaction with every row queued for backup, then refreshes the block's
+ * week.
+ */
+async function persistStart(
+  layout: StartLayout,
+  filing: StartFiling,
+  options: { startedAt: string; readiness: Readiness | null; refresh: { plan: Plan; week: number } | null },
+): Promise<string> {
+  const { workout, workoutExercises, sets } = rowsFromLayout(layout, filing, {
+    startedAt: options.startedAt,
+    now: nowIso(),
+    readiness: options.readiness,
   });
 
   await db.transaction('rw', db.workouts, db.workout_exercises, db.sets, db.outbox, async () => {
     await db.workouts.add(workout);
-    if (copied.length > 0) await db.workout_exercises.bulkAdd(copied);
-    if (plannedSets.length > 0) await db.sets.bulkAdd(plannedSets);
+    if (workoutExercises.length > 0) await db.workout_exercises.bulkAdd(workoutExercises);
+    if (sets.length > 0) await db.sets.bulkAdd(sets);
+    await enqueue('workouts', workout.id, 'put', workout);
+    for (const we of workoutExercises) await enqueue('workout_exercises', we.id, 'put', we);
+    for (const set of sets) await enqueue('sets', set.id, 'put', set);
   });
 
-  await enqueue('workouts', workout.id, 'put', workout);
-  for (const we of copied) await enqueue('workout_exercises', we.id, 'put', we);
-  for (const set of plannedSets) await enqueue('sets', set.id, 'put', set);
-
+  if (options.refresh) await refreshCurrentWeek(options.refresh.plan, options.refresh.week);
   return workout.id;
+}
+
+/**
+ * Starts a workout from a routine by COPYING the routine's exercises into
+ * workout_exercises.
+ *
+ * This copy is the whole point. The workout holds a snapshot, never a live
+ * reference, which is what makes editing a routine afterwards unable to change
+ * a session already performed. Do not "optimise" this into a join. The copy
+ * itself is `layoutFromRoutine` (src/domain/startLayout.ts), shared with a
+ * start made on the watch.
+ */
+export async function startWorkoutFromRoutine(
+  routineId: string,
+  options: { gymId?: string | null; readiness?: Readiness | null } = {},
+): Promise<string> {
+  const planned = await prepareStart(routineId);
+  if (!planned) throw new Error(`Routine ${routineId} not found`);
+  const { layout, plan, week } = planned;
+
+  return persistStart(
+    { ...layout, gymId: options.gymId ?? layout.gymId },
+    { planId: plan?.id ?? null, week: layout.slot?.week ?? null, sessionIndex: layout.slot?.sessionIndex ?? null },
+    { startedAt: nowIso(), readiness: options.readiness ?? null, refresh: plan && week !== null ? { plan, week } : null },
+  );
+}
+
+/**
+ * Writes a session the watch started from its ready session, as the phone
+ * laid it out (`planRoutineStart`), with `started_at` the moment Start was
+ * pressed on the wrist. Applied once: anything that would make it wrong is
+ * settled here rather than refused.
+ *
+ * - Skipped if a workout with that ID exists already, even a deleted one: a
+ *   start applied twice is harmless, and a workout the phone discarded never
+ *   comes back.
+ * - Exercises no longer in the library are dropped with their sets, or the
+ *   backup's foreign key would refuse the upload.
+ * - An empty workout open on the phone is discarded first, so the watch's
+ *   takes its slot. One with sets logged is kept, and both stay open.
+ * - Filed under the slot it was offered for only if that is still the slot
+ *   `planSlot` gives now. Otherwise (the slot was trained meanwhile, the
+ *   block moved on or ended) it is filed with the plan but no week or session,
+ *   as an extra workout is, and never takes another week's slot.
+ * - The gym it was laid out for, if that gym still exists, else the default.
+ * - The readiness picked on the watch before Start, as the phone's own
+ *   question would write it: `low` is the rough day the watch started from.
+ */
+export async function replayWatchStart(
+  layout: StartLayout,
+  at: string,
+  options: {
+    /**
+     * Open workouts that must not be discarded as empty, whatever they hold
+     * now: the watch's own, whose sets are still on their way in the same
+     * inbox drain.
+     */
+    keepOpen?: ReadonlySet<string>;
+    /** Rough, OK or Good on the watch's Today page; null when nothing was picked. */
+    readiness?: Readiness | null;
+  } = {},
+): Promise<'applied' | 'skipped'> {
+  if (Number.isNaN(Date.parse(at))) throw new Error(`Cannot start a workout at ${at}`);
+  if (await db.workouts.get(layout.workoutId)) return 'skipped';
+
+  const known = await db.exercises.bulkGet([...new Set(layout.exercises.map((entry) => entry.exerciseId))]);
+  const inLibrary = new Set(known.filter(Boolean).map((exercise) => exercise!.id));
+  const exercises = layout.exercises.filter((entry) => inLibrary.has(entry.exerciseId));
+
+  // An empty workout open on the phone gives way, so its slot is free again.
+  const open = (await db.workouts.toArray()).filter(
+    (workout) => workout.deleted_at === null && workout.finished_at === null && !options.keepOpen?.has(workout.id),
+  );
+  for (const workout of open) {
+    const rows = await db.workout_exercises.where({ workout_id: workout.id }).toArray();
+    const sets = rows.length > 0 ? await db.sets.where('workout_exercise_id').anyOf(rows.map((row) => row.id)).toArray() : [];
+    if (!sets.some((set) => set.completed && set.deleted_at === null)) await discardWorkout(workout.id);
+  }
+
+  const plan = await runningPlanFor(layout.routineId);
+  const placed = plan ? await planSlot(plan, layout.routineId) : null;
+  const offered = layout.slot;
+  const now = placed?.slot ?? null;
+  const filed =
+    plan && offered && now && offered.planId === plan.id && offered.week === now.week && offered.sessionIndex === now.sessionIndex
+      ? offered
+      : null;
+
+  const gym = layout.gymId ? await db.gyms.get(layout.gymId) : undefined;
+  const gymId = gym && gym.deleted_at === null ? gym.id : await defaultGymId();
+
+  await persistStart(
+    { ...layout, gymId, exercises },
+    {
+      planId: plan?.id ?? null,
+      week: filed?.week ?? null,
+      sessionIndex: filed?.sessionIndex ?? null,
+    },
+    {
+      startedAt: new Date(at).toISOString(),
+      readiness: options.readiness ?? null,
+      refresh: plan && placed ? { plan, week: placed.week } : null,
+    },
+  );
+  return 'applied';
 }
 
 export async function updateWorkout(
@@ -292,56 +365,97 @@ export async function updateWorkout(
 }
 
 /**
+ * When something happened, for a time reported by the watch and applied
+ * later: what it says, kept no earlier than `earliest` and never later than
+ * `now`, so two clocks that disagree cannot put a finish before the work it
+ * ends, or in the future. Now itself when nothing was reported.
+ */
+function reportedTime(reported: string | undefined, earliest: readonly (string | null)[], now: string): string {
+  if (reported === undefined) return now;
+  const floor = Math.max(...earliest.map((iso) => (iso === null ? Number.NaN : Date.parse(iso))).filter(Number.isFinite));
+  return new Date(Math.min(Date.parse(now), Math.max(floor, Date.parse(reported)))).toISOString();
+}
+
+/**
  * Finishes a workout. After this the session is immutable.
  *
  * Incomplete sets are discarded rather than saved as zeroes — a set you did not
  * do must not land in history as a set you did.
+ *
+ * `finishedAt` is when Finish was pressed, for a Finish on the watch applied
+ * later: a session finished at 18:55 on the wrist is not stamped with the
+ * moment the phone was next opened, or its duration and its day would be
+ * wrong. It is kept between the session's start and its last set at the
+ * earliest, and now at the latest. The tidied rows carry the same time, which
+ * is how a set the watch logged before that Finish is told apart later
+ * (`reviveTidiedSet`). `updated_at` is always now, so the change syncs
+ * forward like any other.
+ *
+ * Read and written in one transaction, so nothing can slip in between the
+ * check and the write: a workout already finished throws, and one discarded
+ * meanwhile (an inbox drain can discard the very workout on screen) is left
+ * as it is. True when this call finished it.
  */
-export async function finishWorkout(workoutId: string): Promise<void> {
-  await assertWorkoutEditable(workoutId);
-  const finishedAt = nowIso();
+export async function finishWorkout(workoutId: string, options: { finishedAt?: string } = {}): Promise<boolean> {
+  if (options.finishedAt !== undefined && Number.isNaN(Date.parse(options.finishedAt))) {
+    throw new Error(`Cannot finish a workout at ${options.finishedAt}`);
+  }
+  const now = nowIso();
 
-  const tidied: Array<['sets' | 'workout_exercises', string]> = [];
-  await db.transaction('rw', db.workouts, db.workout_exercises, db.sets, db.outbox, async () => {
+  return db.transaction('rw', db.workouts, db.workout_exercises, db.sets, db.outbox, async () => {
+    const workout = await db.workouts.get(workoutId);
+    if (!workout) throw new Error(`Workout ${workoutId} not found`);
+    if (workout.finished_at !== null) throw new ImmutableWorkoutError(workoutId);
+    // Thrown away: a discarded workout is never finished as well.
+    if (workout.deleted_at !== null) return false;
+
     const workoutExercises = await db.workout_exercises.where({ workout_id: workoutId }).toArray();
     const exerciseIds = workoutExercises.map((we) => we.id);
     const sets = await db.sets.where('workout_exercise_id').anyOf(exerciseIds).toArray();
+    const finishedAt = reportedTime(
+      options.finishedAt,
+      [workout.started_at, ...sets.filter((set) => set.completed && set.deleted_at === null).map((set) => set.completed_at)],
+      now,
+    );
 
+    // The tidying is queued too. Left out, the backup kept every untouched
+    // planned set as a live row, and a restore brought them back as empty sets
+    // in a finished workout.
     const abandoned = sets.filter((set) => !set.completed && set.deleted_at === null);
     for (const set of abandoned) {
-      await db.sets.update(set.id, { deleted_at: finishedAt, updated_at: finishedAt });
-      tidied.push(['sets', set.id]);
+      await db.sets.update(set.id, { deleted_at: finishedAt, updated_at: now });
+      await enqueue('sets', set.id, 'delete', { deleted_at: finishedAt });
     }
 
     // Drop exercises left with nothing logged against them at all.
     for (const we of workoutExercises) {
       const kept = sets.some((set) => set.workout_exercise_id === we.id && set.completed);
       if (!kept && we.deleted_at === null) {
-        await db.workout_exercises.update(we.id, {
-          deleted_at: finishedAt,
-          updated_at: finishedAt,
-        });
-        tidied.push(['workout_exercises', we.id]);
+        await db.workout_exercises.update(we.id, { deleted_at: finishedAt, updated_at: now });
+        await enqueue('workout_exercises', we.id, 'delete', { deleted_at: finishedAt });
       }
     }
 
-    await db.workouts.update(workoutId, { finished_at: finishedAt, updated_at: finishedAt });
+    await db.workouts.update(workoutId, { finished_at: finishedAt, updated_at: now });
+    await enqueue('workouts', workoutId, 'put', { finished_at: finishedAt });
+    return true;
   });
-
-  // The tidying is queued too. Left out, the backup kept every untouched
-  // planned set as a live row, and a restore brought them back as empty sets
-  // in a finished workout.
-  for (const [table, rowId] of tidied) {
-    await enqueue(table, rowId, 'delete', { deleted_at: finishedAt });
-  }
-  await enqueue('workouts', workoutId, 'put', { finished_at: finishedAt });
 }
 
-/** Soft-deletes an in-progress workout the user abandoned. */
-export async function discardWorkout(workoutId: string): Promise<void> {
+/**
+ * Soft-deletes an in-progress workout the user abandoned. `deletedAt` is
+ * when Discard was pressed, for one pressed on the watch and applied later,
+ * kept between the workout's start and now; `updated_at` is always now.
+ */
+export async function discardWorkout(workoutId: string, options: { deletedAt?: string } = {}): Promise<void> {
+  if (options.deletedAt !== undefined && Number.isNaN(Date.parse(options.deletedAt))) {
+    throw new Error(`Cannot discard a workout at ${options.deletedAt}`);
+  }
   const now = nowIso();
-  await db.workouts.update(workoutId, { deleted_at: now, updated_at: now });
-  await enqueue('workouts', workoutId, 'delete', { deleted_at: now });
+  const workout = options.deletedAt === undefined ? undefined : await db.workouts.get(workoutId);
+  const deletedAt = reportedTime(options.deletedAt, [workout?.started_at ?? null], now);
+  await db.workouts.update(workoutId, { deleted_at: deletedAt, updated_at: now });
+  await enqueue('workouts', workoutId, 'delete', { deleted_at: deletedAt });
 }
 
 // ---------------------------------------------------------------------------
@@ -768,10 +882,26 @@ export async function completeSet(setId: string, completed = true): Promise<void
  * suggestion when nothing was. An empty tick used to save 0kg × 0, and writing
  * the numbers and the tick separately would leave a window in which the set is
  * ticked at zero — the same bug, briefly.
+ *
+ * Checked and written in one transaction, as `finishWorkout` is: a Finish
+ * landing between the check and the write (a drain applying a set from the
+ * watch while Finish is pressed on the phone) ticked a set that Finish had
+ * just tidied away, leaving it ticked and deleted, beyond `reviveTidiedSet`.
+ * Now a Finish comes wholly before the check, which throws, or wholly after
+ * the write, and keeps the set.
  */
 export async function completeSetWith(
   setId: string,
   values: { weight_kg: number; reps: number },
+  options: {
+    /**
+     * When the set was actually done, for one logged on the watch and applied
+     * later: a set done at 18:42 is stamped 18:42, not when the phone was next
+     * opened. Records and the early bird and night owl badges read this time.
+     * `updated_at` is still now, so the change syncs forward like any other.
+     */
+    completedAt?: string;
+  } = {},
 ): Promise<void> {
   if (!Number.isFinite(values.weight_kg) || values.weight_kg < 0) {
     throw new Error(`Cannot log a weight of ${values.weight_kg}kg`);
@@ -779,18 +909,175 @@ export async function completeSetWith(
   if (!Number.isFinite(values.reps) || values.reps < 0) {
     throw new Error(`Cannot log ${values.reps} reps`);
   }
-  await assertSetEditable(setId);
+  if (options.completedAt !== undefined && Number.isNaN(Date.parse(options.completedAt))) {
+    throw new Error(`Cannot stamp a set with ${options.completedAt}`);
+  }
   const now = nowIso();
   const patch = {
     weight_kg: values.weight_kg,
     reps: Math.round(values.reps),
     completed: true,
-    completed_at: now,
+    completed_at: options.completedAt ? new Date(options.completedAt).toISOString() : now,
     updated_at: now,
   };
-  await db.transaction('rw', db.sets, db.outbox, async () => {
+  await db.transaction('rw', db.workouts, db.workout_exercises, db.sets, db.outbox, async () => {
+    await assertSetEditable(setId);
     await db.sets.update(setId, patch);
     await enqueue('sets', setId, 'put', patch);
+  });
+}
+
+/**
+ * Puts back a set Finish tidied away because its log from the watch had not
+ * reached the phone yet, logged as the watch logged it.
+ *
+ * Finish on the phone soft-deletes every unticked set, and a set logged on
+ * the wrist while the phone was out of range can arrive seconds later. It
+ * used to be skipped as a write to a finished workout, then acknowledged, so
+ * the watch forgot it and the set was lost on both.
+ *
+ * This is one of the two writes a finished workout takes (the other is a
+ * rating from the watch, `rateSetFromWatch`), and only for exactly that
+ * case: a set never completed, tidied by that Finish itself (its `deleted_at`
+ * is the workout's `finished_at`, which only Finish writes), logged before
+ * that Finish. It restores what Finish wrongly removed and never edits
+ * anything the lifter did. Its exercise comes back too if Finish dropped it
+ * for having nothing logged. Every row is stamped now and queued, so the
+ * backup moves forward. True when the set was put back; false, writing
+ * nothing, otherwise.
+ */
+export async function reviveTidiedSet(
+  setId: string,
+  values: { weight_kg: number; reps: number },
+  completedAt: string,
+): Promise<boolean> {
+  if (!Number.isFinite(values.weight_kg) || values.weight_kg < 0) {
+    throw new Error(`Cannot log a weight of ${values.weight_kg}kg`);
+  }
+  if (!Number.isFinite(values.reps) || values.reps < 0) {
+    throw new Error(`Cannot log ${values.reps} reps`);
+  }
+  if (Number.isNaN(Date.parse(completedAt))) throw new Error(`Cannot stamp a set with ${completedAt}`);
+  const now = nowIso();
+
+  return db.transaction('rw', db.workouts, db.workout_exercises, db.sets, db.outbox, async () => {
+    const set = await db.sets.get(setId);
+    if (!set || set.completed || set.deleted_at === null) return false;
+    const workoutExercise = await db.workout_exercises.get(set.workout_exercise_id);
+    const workout = workoutExercise ? await db.workouts.get(workoutExercise.workout_id) : undefined;
+    if (!workoutExercise || !workout || workout.deleted_at !== null || workout.finished_at === null) return false;
+    const finishedAt = workout.finished_at;
+    // Tidied by Finish, not deleted by the lifter, and done before that Finish.
+    if (set.deleted_at !== finishedAt || Date.parse(completedAt) >= Date.parse(finishedAt)) return false;
+    if (workoutExercise.deleted_at !== null && workoutExercise.deleted_at !== finishedAt) return false;
+
+    const patch = {
+      weight_kg: values.weight_kg,
+      reps: Math.round(values.reps),
+      completed: true,
+      completed_at: new Date(completedAt).toISOString(),
+      deleted_at: null,
+      updated_at: now,
+    };
+    await db.sets.update(setId, patch);
+    await enqueue('sets', setId, 'put', patch);
+    if (workoutExercise.deleted_at !== null) {
+      const restored = { deleted_at: null, updated_at: now };
+      await db.workout_exercises.update(workoutExercise.id, restored);
+      await enqueue('workout_exercises', workoutExercise.id, 'put', restored);
+    }
+    return true;
+  });
+}
+
+/**
+ * Writes how many reps were left on a set, as answered on the watch on the
+ * rest after a lift's last set (`asksForRir` in src/domain/rir.ts). `ratedAt`
+ * is when the lifter last picked, on the watch's clock.
+ *
+ * What became of it comes back rather than a throw, because a throw in the
+ * watch's drain is not acknowledged and is tried again for seven days:
+ *
+ * - `applied`: written to a set done in a workout still open. A later answer
+ *   replaces an earlier one, as a second tap on the set sheet would. An
+ *   answer from the wrist also replaces an RIR typed on the phone's set sheet
+ *   during the same rest: both are the lifter's, and the wrist's is sent
+ *   when the lifter moves on, so it is usually the later.
+ * - `deferred`: not yet. The workout has not arrived, or the set has not been
+ *   logged: its log is still on its way from the wrist (held for Undo,
+ *   overtaken by the answer, or carried in a Finish). That includes a set a
+ *   Finish on the phone tidied away, which its late log puts back first
+ *   (`reviveTidiedSet`). The wrist sends a set's log before its answer, so
+ *   it waits an hour at most (`RATING_WAITS_FOR_LOG_MS`): a set still not
+ *   done by then was unticked on the phone, and the answer goes with it.
+ * - `revived`: written to a set of a workout the phone has finished. This is
+ *   a deliberate exception to finished workouts being immutable, the second
+ *   beside `reviveTidiedSet` and modelled on it, and it stays exactly this
+ *   narrow: the set is done and live, and the answer was given before that
+ *   Finish, so it belongs to the session as it was performed and only
+ *   reached the phone late. It writes the rating and nothing else: never the
+ *   numbers, the tick or anything the lifter logged.
+ * - `skipped`: anything else. The workout was thrown away, the set is not in
+ *   it, the lifter deleted it, the answer came after a Finish on the phone,
+ *   or the set was done again after the answer (unticked on the phone and
+ *   logged anew), which is another performance with an answer of its own.
+ *
+ * Read and written in one transaction, as `completeSetWith` is, so a Finish
+ * on the phone comes wholly before the read or wholly after the write.
+ */
+/** How long an answer from the wrist waits for its set's log before it is let go. */
+export const RATING_WAITS_FOR_LOG_MS = 60 * 60 * 1000;
+
+export async function rateSetFromWatch(
+  workoutId: string,
+  setId: string,
+  rir: number,
+  ratedAt: string,
+): Promise<'applied' | 'revived' | 'deferred' | 'skipped'> {
+  if (!RIR_VALUES.some((value) => value === rir)) throw new Error(`Cannot rate a set ${rir} reps in reserve`);
+  if (Number.isNaN(Date.parse(ratedAt))) throw new Error(`Cannot rate a set at ${ratedAt}`);
+  const now = nowIso();
+
+  return db.transaction('rw', db.workouts, db.workout_exercises, db.sets, db.outbox, async () => {
+    const workout = await db.workouts.get(workoutId);
+    // Its start has not been applied yet.
+    if (!workout) return 'deferred';
+    if (workout.deleted_at !== null) return 'skipped';
+    const set = await db.sets.get(setId);
+    const workoutExercise = set ? await db.workout_exercises.get(set.workout_exercise_id) : undefined;
+    if (!set || !workoutExercise || workoutExercise.workout_id !== workoutId) return 'skipped';
+    // Done again since the answer was given: unticked on the phone and
+    // logged anew, which is another performance. The wrist stamps a set with
+    // the time it was logged, on the clock the answer's time comes from.
+    if (set.completed && set.completed_at !== null && Date.parse(set.completed_at) > Date.parse(ratedAt)) return 'skipped';
+    // Its log is on its way for a little while; after that, it is not coming.
+    const waitForLog = Date.parse(now) - Date.parse(ratedAt) < RATING_WAITS_FOR_LOG_MS ? 'deferred' : 'skipped';
+
+    const live = set.deleted_at === null && workoutExercise.deleted_at === null;
+    const finishedAt = workout.finished_at;
+    let outcome: 'applied' | 'revived';
+    if (finishedAt === null) {
+      if (!live) return 'skipped';
+      if (!set.completed) return waitForLog;
+      outcome = 'applied';
+    } else {
+      if (Date.parse(ratedAt) >= Date.parse(finishedAt)) return 'skipped';
+      if (!set.completed) {
+        // Tidied away by that Finish, as `reviveTidiedSet` tells it: its log
+        // from the wrist will put it back, and then this lands.
+        const tidied =
+          set.deleted_at === finishedAt &&
+          (workoutExercise.deleted_at === null || workoutExercise.deleted_at === finishedAt);
+        return tidied ? waitForLog : 'skipped';
+      }
+      if (!live) return 'skipped';
+      outcome = 'revived';
+    }
+
+    const patch = { rir, updated_at: now };
+    await db.sets.update(setId, patch);
+    await enqueue('sets', setId, 'put', patch);
+    return outcome;
   });
 }
 
@@ -1195,15 +1482,22 @@ export async function completePlan(planId: string): Promise<void> {
  * Choosing a different split is what the Plans tab is for.
  *
  * The main lifts stay and the accessories rotate (`rotateAccessories`),
- * unless `rotate` is false. A rotated row is repointed in place, as a swap
- * is, so it keeps its place, superset and prescription, and no finished
- * workout can be reached: starting a routine copied it.
+ * unless `rotate` is false, except those in `keep` that are still climbing.
+ * A stalled main lift in `rotateMain` becomes another version of itself,
+ * whether or not the accessories rotate. A rotated row is repointed in
+ * place, as a swap is, so it keeps its place, superset and prescription, and
+ * no finished workout can be reached: starting a routine copied it.
  */
-export async function startNextBlock(planId: string, options: { rotate?: boolean } = {}): Promise<string> {
+export async function startNextBlock(
+  planId: string,
+  options: { rotate?: boolean; keep?: ReadonlySet<string>; rotateMain?: ReadonlySet<string> } = {},
+): Promise<string> {
   const previous = await db.plans.get(planId);
   if (!previous) throw new Error(`Plan ${planId} not found`);
 
-  const rotations = options.rotate === false ? [] : await nextBlockRotation(previous);
+  const rotations = (
+    await nextBlockRotation(previous, { keep: options.keep, rotateMain: options.rotateMain })
+  ).filter((rotation) => !rotation.kept && (rotation.main || options.rotate !== false));
   const now = nowIso();
   await db.transaction('rw', db.routine_exercises, async () => {
     for (const rotation of rotations) {

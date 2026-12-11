@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db/db';
@@ -9,10 +9,13 @@ import { saveFile } from '@/platform/files';
 import { deleteSnapshots } from '@/platform/snapshots';
 import { isNativeApp } from '@/platform/native';
 import { exportFilename } from '@/lib/export';
+import { proTourShown } from '@/lib/proTour';
 import { wipeAndReseed } from '@/db/seed';
 import { SCHEMA_VERSION } from '@/db/schema';
 import { BackLink, Button, NumberField, Screen, ScreenHeader, SectionLabel, Segmented, Toggle } from '@/components/ui';
 import type { Mode } from '@/domain/types';
+import ProTour from '@/features/onboarding/ProTour';
+import RemindersSection from './RemindersSection';
 import SyncSection from './SyncSection';
 
 type Status = { tone: 'ok' | 'error'; message: string } | null;
@@ -24,6 +27,8 @@ export default function SettingsScreen() {
   const [status, setStatus] = useState<Status>(null);
   const [busy, setBusy] = useState(false);
   const [confirmingReseed, setConfirmingReseed] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+  const closeTour = useCallback(() => setTourOpen(false), []);
 
   const counts = useLiveQuery(async () => ({
     exercises: await db.exercises.count(),
@@ -109,13 +114,20 @@ export default function SettingsScreen() {
               { value: 'pro', label: 'Pro' },
             ]}
             value={settings?.mode ?? 'beginner'}
-            onChange={(mode) => void updateSettings({ mode })}
+            onChange={(mode) => {
+              void updateSettings({ mode });
+              // The first time Pro goes on, on this phone, it shows what it adds.
+              if (mode === 'pro' && !proTourShown()) setTourOpen(true);
+            }}
           />
           <p className="t-meta">
             Pro adds reps in reserve and AMRAP on the set in hand, techniques like drop sets,
             estimated 1-rep max, sets per muscle and supersets. One data model either way —
             switching never loses anything.
           </p>
+          <button type="button" className="btn-text hot self-start" onClick={() => setTourOpen(true)}>
+            How Pro works
+          </button>
 
           <Toggle
             label="Sound"
@@ -147,6 +159,8 @@ export default function SettingsScreen() {
             </div>
           </div>
         </section>
+
+        <RemindersSection />
 
         <SyncSection />
 
@@ -222,6 +236,7 @@ export default function SettingsScreen() {
           )}
         </section>
       </div>
+      {tourOpen ? <ProTour mode={settings?.mode ?? 'beginner'} onClose={closeTour} /> : null}
     </Screen>
   );
 }

@@ -2,9 +2,165 @@
 
 Author: Liam Daly
 Date: 7 October 2026
-Status: Agreed, nothing built yet. Decisions are recorded at the end.
-Builds on: `docs/build-brief.md` (version 3) and `CLAUDE.md`
+Status: Phases 0, 1, 4 and 5 built and on the devices; parts of 2, 3, 6 and 7
+built. Build 12 is on TestFlight (24 October 2026). **Read "Where things stand"
+below first.** Decisions are recorded at the end.
+Builds on: `docs/build-brief.md` (version 4) and `CLAUDE.md`
 Step-by-step guide for doing it: `docs/ios-guide.md`
+
+## Where things stand (15 October 2026)
+
+**For a new chat: read this section, then `CLAUDE.md`, then
+`docs/watch-protocol.md` (the phone ⇄ watch contract). The step-by-step for
+the Mac and the devices is `docs/ios-guide.md`.**
+
+**Branches.** Work happens on `dev`. Builds 3 to 12 were archived and
+uploaded by Liam from `dev` on the Mac. `main` is still at 20813b3 (build 2's
+setup, 10 October), 150 commits behind `dev` on 15 October, and no iPhone
+build comes from it yet. There are no pull requests: `dev` is merged into
+`main` by hand, and only when Liam says yes. Before the first merge, check
+which branch Vercel deploys: Vercel → Project → Settings → Git → Production
+Branch. `docs/deploy.md` says pushes to `main` deploy production, but the
+project was set up when GitHub's default branch was
+`claude/markdown-instructions-review-e0rk5v`, and the repo cannot say which
+branch it uses. The `r2*`, `b7*` and `worktree-wf_*` branches and the folders
+under `.claude/worktrees/` are left over from finished rounds, merged into
+`dev`, and safe to remove (`git branch --no-merged dev` lists any that are
+not).
+
+**Backup.** The TestFlight app has been signed in to the Supabase backup
+since build 2 (10 October; Liam: "the vibrations and supabase are now
+working"), so what is logged in it is backed up. Whether all of the
+website's history is in it (guide 7.5) has not been confirmed.
+
+**Tests, 15 October:** 950 Vitest tests in 60 files, 275 Swift tests in
+GymGoKit, and 18 browser suites (about 4,400 lines of Playwright). The
+commands to run before a build are in `CLAUDE.md`, "Shipping a build".
+
+### Builds sent to TestFlight
+
+| Build | Date | What it was |
+|---|---|---|
+| 1 | 10 Oct | The first iPhone build. Shipped without the Supabase keys (the bundle predated `.env.local`) and with no haptics (a plugin bug) |
+| 2 | 10 Oct | Keys in, haptics through impact taps |
+| 3 | 10 Oct | The side-lateral estimate fix and "first time on" wording. Liam: "pretty much the same as the Vercel app" (decision 12) |
+| 4 | 14 Oct | The first watch app: the link, the list, logging on the wrist. Feedback recorded below ("Feedback from build 4") |
+| 5 | 14 Oct | **Refused by App Store Connect**: `audio` was under `WKBackgroundModes` (ITMS-90362). Fixed and resent as build 6 |
+| 6 | 14 Oct | Round 2, everything from build 4's feedback: Health workout with heart rate and calories, strong haptics, the new set screen, the watch's home pages and Start on the wrist, the phone as the companion, Finish and Discard both ways, then two review-and-fix rounds. Liam: the watch app is "actually amazing" |
+| 7 | 15 Oct | **Refused**: an App Intent's description contained "Apple" (ITMS-90626). Fixed and resent as build 8 |
+| 8 | 15 Oct | Build 7's features (`docs/build7-plan.md`): why this number and last time on the wrist, the step-down when reps fall short, skip / jump / Done with this lift on the wrist, the Action button (start, log, skip, resume) with Pause and Siri, 5 s Undo, the "Done." poster after a wrist finish, watch face complications, the iPhone Lock Screen / Dynamic Island countdown (Live Activity). Uploaded; **waiting for Liam's device test** (guide 9.9) |
+| 9 | 21 Oct | The black screen after unlocking mid-session fixed: the app reloads itself when iOS ends the web view's storage process, and a Recovery screen replaces any dead page. The Pro tour. Uploaded; **waiting for Liam's device test** (guide 9.10) |
+| 10 | 21 Oct | The four picked ideas: readiness before Start and effort after it on the watch, with the effort score in Health; a lift stuck for three sessions named with a way out, stalled accessories rotating at a block's end and a stalled main lift able to change version; training-day reminders with a streak nudge. Uploaded; **waiting for Liam's device test** (guide 9.11 and 9.12) |
+| 11 | 21 Oct | Holiday mode, Liam's idea: set ahead on Plan, it pauses the block over the days away; Today, the calendar and the watch say so, reminders stay quiet and the streak is kept; the first session back after two weeks or more starts 10% lighter. Uploaded; **waiting for Liam's device test** (guide 9.13) |
+| 12 | 24 Oct | Reps in reserve on the watch, Liam's ask: after a lift's last set the rest asks "Reps left" 0 to 4, the answer goes to that set's RIR, and the engine reads a rating on the last set on its own. Uploaded; **waiting for Liam's device test** (guide 9.14) |
+
+TestFlight builds expire 90 days after upload: build 12 around 22 January
+2027. Xcode Cloud (Phase 2) is what keeps a build alive without the Mac.
+
+### The phases
+
+| Phase | State |
+|---|---|
+| 0 | Done (9–10 Oct) |
+| 1 | Done: the Capacitor shell, on the phone since build 1; the trial passed (decision 12) |
+| 2 | TestFlight by hand works (builds 1–12, archived from `dev`), and the app has been signed in to the backup since build 2. **Not done:** Xcode Cloud, confirming the website's history is all in the app (guide 7.5), retiring Vercel |
+| 3 | **Partly.** The Lock Screen and Dynamic Island countdown exists for sessions the **watch** runs (driven natively from its reports). **Not done:** rest notifications and a countdown for a rest the **phone** logs with no watch |
+| 4 | Done for round 2: the watch runs the session and records it to Health, on the devices since build 6. Build 7's features (shipped as build 8: the Action button, Pause, Undo, complications) wait on Liam's device test (guide 9.9) |
+| 5 | Done: the companion screen, sessions started from either device |
+| 6 | **Partly.** The watch saves the workouts it records to Health and Fitness, with heart rate and calories. **Not done:** saving a workout the phone logs with no watch, and reading body weight (or anything else) from Health on the phone |
+| 7 | **Partly.** Watch face complications and the Smart Stack, shipped in build 8 and waiting on the device test (guide 9.9). **Not done:** iPhone home-screen and Lock Screen widgets |
+
+### What is next
+
+1. **Liam's device results for builds 8 to 12** (guide 9.9 to 9.14).
+   Several things could only be proved on the Ultra 2 and the iPhone: the
+   Action button's next action, Pause with Action + side, the Live Activity
+   updating from the background and starting through HealthKit mirroring
+   with the phone locked, complications on a real face, haptics wrist-down
+   while paused, and, for build 9, that unlocking mid-session never leaves a
+   black screen (`CLAUDE.md`, "A locked phone can take the database away
+   mid-session") and the Pro tour; for build 10, the readiness figures
+   against Health's, the effort score in Fitness, the readiness rows on a
+   40mm watch, a reminder's tap opening Today, and the reminder swap when a
+   session starts on the watch with the phone locked; for build 11, the
+   holiday on the watch's Today page, its complication and the Action
+   button, and no reminder on a day away; for build 12, that a quick tap
+   on the "Reps left" chips registers, the question on a superset, and the
+   answer reaching the phone. Fix whatever they show first.
+2. **Build 10**: the four ideas Liam picked on 20 October, built in three
+   sessions on 21 October and merged into `dev` together:
+   - readiness before Start and effort after it on the watch, with last
+     night's sleep, HRV and resting heart rate beside it and the effort
+     score in Health (`CLAUDE.md`, "Readiness before Start, and effort after
+     it"; decisions 25–28; guide 9.12);
+   - a lift stuck for three sessions says so and offers a way out, a
+     stalled accessory rotates at a block's end, and a stalled main lift can
+     become another version of itself, off until switched on (`CLAUDE.md`,
+     "A lift stuck for three sessions says so, and offers a way out");
+   - training-day reminders that follow the rolled-forward schedule, with a
+     streak nudge (`CLAUDE.md`, "Training-day reminders"; guide 9.11). They
+     add a Capacitor plugin, so `npm install` and `npm run ios` come first.
+
+   Every check under "Shipping a build" in `CLAUDE.md` passed on the
+   merged code, and Liam uploaded it on 21 October. The device test lists
+   are guide 9.11 and 9.12.
+3. **Holiday mode**, Liam's idea, built and checked on 21 October: the
+   block pauses over the days away, Today and the watch say so,
+   reminders stay quiet, the streak is kept, and the first session back
+   after two weeks or more starts 10% lighter (`CLAUDE.md`, "A holiday
+   pauses the block"). The device test list is guide 9.13.
+
+   It is build 11. Liam said to merge it into `dev` on 21 October, every
+   check under "Shipping a build" in `CLAUDE.md` passed on the merged code,
+   and Liam uploaded it the same day.
+4. **Reps in reserve on the watch**, Liam's ask, built and checked on 24
+   October: after a lift's last set the rest asks "Reps left", and the
+   answer goes to `sets.rir` (`CLAUDE.md`, "Reps in reserve on the wrist";
+   decisions 29 to 31). It is build 12. Liam said to merge it into `dev` on
+   24 October, every check under "Shipping a build" in `CLAUDE.md` passed
+   on the merged code, and Liam uploaded it the same day. The device test
+   list is guide 9.14.
+5. Xcode Cloud (Phase 2, guide 7.4), before build 12 expires.
+6. Candidates Liam has seen and chosen to wait on: the rest of the smart
+   coaching ideas (`docs/backlog.md`, 14 October), the rest of
+   `docs/feature-ideas.md` (iPhone widgets, the session's heart rate on the
+   phone, notes, the weekly recap and others), Phase 3's phone-only rest
+   alerts, Phase 6's body weight from Health.
+7. Two review findings deliberately deferred, and the older gym notes:
+   `docs/backlog.md`.
+8. A small test fix offered to Liam as a separate task: `test:rewards`
+   fails between 21:00 and 07:00 (the Night owl / Early bird badge changes
+   the XP it expects). `docs/backlog.md` has it, with the workaround.
+
+### Waiting on Liam
+
+- The device tests for builds 8 to 12 (guide 9.9 to 9.14).
+- Whether the watch's Today page keeps the "How's today?" label above the
+  readiness buttons, which makes the session's name shrink to fit, or
+  drops it to give the name its full size.
+- The Xcode Cloud clicks (guide 7.4), before build 12 expires.
+- Confirming the website's history is all in the app (guide 7.5), and then
+  retiring the website (7.6).
+- A yes to merging `dev` into `main`, once Vercel's production branch has
+  been checked (see "Branches" above).
+- Which lifts the previous-performance line does not recognise, and whether
+  history should carry across a lift family (backlog note 1).
+- Whether a block's change of exercises is variety enough (backlog note 4).
+- Whether the keyboard should rise by itself on the three screens that use
+  `autoFocus` (1.4, guide 6.8). No answer was recorded, so all three still
+  do.
+
+### How the work has been done
+
+Each round has followed the same shape, and it has worked: research checked
+against the local SDKs (Xcode 27.0's watchOS and iOS 27 SDKs, with deployment
+targets at 26.0) → a contract landed first on `dev` (shapes in TypeScript and
+Swift, fixtures, `docs/watch-protocol.md`) → builders in parallel git
+worktrees with strict file ownership → an independent check of each branch →
+a multi-angle review with skeptics → fixes → every test and the Xcode builds
+(the commands are in `CLAUDE.md`, "Shipping a build") → `npm run ios` → Liam
+archives from `dev`. Release rules learned the hard way are in
+`CLAUDE.md` ("The iPhone app") and the guide's Part 12.
 
 ## The short version
 
@@ -28,7 +184,8 @@ Step-by-step guide for doing it: `docs/ios-guide.md`
 
 ## Where this starts from
 
-What exists today, from reading the repo:
+What existed on 7 October 2026, from reading the repo (see "Where things
+stand" for now):
 
 - About 19,600 lines of TypeScript, 8,600 lines of unit tests (676 tests, all
   passing) and 17 browser suites (about 3,700 lines of Playwright, keyed on
@@ -96,14 +253,14 @@ type all carry across as they are.
 
 | Phase | What you get | Size |
 |---|---|---|
-| 0 | The repo works on the Mac, a `main` branch, the brief updated | S |
-| 1 | GymGo on your iPhone as a real app, identical | L |
-| 2 | TestFlight and Xcode Cloud; history moved across; Vercel retired | M |
-| 3 | Rest alerts with the phone locked; the countdown on the Lock Screen and in the Dynamic Island. The phone-only fallback once the watch runs the session | M |
-| 4 | The watch runs the session: the set, Done, the rest and the record on your wrist, Action button included, with the phone in your bag | L |
-| 5 | The phone as the companion while the watch logs; a session started from either device | L |
-| 6 | Apple Health: every workout saved, body weight read | M |
-| 7 | Extras: complications and the Smart Stack | M |
+| 0 | The repo works on the Mac, a `main` branch, the brief updated (**done**) | S |
+| 1 | GymGo on your iPhone as a real app, identical (**done**) | L |
+| 2 | TestFlight and Xcode Cloud; history moved across; Vercel retired (**TestFlight by hand done; the move across not confirmed; Xcode Cloud and retiring Vercel not**) | M |
+| 3 | Rest alerts with the phone locked; the countdown on the Lock Screen and in the Dynamic Island. The phone-only fallback once the watch runs the session (**countdown for watch sessions done; phone-only not**) | M |
+| 4 | The watch runs the session: the set, Done, the rest and the record on your wrist, Action button included, with the phone in your bag (**done; build 8's additions await the device test**) | L |
+| 5 | The phone as the companion while the watch logs; a session started from either device (**done**) | L |
+| 6 | Apple Health: every workout saved, body weight read (**the watch's workouts saved; phone-only workouts and body weight not**) | M |
+| 7 | Extras: complications and the Smart Stack (**done on the watch; iPhone widgets not**) | M |
 
 Sizes are rough: S is an evening, M is a few evenings, L is a week or more of
 evenings.
@@ -133,14 +290,19 @@ evenings.
    phone, so a burst of commits doesn't become a burst of builds. Vercel keeps
    deploying from its own branch until it is retired, so the home-screen app
    is untouched in the meantime.
+   *Status, 15 October 2026:* until Xcode Cloud exists, builds are archived
+   by hand from `dev`, and `main` has not moved since build 2. Which branch
+   Vercel deploys is not known from the repo; check Vercel → Project →
+   Settings → Git → Production Branch before the first merge into `main`
+   ("Where things stand").
 3. **Brief version 4.** The brief currently says "No feature that requires an
    app store submission or a paid developer account", and lists the Apple
    Watch as out of scope. Replace the store rule with "Distributed by
    TestFlight to my own devices only; never listed on the App Store." Move the
    Apple Watch out of "Out of scope", and rewrite "Known limits": the watch,
    Apple Health and background timers are all possible in a native app.
-4. **CLAUDE.md** gains the rules in "Rules to add to CLAUDE.md" below, as each
-   phase lands.
+4. **CLAUDE.md** gains the rules in "Rules drafted for CLAUDE.md" below, as
+   each phase lands.
 5. **Apple's agreements.** Apple updated the Developer Program License
    Agreement on 18 August 2026. Accept it at developer.apple.com/account,
    and anything pending in App Store Connect under Business, or the first
@@ -245,7 +407,8 @@ current home-screen app:
   (`src/features/gyms/GymsScreen.tsx:97`,
   `src/features/exercises/ExercisePicker.tsx:44`,
   `src/features/plan/PlanScreen.tsx:216`). Decide on the phone whether each
-  should keep it.
+  should keep it. *Status, 15 October 2026: no decision recorded; all three
+  still use it.*
 - **Scrolling and touch:** rubber-banding (the body already sets
   `overscroll-behavior-y: none`), the calendar swipe, and the tap-to-skip on
   the rest clock.
@@ -310,6 +473,12 @@ sign-in.
 - `npm test` and all 17 browser suites still pass.
 
 ## Phase 2: TestFlight, Xcode Cloud, moving across, retiring Vercel (M)
+
+> **Status, 21 October 2026.** Steps 1–3 and 5 are done: builds 1 to 10 were
+> uploaded by hand, 3 to 10 archived from `dev`. Steps 4 (Xcode Cloud) and 8
+> (retiring Vercel) are not. Step 7 is half done: the app has been signed in
+> to the backup since build 2, but nobody has checked that all of the
+> website's history is in it.
 
 1. **Info.plist:** `ITSAppUsesNonExemptEncryption` = `NO`. The app only uses
    HTTPS, which is exempt. Without it, every build waits in "Missing
@@ -381,6 +550,14 @@ sign-in.
 you touching the Mac, every count matches the old app, and Vercel is gone.
 
 ## Phase 3: Rest alerts when locked, the Lock Screen countdown (M)
+
+> **Status, 15 October 2026: built differently.** The countdown exists only
+> for sessions the watch runs, driven natively from the watch's reports
+> (decision 23; `docs/watch-protocol.md`, "The Live Activity on the iPhone").
+> Its target is GymGo Live ActivityExtension, bundle ID
+> `com.liamdaly.gymgo.GymGo-Live-Activity`, with no App Group and no Time
+> Sensitive Notifications capability. Items 1 and 3, and a countdown for a
+> rest the phone logs with no watch, are not built.
 
 The screens don't change. Each item fixes a limit the brief had to accept.
 All of it is the **phone-only fallback**: once the watch runs the session
@@ -515,6 +692,9 @@ because the watch runs one workout at a time.
   `perform()` has to start a workout session. In this phase a press with no
   session running starts the watch's session and says "Start the session on
   your iPhone"; Phase 5 lets the watch start the planned session itself.
+  *Superseded by decision 21 and `docs/watch-protocol.md` ("The Action
+  button, Pause and Siri"): a first press starts today's session when it is
+  due today.*
   **Double tap** does the same as Done while the app is on screen.
 - **The Digital Crown** moves the weight through the weights your gym can
   actually load: the same steps as the phone's steppers, from a ladder the
@@ -560,6 +740,10 @@ estimate.
 
 ### 4.6 The three rules the watch needs for itself
 
+*Status: three were planned here. As of build 8 there are five, with
+`nextStation` and `upNextFor`, and carry forward includes the step-down; see
+`CLAUDE.md` and `docs/watch-protocol.md`, "The watch's own rules".*
+
 With the phone frozen, the watch has to work out three things on its own:
 
 1. **Carry forward.** From the second set on, the placeholder is the set just
@@ -582,7 +766,9 @@ test fails.
 
 - The watch writes each action to its own log first, so a crash or a relaunch
   mid-session keeps its place. The actions are: complete set X with W × R at
-  time T, skip rest, and finish.
+  time T, skip rest, and finish. *As built, the events are start, complete
+  set, skip rest, finish (carrying the sets the phone has not confirmed) and
+  discard: `docs/watch-protocol.md`, "Watch → phone: events".*
 - Each event goes by `transferUserInfo` (queued, in order, delivered for
   certain), and by `sendMessage` as well when the phone is reachable, which
   is faster and wakes the phone app's native code. Every event carries its
@@ -673,7 +859,10 @@ Decision 9. Starting on the phone is unchanged, and the watch opens by itself
   rather than opening a second one: the watch's sets are matched onto the
   running workout's sets by station and ordinal. The snapshot says when a
   workout is running, so this only happens when the two devices were out of
-  touch.
+  touch. *As built (decision 15): no join. `replayWatchStart` writes the
+  layout's rows; an empty workout open on the phone is discarded first, and
+  one with sets is kept, so both stay open (`docs/watch-protocol.md`,
+  `startWorkout`).*
 - This touches the immutability copy and the schedule rules, so it is the
   riskiest item in the plan. It goes last in this phase, behind the companion
   screen, with its own mutation tests.
@@ -687,12 +876,19 @@ Start from the phone: the watch opens by itself.
 
 ## Phase 6: Apple Health (M)
 
+> **Status, 15 October 2026.** The watch saves the workouts it records
+> (decision 16). Not built: saving a workout the phone logs with no watch,
+> body weight from Health, the Settings switches and the privacy policy. The
+> phone uses HealthKit only to wake the watch app and to pick up its
+> mirrored session for the Live Activity; it reads nothing from Health and
+> saves nothing to it.
+
 1. **Every workout saved to Apple Health** as Traditional Strength Training,
    with the duration, heart rate and active energy.
    - With the watch: the watch's primary session saves it at Finish
      (`finishWorkout` on the builder), so it counts towards your Activity
      rings. Only the primary session saves, so there is no duplicate.
-   - Without the watch: the phone saves it.
+   - Without the watch: the phone saves it (not built).
    - Either way the workout carries GymGo's workout ID as its sync
      identifier, so saving again replaces rather than duplicates.
    - `finishWorkout` can report nothing even when it worked (when the watch
@@ -726,9 +922,9 @@ to sit here; decision 9 moved it into Phase 5.
 | Risk | What it would do | How it is handled |
 |---|---|---|
 | iOS reclaims web storage on a full phone | The database disappears | Supabase restore, a daily snapshot in Documents, restore on an empty launch, important keys in native storage (1.5) |
-| JavaScript frozen while the phone is locked | The watch cannot reach the app's logic | The watch walks a precomputed list; events wait in a native inbox (4.1, 5.2, 5.4) |
-| Logging on both devices at once | Two versions of one set | Event IDs, last write wins on time, the inbox drained before Finish (5.4) |
-| The Swift rules drift from the TypeScript | The watch shows a different number | Only three small rules are ported, held by shared fixtures (5.3) |
+| JavaScript frozen while the phone is locked | The watch cannot reach the app's logic | The watch walks a precomputed list; events wait in a native inbox (4.1, 4.7, 5.2) |
+| Logging on both devices at once | Two versions of one set | Event IDs, last write wins on time, the inbox drained before Finish (4.7) |
+| The Swift rules drift from the TypeScript | The watch shows a different number | Only small rules are ported (three planned; five as of build 8), held by shared fixtures (4.6) |
 | Test sessions uploaded into real history | Fake workouts in your records, which can never be deleted | Phase 1: stay signed out. Phase 2: wipe before the first sign-in. After that: test in real sessions, or in an empty workout that is discarded |
 | Both devices buzz at the end of a rest | Two cues for one rest | One cue per rest: the watch takes over once it runs the session (Phase 3) |
 | A TestFlight build expires after 90 days | The app stops opening | A weekly scheduled Xcode Cloud build (Phase 2) |
@@ -739,7 +935,7 @@ to sit here; decision 9 moved it into Phase 5.
 | Capacitor's prebuilt framework is still built with the iOS 26 SDK | From April 2027 Apple requires the iOS 27 SDK; one user reports an upload rejected over it | Uploads with Xcode 27 are accepted today. Watch for Capacitor 9 (due by the end of 2026) and move to it before April |
 | Xcode Cloud's "Latest Release" might not be Xcode 27 | A build on the wrong toolchain | Pick Xcode 27.0 or 27.1 by name in the workflow's Environment |
 | Two copies of the app on one phone | History split across two databases | Remove the home-screen icon after moving across (Phase 2) |
-| Both devices start the same session | Two workouts for one slot | A watch start for a routine whose workout is already running today joins it (Phase 5) |
+| Both devices start the same session | Two workouts for one slot | A watch start for a routine whose workout is already running today joins it (Phase 5). *As built (decision 15): no join; an empty workout open on the phone is discarded, one with sets is kept, and both stay open* |
 | The watch's session ends mid-workout: a flat battery, a relaunch | No way to log the rest of the session | Logging returns to the phone the moment there is no watch session (Phase 5) |
 
 ## Testing
@@ -750,7 +946,7 @@ to sit here; decision 9 moved it into Phase 5.
 - **New unit tests:** the `src/platform/` fallbacks, `buildWatchSnapshot`, the
   inbox drain (idempotent, in order, refused on a finished workout, skipping
   deleted sets), a watch start replayed with its own IDs and one that joins a
-  running workout, and the fixture generator.
+  running workout, and the fixture generator. *(No join was built; see 5.2.)*
 - **A browser suite for the companion screen** (`test:companion`): with the
   watch-session store stubbed on, the logging screen shows the session, the
   notes and the swaps and no Done bar; stubbed off, the Done bar is back and
@@ -767,7 +963,11 @@ to sit here; decision 9 moved it into Phase 5.
   Restoring from a snapshot is checked by Claude in the simulator, since it
   needs an emptied database.
 
-## Rules to add to CLAUDE.md
+## Rules drafted for CLAUDE.md
+
+*Historical: `CLAUDE.md` holds the rules as built. Where this draft differs
+(three watch rules rather than five, a watch start joining a running
+workout), `CLAUDE.md` is right.*
 
 Draft wording, to be added as each phase lands:
 
@@ -831,7 +1031,11 @@ because the app moves across unchanged, they come with it:
 6. **Bundle IDs:** `com.liamdaly.gymgo` for the phone,
    `com.liamdaly.gymgo.watchkitapp` for the watch,
    `com.liamdaly.gymgo.restactivity` for the Live Activity, and the App Group
-   `group.com.liamdaly.gymgo`.
+   `group.com.liamdaly.gymgo`. *As built (14 October): the Live Activity is
+   `com.liamdaly.gymgo.GymGo-Live-Activity`, Xcode's default, so
+   `restactivity` was never used; the complications are
+   `com.liamdaly.gymgo.watchkitapp.GymGo-Complications`; the App Group is on
+   the watch app and the complications only.*
 7. **The three gaps:** still open. The first two are queued as separate
    tasks, and none of them blocks the port.
 
@@ -858,6 +1062,8 @@ because the app moves across unchanged, they come with it:
    arriving for a routine that already has today's workout running joins it
    rather than opening a second one. This is the same work the Action
    button's `StartWorkoutIntent` needs, so the two land together.
+   *Superseded in part by decision 15: there is no join, and the Action
+   button came later (decision 21).*
 10. **What the watch shows beyond the set:** the short setup note and "Up
     next". Everything else stays on the phone. Setup notes are not read by
     any workout screen today (see "Found while reading"), so the companion
@@ -872,3 +1078,132 @@ because the app moves across unchanged, they come with it:
     with every rule ported. Until then nothing more is built on the phone
     side beyond what the week needs. The watch app is native Swift either
     way, and signing, TestFlight, Xcode Cloud and Apple Health carry over.
+
+## Decisions (14 October 2026)
+
+12. **The shell stays.** Four days into the trial Liam found the app "pretty
+    much the same as the Vercel app", which was the whole test. No SwiftUI
+    rewrite of the phone screens.
+13. **The watch comes next.** Phase 4 (the watch runs the session) starts
+    now. Phase 2's remaining steps (Xcode Cloud, retiring Vercel) and Phase 3
+    (rest alerts with the phone locked, the Live Activity) wait until after
+    the watch: builds already reach TestFlight by hand, and once the watch
+    runs the session Phase 3 is only the phone-only fallback.
+    The watch's logic and screens live in a Swift package, `GymGoKit`
+    (`ios/GymGoKit`), which builds and tests without Xcode's interface; the
+    watch target Liam adds in Xcode (guide 9.2) is a thin shell around it.
+
+## Feedback from build 4 on real devices (14 October 2026)
+
+The first build with the watch app, used on the iPhone 14 Pro and the Ultra 2:
+
+1. **The day's workout cannot be started from the watch.** With no workout
+   running the watch only says to start one on the iPhone. It needs pages of
+   its own: today's (next) session, its exercises, and Start.
+2. **No workout reaches Apple Health or Fitness.** The watch never starts a
+   workout session, so nothing is recorded, the screen sleeps when the wrist
+   drops, and heart rate and calories are not shown. They should be, live, on
+   the watch.
+3. **The vibrations are too weak.** Strong cues for the start and end of a
+   rest, and for any other event worth one.
+4. **The set screen wastes space.** "Set the reps" is a disabled button that
+   reads as broken. Wanted: -/+ buttons that switch between the weight and
+   the reps, and better use of the main screen.
+5. **Finish or Discard on the phone does not reach the watch**, which keeps
+   the workout running.
+6. **The phone mirrors the watch.** While the watch logs, the phone should
+   show different, useful things: the exercise's details, what is coming up,
+   swaps and difficulty or Pro settings (decision 8, Phase 5.1).
+7. **Finish on the watch had to be done again on the phone** before the
+   workout was saved.
+
+Items 1, 2, 3 and 4 complete Phase 4; 5 and 7 are bugs in the link; 6 is
+Phase 5.1, brought forward. All seven were built in round 2 and shipped in
+build 6.
+
+## Decisions (14 October 2026, round 2)
+
+14. **The phone never logs a set while the watch runs the session**; the
+    watch does the timer, sets, reps and weight. The phone is the companion:
+    exercise details, swaps, readiness and Pro settings, what is coming up.
+    "Log on this phone" takes logging back. One rule decides it:
+    `loggingSurface` in `src/domain/companion.ts`.
+15. **A session can start on either device.** The phone lays out the next
+    session with real IDs without writing it; the watch echoes the layout
+    back when it starts, and the phone replays exactly those rows.
+16. **The watch records the workout to Health** (an `HKWorkoutSession`); the
+    phone never saves a copy. Finish or Discard on either device ends it on
+    both.
+17. **The watch shows the setup note and Up next** beyond the set in hand
+    (Liam: "we can always adjust later").
+
+## Decisions (14–15 October 2026, build 7)
+
+18. **Build 7 is the brainstorm's top 5 plus watch face complications and
+    the Lock Screen countdown** (`docs/feature-ideas.md`, `docs/build7-plan.md`).
+    The smart coaching ideas wait (`docs/backlog.md`).
+19. **The step-down when reps fall short:** the next set drops to the weight
+    that should give the bottom of the range (Epley), at least one loadable
+    step and at most 10% lighter unless one step is more; unchanged when
+    nothing lighter can be loaded, for AMRAP, bodyweight-plus-load kit and
+    with no range. It is part of the carry-forward rule on both devices.
+20. **After a step-down the next session builds from the weight that
+    worked** (`stepDownSets` in `progression.ts`), found by the review:
+    otherwise the step-down's in-range sets ended every failure streak and
+    the deload rule never fired. The failure counter is unchanged.
+21. **The Action button:** the first press starts today's session only when
+    it is due today (never "Start early"); during a session a press logs the
+    set on screen, skips a rest, or resumes a pause, and never finishes.
+    Action + side pauses and resumes. Every set logged on the wrist has a 5 s
+    Undo, and its event waits for the window to close.
+22. **Logging a set while paused resumes** (once its Undo window closes); a
+    phone claim while paused resumes too. Pause and resume asked for on the
+    wrist tap once each.
+23. **The Lock Screen countdown is driven natively from the watch's
+    reports** (the web view is frozen while the phone is locked), started at
+    the phone's Start, on opening GymGo, or through HealthKit workout
+    mirroring for a wrist start. Its clock is wall-clock time, like the
+    phone's own duration. A countdown for a rest the phone logs with no watch
+    is not built.
+24. **Complications read a glance file** the watch app writes to the App
+    Group `group.com.liamdaly.gymgo`; one rule words the Today card for the
+    app and the face. System fonts on the face.
+
+## Decisions (21 October 2026, readiness and effort on the watch)
+
+Liam's answers before two of their 20 October picks were built
+(`CLAUDE.md`, "Readiness before Start, and effort after it"; device test
+list in guide 9.12):
+
+25. **Rough / OK / Good sit above Start on the watch's Today page**, and
+    nothing picked is as planned. The phone sends each offered session's
+    rough day with it, so the watch picks between two answers and keeps no
+    rule; the start event carries the pick, which the phone writes as
+    `workout.readiness`.
+26. **Last night's sleep, HRV and resting heart rate show on Today**, under
+    the answers, each over its 30-day usual. Shown, never chosen for Liam.
+27. **Easy / Solid / Max are 3 / 6 / 9 on Apple's 1–10 effort score**, one
+    rating for the whole workout on the Done page.
+28. **The effort is kept in Apple Health only.** No column, so no Supabase
+    migration; it never reaches the phone, the backup or the progression
+    engine.
+
+## Decisions (24 October 2026, reps in reserve on the watch)
+
+Liam asked for the watch to ask for RIR at the end of a lift's last set, and
+chose from three drafts (`CLAUDE.md`, "Reps in reserve on the wrist"; device
+test list in guide 9.14). Decision 28 stands: the whole-workout effort score
+is still Health's alone. This is a second, separate answer, per lift, that
+does reach the phone.
+
+29. **Chips on the rest screen**, 0 to 4 under "Reps left · <lift>", on the
+    rest that follows a lift's last set, rather than a card over the rest or
+    the Crown. One tap, never in the way; ignored, nothing is recorded.
+30. **One rating on the last set counts, both ways.** The engine used to read
+    RIR only when every working set was rated; now the last set done is
+    enough. After the top of the range on every set, 3 or 4 left is the
+    double jump, and 0 left holds the weight. The same answer on every set
+    now counts too; the guard against the old stamped targets applies only to
+    sessions from when the app stamped them (before 1 October 2026).
+31. **Asked in Beginner and Pro alike.** The watch does not know the mode,
+    and the question sits on the rest, not the set screen.

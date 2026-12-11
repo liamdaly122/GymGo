@@ -290,6 +290,13 @@ input[type='number']::-webkit-outer-spin-button {
   .resume .btn { min-height: 40px; background: var(--color-ink); color: var(--color-chalk); }
 
   /* ---------- Today ---------- */
+  /* A session finished on the watch with no screen to say so: Today offers
+     its "Done." once. Blue, the highlight, as news is; the way in is a
+     secondary button, because chalk stays the next session's Start. */
+  .watch-done { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 12px 14px; border-radius: 6px; background: rgba(91, 132, 255, 0.12); }
+  .watch-done-txt { flex: 1 1 10rem; min-width: 0; }
+  .watch-done .kicker { font-size: 1.125rem; line-height: 1.1; }
+  .watch-done .t-meta { overflow-wrap: anywhere; }
   .hero { display: flex; flex-direction: column; gap: 18px; }
   .hero-title {
     margin: 4px 0 0;
@@ -373,6 +380,10 @@ input[type='number']::-webkit-outer-spin-button {
   .day.done .dot { background: var(--color-chalk); box-shadow: none; }
   .day.today { background: var(--color-raised); box-shadow: inset 0 0 0 2px var(--color-hot); }
   .day.today .d1 { color: var(--color-hot); }
+  /* A day set as a holiday: nothing asked of it, so no fill, and it says so. */
+  .day.away { background: transparent; box-shadow: inset 0 0 0 1px var(--color-line); }
+  .day.away .d2, .day.away .dn { color: var(--color-muted); }
+  .day.away.today { box-shadow: inset 0 0 0 2px var(--color-hot); }
   .day:not(:disabled):active { background: var(--color-line); }
 
   /* ---------- Lists ---------- */
@@ -1129,6 +1140,212 @@ input[type='number']::-webkit-outer-spin-button {
   .sw.banked { background: transparent; box-shadow: inset 0 0 0 2px var(--color-hot); }
   .sw.short { background: var(--color-surface); }
   .sw.open { background: transparent; box-shadow: inset 0 0 0 1px var(--color-faint); }
+  .sw.away { background: transparent; border: 1px dashed var(--color-faint); }
+
+  /* ---------- The Pro tour ---------- */
+  /* Full screen over the app, one phone-wide column on anything wider. Each
+     card's stage replays a few seconds of the logging screen on a loop, built
+     from the screen's own classes. Every animated part's resting style is its
+     last frame, which is exactly what Reduce Motion shows (the rule at the
+     foot of this file switches the animations off). */
+  .tour { position: fixed; inset: 0; z-index: 60; display: flex; justify-content: center; background: var(--color-ink); }
+  .tour-col {
+    width: 100%;
+    max-width: 32rem;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: calc(8px + env(safe-area-inset-top)) 20px calc(16px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .tour-col:focus { outline: none; }
+  .tour-top { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+  /* Where you are, in blue. */
+  .tour-dots { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; }
+  .tour-dots li { width: 8px; height: 8px; border-radius: 999px; background: var(--color-line); transition: width 200ms ease, background-color 200ms ease; }
+  .tour-dots li.on { width: 24px; background: var(--color-hot); }
+  .tour-card { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 22px; touch-action: pan-y; }
+  .tour-card.from-next { animation: tour-from-next 240ms ease-out; }
+  .tour-card.from-previous { animation: tour-from-previous 240ms ease-out; }
+  @keyframes tour-from-next { from { transform: translateX(40px); opacity: 0; } }
+  @keyframes tour-from-previous { from { transform: translateX(-40px); opacity: 0; } }
+  .tour-stage {
+    flex: 1 1 auto;
+    min-height: 250px;
+    max-height: 400px;
+    display: grid;
+    place-items: center;
+    padding: 12px;
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: 14px;
+    background: var(--color-ink);
+  }
+  .tour-copy { display: flex; flex-direction: column; gap: 8px; }
+  .tour-copy .t-title { font-size: 2rem; }
+  .tour-body { margin: 0; color: var(--color-muted); line-height: 1.45; }
+  .tour-nav { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+  .tour-nav.solo { grid-template-columns: 1fr; }
+
+  /* The stage's pieces, at the logging screen's proportions. */
+  .ts { width: 100%; max-width: 330px; display: flex; flex-direction: column; gap: 14px; }
+  .ts .b-setlabel { margin: 0; text-align: center; }
+  .ts .rir { flex-wrap: nowrap; }
+  .ts-numbers { display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .ts-big { margin: 0; font-family: var(--font-display); font-size: 4rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: var(--color-chalk); }
+  .ts-x { font-family: var(--font-display); font-size: 2rem; font-weight: 700; color: var(--color-faint); }
+
+  /* The ghost fingertip: resting just off what it taps, so the label reads. */
+  .ts-target { position: relative; overflow: visible; }
+  .ts-finger {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 2;
+    width: 40px;
+    height: 40px;
+    margin: -20px 0 0 -20px;
+    border: 2px solid rgba(243, 241, 234, 0.85);
+    border-radius: 999px;
+    background: rgba(243, 241, 234, 0.26);
+    /* The dark edge keeps it visible on a chalk button too. */
+    box-shadow: 0 0 0 1px rgba(12, 12, 11, 0.45), 0 6px 18px rgba(0, 0, 0, 0.55);
+    pointer-events: none;
+    transform: translate(12px, 16px);
+  }
+  .ts-finger::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border: 2px solid var(--color-chalk);
+    border-radius: inherit;
+    opacity: 0;
+  }
+
+  /* 1 · Beginner's set in hand, then Pro's row arriving under it. */
+  .ts-mode { display: grid; justify-items: center; margin: 0; }
+  .ts-mode .chip { grid-area: 1 / 1; }
+  .ts-mode .chip:first-child { opacity: 0; animation: ts-what-beginner 4.8s infinite; }
+  .ts-mode .chip-hot { animation: ts-what-pro 4.8s infinite; }
+  .ts-arrive { padding: 4px 6px; border-radius: 999px; animation: ts-what-arrive 4.8s cubic-bezier(0.2, 0.9, 0.3, 1.15) infinite; }
+  @keyframes ts-what-beginner { 0%, 34% { opacity: 1; } 42%, 100% { opacity: 0; } }
+  @keyframes ts-what-pro { 0%, 34% { opacity: 0; transform: scale(0.85); } 46%, 100% { opacity: 1; transform: none; } }
+  @keyframes ts-what-arrive {
+    0%, 36% { opacity: 0; transform: translateY(22px); box-shadow: 0 0 0 0 rgba(91, 132, 255, 0); }
+    52% { opacity: 1; transform: none; box-shadow: 0 0 0 0 rgba(91, 132, 255, 0.55); }
+    78%, 100% { opacity: 1; transform: none; box-shadow: 0 0 0 14px rgba(91, 132, 255, 0); }
+  }
+
+  /* 2 · Rate the set, then log it. */
+  .ts-rir .rir .ts-lit { animation: ts-rir-lit 5.6s infinite; }
+  .ts-rir .ts-finger:not(.second) { animation: ts-rir-finger 5.6s infinite; }
+  .ts-rir .ts-finger:not(.second)::after { animation: ts-rir-ripple 5.6s infinite; }
+  .ts-caption { text-align: center; color: var(--color-hot); animation: ts-rir-caption 5.6s infinite; }
+  .ts-done { width: 100%; animation: ts-rir-done 5.6s infinite; }
+  .ts-finger.second { opacity: 0; animation: ts-rir-finger2 5.6s infinite; }
+  .ts-finger.second::after { animation: ts-rir-ripple2 5.6s infinite; }
+  @keyframes ts-rir-lit {
+    0%, 30% { background: var(--color-surface); border-color: var(--color-line); color: var(--color-muted); }
+    34%, 100% { background: var(--color-hot); border-color: var(--color-hot); color: var(--color-ink); }
+  }
+  @keyframes ts-rir-finger {
+    0%, 8% { opacity: 0; transform: translate(34px, 48px); }
+    24% { opacity: 1; transform: translate(12px, 16px); }
+    30% { transform: translate(0, 0) scale(1); }
+    33% { transform: translate(0, 0) scale(0.82); }
+    38% { opacity: 1; transform: translate(12px, 16px) scale(1); }
+    48%, 100% { opacity: 0; transform: translate(16px, 22px); }
+  }
+  @keyframes ts-rir-ripple { 0%, 32% { opacity: 0; transform: none; } 33% { opacity: 0.8; transform: none; } 46%, 100% { opacity: 0; transform: scale(2.4); } }
+  @keyframes ts-rir-caption { 0%, 34% { opacity: 0; transform: translateY(6px); } 42%, 100% { opacity: 1; transform: none; } }
+  @keyframes ts-rir-done { 0%, 69% { filter: none; } 70%, 76% { filter: brightness(0.8); } 80%, 100% { filter: none; } }
+  @keyframes ts-rir-finger2 {
+    0%, 50% { opacity: 0; transform: translate(30px, 40px); }
+    62% { opacity: 1; transform: translate(12px, 16px); }
+    67% { transform: translate(0, 0) scale(1); }
+    70% { transform: translate(0, 0) scale(0.82); }
+    75% { opacity: 1; transform: translate(12px, 16px) scale(1); }
+    86%, 100% { opacity: 0; transform: translate(16px, 22px); }
+  }
+  @keyframes ts-rir-ripple2 { 0%, 69% { opacity: 0; transform: none; } 70% { opacity: 0.8; transform: none; } 82%, 100% { opacity: 0; transform: scale(2.4); } }
+
+  /* 3 · AMRAP on, and the reps roll on past the range. */
+  .ts-amrap .rir .amrap.ts-lit { animation: ts-amrap-lit 6s infinite; }
+  .ts-amrap .ts-finger { animation: ts-amrap-finger 6s infinite; }
+  .ts-amrap .ts-finger::after { animation: ts-amrap-ripple 6s infinite; }
+  .ts-odo { display: inline-block; width: 1.15em; height: 1em; overflow: hidden; text-align: center; }
+  .ts-odo-roll { display: flex; flex-direction: column; transform: translateY(-4em); animation: ts-odo 6s infinite; }
+  .ts-odo-roll span { display: block; height: 1em; }
+  .ts-flag { align-self: center; margin: 0; animation: ts-amrap-flag 6s infinite; }
+  @keyframes ts-amrap-lit {
+    0%, 16% { background: var(--color-surface); border-color: var(--color-line); color: var(--color-muted); }
+    20%, 100% { background: var(--color-hot); border-color: var(--color-hot); color: var(--color-ink); }
+  }
+  @keyframes ts-amrap-finger {
+    0%, 2% { opacity: 0; transform: translate(30px, 44px); }
+    12% { opacity: 1; transform: translate(12px, 16px); }
+    16% { transform: translate(0, 0) scale(1); }
+    19% { transform: translate(0, 0) scale(0.82); }
+    24% { opacity: 1; transform: translate(12px, 16px) scale(1); }
+    32%, 100% { opacity: 0; transform: translate(16px, 22px); }
+  }
+  @keyframes ts-amrap-ripple { 0%, 18% { opacity: 0; transform: none; } 19% { opacity: 0.8; transform: none; } 30%, 100% { opacity: 0; transform: scale(2.4); } }
+  @keyframes ts-odo {
+    0%, 28% { transform: translateY(0); }
+    33%, 36% { transform: translateY(-1em); }
+    41%, 44% { transform: translateY(-2em); }
+    49%, 52% { transform: translateY(-3em); }
+    57%, 100% { transform: translateY(-4em); }
+  }
+  @keyframes ts-amrap-flag {
+    0%, 58% { opacity: 0; transform: scale(0.7); }
+    64% { opacity: 1; transform: scale(1.08); }
+    68%, 100% { opacity: 1; transform: none; }
+  }
+
+  /* 4 · The rest, a tap on + Drop, and the drop already loaded. */
+  .ts-tech { display: grid; align-items: center; }
+  .ts-tech > * { grid-area: 1 / 1; }
+  .ts-rest { display: flex; flex-direction: column; gap: 12px; text-align: center; animation: ts-tech-rest 6.4s infinite; }
+  .ts-clock { margin: 0; font-family: var(--font-display); font-size: 4.75rem; font-weight: 800; line-height: 0.85; font-variant-numeric: tabular-nums; }
+  .ts-bar { display: block; height: 100%; width: 84%; background: var(--color-hot); animation: ts-tech-bar 6.4s linear infinite; }
+  .ts-press { animation: ts-tech-press 6.4s infinite; }
+  .ts-tech .ts-finger { animation: ts-tech-finger 6.4s infinite; }
+  .ts-tech .ts-finger::after { animation: ts-tech-ripple 6.4s infinite; }
+  .ts-drop { display: flex; flex-direction: column; align-items: center; gap: 10px; opacity: 0; animation: ts-tech-drop 6.4s infinite; }
+  .ts-drop .b-chips { justify-content: center; }
+  .ts-pop { animation: ts-tech-pop 6.4s infinite; }
+  @keyframes ts-tech-rest { 0% { opacity: 0; } 5%, 50% { opacity: 1; transform: none; } 58%, 100% { opacity: 0; transform: translateY(-14px); } }
+  @keyframes ts-tech-bar { 0% { width: 92%; } 52%, 100% { width: 80%; } }
+  @keyframes ts-tech-press { 0%, 37% { background: var(--color-raised); } 39%, 44% { background: var(--color-line); } 47%, 100% { background: var(--color-raised); } }
+  @keyframes ts-tech-finger {
+    0%, 12% { opacity: 0; transform: translate(30px, 44px); }
+    28% { opacity: 1; transform: translate(12px, 16px); }
+    35% { transform: translate(0, 0) scale(1); }
+    38% { transform: translate(0, 0) scale(0.82); }
+    43% { opacity: 1; transform: translate(12px, 16px) scale(1); }
+    50%, 100% { opacity: 0; transform: translate(16px, 22px); }
+  }
+  @keyframes ts-tech-ripple { 0%, 37% { opacity: 0; transform: none; } 38% { opacity: 0.8; transform: none; } 48%, 100% { opacity: 0; transform: scale(2.4); } }
+  @keyframes ts-tech-drop { 0%, 54% { opacity: 0; transform: translateY(16px); } 62%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+  @keyframes ts-tech-pop { 0%, 58% { opacity: 0; transform: scale(0.8); } 66% { opacity: 1; transform: scale(1.06); } 72%, 100% { opacity: 1; transform: none; } }
+
+  /* 5 · Pro, in the icon's manner: chalk letters over a blue bar. Played once. */
+  .ts-ready { align-items: center; gap: 12px; }
+  .ts-pro { margin: 0; font-family: var(--font-display); font-size: 7rem; font-weight: 800; line-height: 0.8; text-transform: uppercase; animation: ba-stamp 560ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
+  .ts-pro-bar { display: block; width: 150px; height: 14px; background: var(--color-hot); transform-origin: left; animation: ts-grow 420ms 260ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+  @keyframes ts-grow { from { transform: scaleX(0); } }
+  .ts-recap { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 290px; }
+  .ts-recap .chip { min-height: 28px; padding: 2px 10px; color: var(--color-chalk); font-size: 0.8125rem; animation: rb-record-in 380ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both; }
+  .ts-recap .chip:nth-child(1) { animation-delay: 520ms; }
+  .ts-recap .chip:nth-child(2) { animation-delay: 600ms; }
+  .ts-recap .chip:nth-child(3) { animation-delay: 680ms; }
+  .ts-recap .chip:nth-child(4) { animation-delay: 760ms; }
+  .ts-recap .chip:nth-child(5) { animation-delay: 840ms; }
+  .ts-recap .chip:nth-child(6) { animation-delay: 920ms; }
+  .ts-recap .chip:nth-child(7) { animation-delay: 1000ms; }
 }
 
 @media (prefers-reduced-motion: reduce) {
