@@ -143,21 +143,21 @@ TestFlight builds expire 90 days after upload: build 12 around 22 January
    every check under "Shipping a build" in `CLAUDE.md` passed on that code.
    It waits for Liam to archive and upload it; the device test list is
    guide 9.15.
-9. **A redesign of the whole interface**, asked for by Liam on 11 December
-   2026 ("bespoke, custom and beautiful"), with a wider bug hunt. Planned,
-   not started: three tappable drafts of the same screens for Liam to choose
-   from first, as "Bold" was chosen, then the shared parts in `index.css`,
-   then screen by screen, most used first, with the accessible names kept so
-   the browser suites still hold. Nothing in the app changes until Liam has
-   picked a direction.
+9. **No redesign.** Liam asked on 11 December 2026 for a redesign of the
+   whole interface ("bespoke, custom and beautiful"), with a wider bug hunt,
+   and on 15 December said to forget the redesign (decision 32). No draft
+   had been made and nothing in the app had changed, so "Bold" stays as it
+   is. Do not draft, plan or bring up a redesign unless Liam asks for one
+   again. The bug hunt was not mentioned on 15 December: ask Liam whether it
+   is still wanted before starting one.
 
 ### Waiting on Liam
 
 - Archiving and uploading build 13 (guide 7.3), the exercise animations,
   then its device test (guide 9.15).
 - The device tests for builds 8 to 12 (guide 9.9 to 9.14).
-- Whether to see three drafts for the redesign, or refine "Bold" as it is
-  (What is next, item 9).
+- Whether the wider bug hunt asked for with the redesign on 11 December is
+  still wanted. The redesign itself is dropped (What is next, item 9).
 - Whether the watch's Today page keeps the "How's today?" label above the
   readiness buttons, which makes the session's name shrink to fit, or
   drops it to give the name its full size.
@@ -1230,3 +1230,15 @@ does reach the phone.
     sessions from when the app stamped them (before 1 October 2026).
 31. **Asked in Beginner and Pro alike.** The watch does not know the mode,
     and the question sits on the rest, not the set screen.
+
+## Decisions (15 December 2026, no redesign)
+
+On 11 December Liam asked for a redesign of the whole interface ("bespoke,
+custom and beautiful"), to start from three drafts to choose between, with a
+wider bug hunt. Four days later, before any draft was made:
+
+32. **The interface is not being redesigned.** Liam: "Forget the redesign".
+    "Bold" stays as it is (the design section of `CLAUDE.md`), and no chat
+    should draft, plan or bring up a redesign unless Liam asks for one again.
+    Whether the bug hunt is still wanted was not said, so it is a question
+    for Liam (What is next, item 9), not a plan.
